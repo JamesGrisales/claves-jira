@@ -1481,7 +1481,7 @@
         <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" fill="none" stroke-width="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke-width="2"/></svg>
         <span>Copiar</span>
       </button>
-      <button type="button" id="btnLimpiar" title="Limpiar editor SQL">
+      <button type="button" id="btnLimpiar" title="Limpia el panel activo arriba (o el editor SQL abajo si el panel ya está vacío)">
         <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6" fill="none" stroke-width="2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" fill="none" stroke-width="2"/></svg>
         <span>Limpiar</span>
       </button>
@@ -1756,7 +1756,7 @@
     <div class="rp-row">
       <button type="button" id="lsInsertar" title="Se inserta donde tengas el cursor en el SQL, o reemplaza {LISTA}">⬇ Insertar en el SQL</button>
       <button type="button" class="secondary" id="lsCopiar">Copiar lista</button>
-      <button type="button" class="secondary" id="lsLimpiar">Limpiar</button>
+      <button type="button" class="secondary" id="lsLimpiar" title="Limpia la caja de datos de la lista (arriba)">🧹 Limpiar lista</button>
       <span class="cnt" id="lsCnt"></span>
       <span class="ls-prev" id="lsPrev"></span>
     </div>
@@ -1846,7 +1846,8 @@
     <div class="rp-row">
       <button type="button" id="mxGenerar" title="Agrega las sentencias al final del editor">⬇ Generar en el editor</button>
       <button type="button" class="secondary" id="mxCopiar">Copiar</button>
-      <button type="button" class="secondary" id="mxLimpiar">Limpiar</button>
+      <button type="button" class="secondary" id="mxLimpiar" title="Limpia los datos pegados del Excel (panel de arriba)">🧹 Limpiar datos Excel</button>
+      <button type="button" class="secondary" id="mxLimpiarSql" title="Limpia el script SQL generado en el editor principal (panel de abajo)">🧹 Limpiar SQL (abajo)</button>
       <span class="cnt" id="mxCnt"></span>
     </div>
     <div class="ls-hint">Pega los datos y elige la tabla. A cada columna ponle su <strong>nombre de campo</strong> y qué hace: en <strong>INSERT</strong> incluir, en <strong>DELETE</strong> el <code>WHERE</code>, en <strong>UPDATE</strong> puedes elegir <code>SET (reemplazar)</code>, <code>CONCAT + Fecha (current_date)</code>, <code>CONCAT (anexar)</code>, <code>REPLACE (reemplazar texto)</code> o el <code>WHERE</code>. Si una celda ya contiene <code>concat(...)</code> o funciones SQL, se detectan y respetan automáticamente sin comillas extras. Los campos que uses se <strong>guardan solos por tabla</strong> en este navegador.</div>
@@ -1901,7 +1902,7 @@
     <div class="rp-row">
       <button type="button" id="pqGenerar" title="Agrega las sentencias al final del editor">⬇ Generar en el editor</button>
       <button type="button" class="secondary" id="pqCopiar">Copiar</button>
-      <button type="button" class="secondary" id="pqLimpiar">Limpiar</button>
+      <button type="button" class="secondary" id="pqLimpiar" title="Limpia los datos cargados en Procesar querys (arriba)">🧹 Limpiar datos</button>
       <span class="cnt" id="pqCnt"></span>
     </div>
     <details class="pq-vend" id="pqVend">
@@ -2468,7 +2469,46 @@ function formatearEditor(mensajeToast) {
 /* ---------- eventos ---------- */
 entrada.addEventListener('input', programar);
 $('btnFormatear').addEventListener('click', function(){ formatearEditor(); });
-$('btnLimpiar').addEventListener('click', function(){ entrada.value = ''; localStorage.removeItem('boveda-sql-draft'); procesar(); entrada.focus(); });
+function limpiarEditorPrincipal() {
+  entrada.value = '';
+  localStorage.removeItem('boveda-sql-draft');
+  procesar();
+  entrada.focus();
+  toast('Editor SQL limpiado');
+}
+
+$('btnLimpiar').addEventListener('click', function(){
+  // Si hay una herramienta abierta con datos en el panel superior, limpiar primero ese panel
+  if ($('mx') && $('mx').classList.contains('on') && (($('mxEntrada') && $('mxEntrada').value.trim()) || ($('mxArchInfo') && $('mxArchInfo').textContent.trim()))) {
+    $('mxLimpiar').click();
+    toast('Datos de Masivo Excel limpiados');
+    return;
+  }
+  if ($('ls') && $('ls').classList.contains('on') && $('lsEntrada') && $('lsEntrada').value.trim()) {
+    $('lsLimpiar').click();
+    toast('Lista de datos limpiada');
+    return;
+  }
+  if ($('pq') && $('pq').classList.contains('on') && $('pqEntrada') && $('pqEntrada').value.trim()) {
+    $('pqLimpiar').click();
+    toast('Datos de Procesar querys limpiados');
+    return;
+  }
+  if ($('ew') && $('ew').classList.contains('on') && $('ewEntrada') && $('ewEntrada').value.trim()) {
+    $('ewLimpiar').click();
+    toast('Consulta de Envolver limpiada');
+    return;
+  }
+  if ($('fn') && $('fn').classList.contains('on') && $('fnEntrada') && $('fnEntrada').value.trim()) {
+    $('fnLimpiar').click();
+    toast('Código de Funciones y Triggers limpiado');
+    return;
+  }
+  limpiarEditorPrincipal();
+});
+if ($('mxLimpiarSql')) {
+  $('mxLimpiarSql').addEventListener('click', limpiarEditorPrincipal);
+}
 
 // Al pegar: se preserva siempre la estructura original exacta tal como la pega el usuario
 entrada.addEventListener('paste', function(e) {
