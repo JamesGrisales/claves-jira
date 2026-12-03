@@ -594,6 +594,14 @@
   .ed-tools-sidebar .rv-filter-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
 
   
+  .ed-tools-sidebar .mx-req-missing { border-color: #f59e0b !important; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25) !important; }
+  .ed-tools-sidebar .mx-req-flash { animation: mxReqShake 0.4s ease; border-color: #ef4444 !important; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.35) !important; }
+  @keyframes mxReqShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  .mx-req-banner { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; line-height: 1.35; border: 1px solid rgba(245,158,11,0.45); background: rgba(245,158,11,0.1); color: #fbbf24; }
+  .mx-req-banner.ok-ins { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.1); color: #34d399; }
+  .mx-req-banner.ok-upd { border-color: rgba(56,189,248,0.45); background: rgba(56,189,248,0.1); color: #38bdf8; }
+  .mx-req-banner.ok-del { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.14); color: #f87171; }
+
   .ed-tools-sidebar .rp-row { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin:0; width:100%; }
   .ed-tools-sidebar .rp-row > input[type=text], .ed-tools-sidebar .rp-row > select, .ed-tools-sidebar .rp-row > button { width:100%; margin:0; font-size:11.5px; padding:6px 8px; }
   .ed-tools-sidebar label.chk { display:flex; align-items:center; gap:6px; margin:0 0 4px 0; font-size:11.5px; }
@@ -1789,15 +1797,17 @@
       <span class="presets" id="mxArchInfo"></span>
     </div>
     <div class="rp-row">
-      <span class="presets">Operación</span>
-      <select id="mxOp">
-        <option value="ins">INSERT</option>
-        <option value="upd">UPDATE</option>
-        <option value="del">DELETE</option>
+      <span class="presets">Operación <span style="color:#f87171;">*</span></span>
+      <select id="mxOp" required>
+        <option value="" selected>— Elegir sentencia (obligatorio) —</option>
+        <option value="ins">INSERT (Insertar)</option>
+        <option value="upd">UPDATE (Actualizar)</option>
+        <option value="del">DELETE (Eliminar)</option>
       </select>
-      <span class="presets">Tabla</span>
-      <input type="text" id="mxTabla" list="mxTablas" placeholder="tabla o esquema.tabla" autocomplete="off" spellcheck="false">
+      <span class="presets">Tabla a tocar <span style="color:#f87171;">*</span></span>
+      <input type="text" id="mxTabla" list="mxTablas" placeholder="Obligatorio: tabla o esquema.tabla" autocomplete="off" spellcheck="false" required>
       <datalist id="mxTablas"></datalist>
+      <div class="mx-req-banner" id="mxReqBanner">⚠️ Obligatorio: elige la sentencia (INSERT / UPDATE / DELETE) y la tabla.</div>
       <button type="button" class="secondary btn-sm" id="mxBtnReconocer" style="border-color:var(--accent); color:var(--accent); font-weight:700; font-size:12px; padding:3px 10px;" title="Reconocer automáticamente campos de tu Excel comparándolos con la base de datos">🔍 Reconocer campos con BD</button>
       <span class="presets" id="mxLoteTxt">Filas por INSERT</span>
       <input type="number" class="mx-n" id="mxLote" min="1" max="100000" value="1000">
@@ -3941,14 +3951,14 @@ function mxRefrescarSelects(){
 /* configuración guardada por tabla: tipo de cada campo y su acción en cada operación */
 function mxCfgLeer(){ try { return JSON.parse(localStorage.getItem('boveda-sql-cfg') || '{}') || {}; } catch (e) { return {}; } }
 function mxGuardarCfg(){
-  var k = mxClave(); if (!k) return;
-  var o = mxCfgLeer(), t = o[k] || {}, op = $('mxOp').value;
+  var k = mxClave(), op = $('mxOp').value; if (!k || !op) return;
+  var o = mxCfgLeer(), t = o[k] || {};
   mxNombres.forEach(function(n, i){ n = n.trim(); if (!n) return; var c = t[n] || (t[n] = { r: {} }); c.t = mxTipos[i] || 'a'; c.r[op] = mxRoles[i] || ''; });
   o[k] = t; try { localStorage.setItem('boveda-sql-cfg', JSON.stringify(o)); } catch (e) {}
 }
 function mxAplicarCfg(){
-  var t = mxCfgLeer()[mxClave()]; if (!t) return;
-  var op = $('mxOp').value, n = 0;
+  var op = $('mxOp').value, t = mxCfgLeer()[mxClave()]; if (!t || !op) return;
+  var n = 0;
   mxNombres.forEach(function(nm, i){
     var c = t[nm.trim()]; if (!c) return;
     if (c.t) mxTipos[i] = c.t; if (c.r && c.r[op] !== undefined) mxRoles[i] = c.r[op]; n++;
@@ -4053,11 +4063,46 @@ function mxAutoDetectarTabla(colsExcel) {
 
 var mxMatches = [];
 
+function mxActualizarEstadoRequeridos() {
+  var opEl = $('mxOp'), tbEl = $('mxTabla'), banner = $('mxReqBanner');
+  var op = opEl ? opEl.value : '';
+  var tabla = tbEl ? tbEl.value.trim() : '';
+  if (opEl) opEl.classList.toggle('mx-req-missing', !op);
+  if (tbEl) tbEl.classList.toggle('mx-req-missing', !tabla);
+  if (banner) {
+    banner.className = 'mx-req-banner';
+    if (!op && !tabla) {
+      banner.textContent = '⚠️ Obligatorio: elige la sentencia (INSERT / UPDATE / DELETE) y la tabla.';
+    } else if (!op) {
+      banner.textContent = '⚠️ Falta elegir la sentencia: INSERT, UPDATE o DELETE.';
+    } else if (!tabla) {
+      banner.textContent = '⚠️ Falta indicar la tabla que se va a tocar en el script.';
+    } else {
+      var nomOp = op === 'ins' ? 'INSERT' : (op === 'upd' ? 'UPDATE' : 'DELETE');
+      var ico = op === 'del' ? '🛑' : (op === 'upd' ? '✏️' : '✅');
+      banner.classList.add('ok-' + op);
+      banner.innerHTML = ico + ' Script: <strong>' + nomOp + '</strong> en tabla <code>' + esc(tabla) + '</code>';
+    }
+  }
+}
+
+function mxResaltarFaltante(id) {
+  var el = $(id);
+  if (!el) return;
+  el.classList.remove('mx-req-flash');
+  void el.offsetWidth;
+  el.classList.add('mx-req-flash');
+  try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e){}
+  try { el.focus(); } catch(e){}
+  setTimeout(function(){ el.classList.remove('mx-req-flash'); }, 900);
+}
+
 function mxIntentarAutoGenerar(){
   var autoChk = $('mxAutoGenerar');
   if (!autoChk || !autoChk.checked) return;
+  var op = $('mxOp') ? $('mxOp').value : '';
   var tabla = mxClave();
-  if (!tabla) return;
+  if (!op || !tabla) return;
   var d = mxParsear();
   if (!d.filas || !d.filas.length || !d.n) return;
   var r = mxGenerar();
@@ -4073,16 +4118,16 @@ function mxIntentarAutoGenerar(){
 function mxPintarCols(forzar){
   var op = $('mxOp').value, d = mxParsear();
   var clave = mxClave();
+  mxActualizarEstadoRequeridos();
 
-  // Detección automática de tabla si el campo está vacío
-  if (!clave && d.cols && d.cols.length) {
-    var det = mxAutoDetectarTabla(d.cols);
-    if (det && det.tabla) {
-      $('mxTabla').value = det.tabla;
-      clave = det.tabla;
-      mxPintarGuardados();
-      toast('✨ Tabla detectada automáticamente: ' + det.tabla);
-    }
+  if (!op) {
+    mxFirma = '';
+    $('mxBulk').style.display = 'none';
+    if ($('mxBannerReconRow')) $('mxBannerReconRow').style.display = 'none';
+    $('mxCols').innerHTML = d.n
+      ? '<div style="width:100%; padding:10px 12px; border-radius:8px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:12px; font-weight:600;">⚠️ Primero elige la sentencia (<b>INSERT</b>, <b>UPDATE</b> o <b>DELETE</b>) y la <b>tabla</b> en el panel derecho para configurar las ' + d.n + ' columnas detectadas.</div>'
+      : '';
+    return;
   }
 
   var firma = op + '|' + $('mxCab').checked + '|' + clave + '|' + d.n + '|' + d.cols.join('\u0001');
@@ -4412,8 +4457,16 @@ function mxPintarFijos(){
 }
 function mxGenerar(){
   var op = $('mxOp').value, tabla = $('mxTabla').value.trim(), d = mxParsear(), I = [], S = [], W = [], N = mxNombres.map(function(c){ return c.trim(); });
+  mxActualizarEstadoRequeridos();
+  if (!op) {
+    mxResaltarFaltante('mxOp');
+    return { err: '⚠️ Obligatorio: selecciona primero qué sentencia se hará (INSERT, UPDATE o DELETE)' };
+  }
+  if (!tabla) {
+    mxResaltarFaltante('mxTabla');
+    return { err: '⚠️ Obligatorio: escribe o elige la tabla que se va a tocar en el script' };
+  }
   if (!d.n || !d.filas.length) return { err: 'Pega los datos (y los campos en la primera fila, o márcalos abajo)' };
-  if (!tabla) return { err: 'Escribe o elige la tabla' };
   for (var q = 0; q < d.n; q++) if (mxRoles[q] && !N[q]) return { err: 'Falta el nombre del campo de la columna ' + (q + 1) + ' (o ponla en Omitir)' };
   for (var i0 = 0; i0 < d.n; i0++) {
     var r = mxRoles[i0];
@@ -4517,10 +4570,20 @@ $('mxTabla').addEventListener('change', function(){
 });
 if ($('mxBtnReconocer')) {
   $('mxBtnReconocer').addEventListener('click', function(){
+    var d = mxParsear();
+    if (!mxClave() && d.cols && d.cols.length) {
+      var det = mxAutoDetectarTabla(d.cols);
+      if (det && det.tabla) {
+        $('mxTabla').value = det.tabla;
+        mxPintarGuardados();
+        toast('✨ Tabla sugerida desde BD: ' + det.tabla);
+      }
+    }
     mxPintarCols(true);
-    toast('🔍 Campos re-escaneados y reconocidos con la BD');
+    if (mxClave()) toast('🔍 Campos re-escaneados y reconocidos con la BD');
   });
 }
+mxActualizarEstadoRequeridos();
 if ($('mxAutoGenerar')) {
   $('mxAutoGenerar').addEventListener('change', function(){
     try { localStorage.setItem('boveda-sql-mx-auto', this.checked ? '1' : '0'); } catch(e){}
