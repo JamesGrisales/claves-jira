@@ -1816,7 +1816,6 @@
       <label class="chk"><input type="checkbox" id="mxCab" checked> Primera fila = campos</label>
       <label class="chk"><input type="checkbox" id="mxNums" checked> Números sin comillas</label>
       <label class="chk"><input type="checkbox" id="mxVacioNull" checked> Celda vacía = NULL</label>
-      <label class="chk" style="color:#10b981; font-weight:700; margin-left:auto;"><input type="checkbox" id="mxAutoGenerar"> ⚡ Auto-generar SQL al reconocer</label>
     </div>
     <div class="rp-row" id="mxBannerReconRow" style="display:none; width:100%;">
       <div id="mxBannerRecon" style="width:100%; padding:9px 14px; border-radius:10px; font-size:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); color:var(--text);"></div>
@@ -4257,7 +4256,7 @@ function mxPintarCols(forzar){
       }
     }
 
-    mxIntentarAutoGenerar();
+    // Generación estrictamente manual al pulsar "Generar SQL ahora" o "Generar en el editor"
   }
   $('mxLoteTxt').style.display = $('mxLote').style.display = op === 'ins' ? '' : 'none';
   $('mxCnt').textContent = d.n ? fmtNum(d.filas.length) + (d.filas.length === 1 ? ' fila' : ' filas') + ' · ' + d.n + ' campos' : '';
@@ -4584,15 +4583,7 @@ if ($('mxBtnReconocer')) {
   });
 }
 mxActualizarEstadoRequeridos();
-if ($('mxAutoGenerar')) {
-  $('mxAutoGenerar').addEventListener('change', function(){
-    try { localStorage.setItem('boveda-sql-mx-auto', this.checked ? '1' : '0'); } catch(e){}
-    if (this.checked) mxIntentarAutoGenerar();
-  });
-  try {
-    if (localStorage.getItem('boveda-sql-mx-auto') === '1') $('mxAutoGenerar').checked = true;
-  } catch(e){}
-}
+try { localStorage.removeItem('boveda-sql-mx-auto'); } catch(e){}
 $('mxCols').addEventListener('change', function(e){
   var s = e.target.closest('select[data-i]'); if (!s) return;
   var i = +s.getAttribute('data-i');
