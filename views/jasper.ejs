@@ -306,6 +306,24 @@
     padding:5px 8px; font-size:12px; border-radius:7px;
     background:var(--bg); color:var(--text); border:1px solid var(--panel-edge); font-family:var(--mono);
   }
+
+  /* Modal Asistente Todo-en-Uno (SQL + Campo + Concatenar/Insertar + JRXML) */
+  .jsp-modal-bg {
+    position:fixed; inset:0; z-index:2147483500; display:none; align-items:center; justify-content:center;
+    background:rgba(3,7,18,0.78); backdrop-filter:blur(6px); padding:16px;
+  }
+  .jsp-modal-bg.open { display:flex; }
+  .jsp-modal {
+    width:100%; max-width:560px; background:var(--panel); border:1.5px solid var(--accent);
+    border-radius:16px; padding:18px 20px; box-shadow:0 24px 70px rgba(0,0,0,0.75);
+    display:flex; flex-direction:column; gap:12px; max-height:92vh; overflow-y:auto;
+  }
+  .jsp-modal h3 { margin:0; font-size:15px; color:var(--text); display:flex; align-items:center; justify-content:space-between; }
+  .jsp-modal-preview {
+    padding:10px 12px; border-radius:9px; background:var(--panel-alt); border:1px solid var(--panel-edge);
+    font-size:11.5px; color:var(--muted); line-height:1.55;
+  }
+  .jsp-modal-preview b { color:#34d399; }
 </style>
 
 <div class="jsp-head">
@@ -338,6 +356,7 @@
     <span class="jsp-meta-pill" id="jspMetaPill">Sin archivo cargado</span>
   </div>
   <div class="jsp-tb-group">
+    <button type="button" class="secondary" id="jspBtnWizard" disabled style="border-color:#10b981; color:#34d399; font-weight:800;" title="Agrega un campo en la consulta SQL, en Parámetros/Campos y lo concatena o inserta en el diseño de una sola vez">✨ Agregar Campo (Todo-en-Uno)</button>
     <button type="button" class="secondary" id="jspBtnExpand" disabled title="Expandir el editor y todos sus módulos a pantalla completa (Esc para salir)">⤢ Ampliar</button>
     <button type="button" class="secondary" id="jspBtnRevert" disabled title="Deshace todos los cambios y vuelve al archivo original">↩ Revertir</button>
     <button type="button" class="secondary" id="jspBtnDownloadJrxml" disabled>⬇ Descargar .JRXML</button>
@@ -411,6 +430,7 @@
       <!-- PALETA IZQUIERDA: Elementos, Campos $F{} y Parámetros $P{} -->
       <div class="jsp-palette" id="jspPalette">
         <h3>➕ Insertar en el diseño</h3>
+        <button type="button" id="jspPalBtnWizard" style="width:100%; padding:7px 10px; font-size:11.5px; font-weight:800; background:linear-gradient(135deg,#10b981,#059669); color:#042014; border:none; border-radius:8px; cursor:pointer;" title="Agrega un campo nuevo al SQL, a Campos y lo concatena o inserta en el diseño en 1 paso">✨ Agregar Campo (Todo-en-Uno)</button>
         <div class="jsp-pal-tools">
           <button type="button" class="jsp-pal-btn" data-insert-kind="staticText" draggable="true" title="Agrega un texto fijo">𝐓 Texto</button>
           <button type="button" class="jsp-pal-btn" data-insert-kind="textField" draggable="true" title="Agrega un campo de expresión">ƒ Expresión</button>
@@ -522,6 +542,76 @@
         </div>
       </div>
       <textarea id="jspXmlEditor" class="jsp-xml-ta" spellcheck="false" wrap="off"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Asistente Todo-en-Uno -->
+<div class="jsp-modal-bg" id="jspWizardModal">
+  <div class="jsp-modal">
+    <h3>
+      <span>✨ Agregar Campo Completo (SQL + Campo + Diseño)</span>
+      <button type="button" class="secondary" id="jspWizClose" style="padding:2px 8px; font-size:11px;">✖</button>
+    </h3>
+    <div style="font-size:12px; color:var(--muted); line-height:1.45;">
+      Solo escribe el campo que necesitas y el sistema lo agrega automáticamente en la <b>consulta SQL</b>, en <b>Parámetros y Campos</b>, en el <b>diseño</b> y en el <b>código .JRXML</b>.
+    </div>
+
+    <div class="jsp-grid2">
+      <div class="jsp-field">
+        <label>1. ¿En qué consulta / dataset?</label>
+        <select id="jspWizDataset"></select>
+      </div>
+      <div class="jsp-field">
+        <label>2. Tipo de dato</label>
+        <select id="jspWizType">
+          <option value="java.lang.String">Texto (String)</option>
+          <option value="java.math.BigDecimal">Decimal / Dinero (BigDecimal)</option>
+          <option value="java.lang.Integer">Entero (Integer)</option>
+          <option value="java.lang.Double">Número (Double)</option>
+          <option value="java.util.Date">Fecha (Date)</option>
+          <option value="java.lang.Boolean">Sí/No (Boolean)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="jsp-field">
+      <label>3. Columna SQL a agregar (ej: <code>itemfc.detalle</code> o <code>articulo.referencia</code>)</label>
+      <input type="text" id="jspWizSqlCol" placeholder="tabla.columna  (o solo nombre_columna)">
+    </div>
+
+    <div class="jsp-field">
+      <label>4. ¿Cómo quieres mostrarlo en el reporte?</label>
+      <select id="jspWizAction">
+        <option value="concat">🔗 Concatenar con un campo o columna existente (crece hacia abajo)</option>
+        <option value="new">➕ Insertar como elemento nuevo en la banda activa</option>
+        <option value="only_data">📦 Solo agregar al SQL y a la lista de campos ($F{})</option>
+      </select>
+    </div>
+
+    <div id="jspWizConcatBox" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="jsp-field">
+        <label>Campo o columna donde se va a pegar al lado / debajo</label>
+        <select id="jspWizTarget"></select>
+      </div>
+      <div class="jsp-field">
+        <label>Separador entre el dato actual y el nuevo</label>
+        <select id="jspWizSep">
+          <option value="newline">Debajo (salto de línea — sigue hacia abajo)</option>
+          <option value="dash">Al lado con guion ( " - " )</option>
+          <option value="space">Al lado con espacio ( " " )</option>
+          <option value="pipe">Al lado con barra ( " | " )</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="jsp-modal-preview" id="jspWizPreview">
+      Escribe una columna SQL arriba para ver qué se hará automáticamente.
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+      <button type="button" class="secondary" id="jspWizCancel">Cancelar</button>
+      <button type="button" class="jsp-btn-compile" id="jspWizApply">⚡ Agregar todo de una vez</button>
     </div>
   </div>
 </div>
@@ -1497,6 +1587,7 @@
   function renderAll() {
     $('jspDropzone').style.display = 'none';
     $('jspWorkspace').style.display = 'block';
+    $('jspBtnWizard').disabled = false;
     $('jspBtnExpand').disabled = false;
     $('jspBtnDownloadJrxml').disabled = false;
     $('jspBtnCompile').disabled = false;
@@ -1505,6 +1596,223 @@
     renderSqlTab();
     renderDatosTab();
   }
+
+  /* ======================================================================
+     ASISTENTE TODO-EN-UNO: SQL + CAMPO $F{} + CONCATENAR/INSERTAR + JRXML
+     ====================================================================== */
+  var wizTargets = [];
+
+  function extraerNombreCampoSql(sqlCol) {
+    var s = (sqlCol || '').trim().replace(/,+$/, '').trim();
+    if (!s) return '';
+    var mAs = /\bAS\s+["`]?([A-Za-z_][A-Za-z0-9_]*)["`]?\s*$/i.exec(s);
+    if (mAs) return mAs[1];
+    var parts = s.split('.');
+    return parts[parts.length - 1].replace(/["`\s]/g, '');
+  }
+
+  function agregarColumnaEnSql(sql, sqlCol, fieldName) {
+    var s = (sql || '').trim();
+    if (!s) return { sql: s, added: false };
+    var idxFrom = -1, depth = 0, inStr = false;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch === "'" && s[i - 1] !== '\\') { inStr = !inStr; continue; }
+      if (inStr) continue;
+      if (ch === '(') depth++;
+      else if (ch === ')' && depth > 0) depth--;
+      else if (depth === 0 && /^from\b/i.test(s.slice(i)) && (i === 0 || /\s/.test(s[i - 1]))) {
+        idxFrom = i;
+        break;
+      }
+    }
+    if (idxFrom < 0) return { sql: s, added: false };
+    var selectPart = s.slice(0, idxFrom);
+    var reExiste = new RegExp('(?:\\.|\\b)' + fieldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+    if (reExiste.test(selectPart)) return { sql: s, added: false, exists: true };
+    var before = selectPart.replace(/\s+$/, '');
+    var nuevoSql = before + ', ' + sqlCol.trim() + '\n' + s.slice(idxFrom);
+    return { sql: nuevoSql, added: true };
+  }
+
+  function poblarObjetivosWizard() {
+    wizTargets = [];
+    var dsKey = $('jspWizDataset').value;
+    var root = state.doc.documentElement;
+    var sel = $('jspWizTarget');
+    sel.innerHTML = '';
+
+    if (dsKey === '__main__') {
+      collectBands(root).forEach(function(bInfo){
+        var tfs = bInfo.node.getElementsByTagNameNS('*', 'textField');
+        Array.from(tfs).forEach(function(tf, idx){
+          if (tf.closest && tf.closest('componentElement')) return;
+          var ex = firstChild(tf, 'textFieldExpression');
+          var txt = ex ? (ex.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60) : '(vacío)';
+          wizTargets.push({ tf: tf, label: bInfo.label + ' · ' + txt });
+        });
+      });
+    } else {
+      var comps = root.getElementsByTagNameNS('*', 'componentElement');
+      Array.from(comps).forEach(function(comp){
+        var dr = comp.getElementsByTagNameNS('*', 'datasetRun')[0];
+        if (!dr || dr.getAttribute('subDataset') !== dsKey) return;
+        var cols = comp.getElementsByTagNameNS('*', 'column');
+        Array.from(cols).forEach(function(col, ci){
+          var st = col.getElementsByTagNameNS('*', 'text')[0];
+          var det = col.getElementsByTagNameNS('*', 'detailCell')[0];
+          var tf = det ? det.getElementsByTagNameNS('*', 'textField')[0] : col.getElementsByTagNameNS('*', 'textField')[0];
+          if (!tf) return;
+          var ex = firstChild(tf, 'textFieldExpression');
+          var hdrTxt = st ? st.textContent.trim() : ('Col #' + (ci + 1));
+          var exTxt = ex ? ex.textContent.trim().replace(/\s+/g, ' ').slice(0, 45) : '';
+          wizTargets.push({ tf: tf, label: 'Tabla ' + dsKey + ' · Col #' + (ci + 1) + ' ' + hdrTxt + ' (' + exTxt + ')' });
+        });
+      });
+    }
+
+    if (!wizTargets.length) {
+      sel.innerHTML = '<option value="">(No hay campos de texto en este dataset)</option>';
+    } else {
+      wizTargets.forEach(function(t, i){
+        var opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = t.label;
+        sel.appendChild(opt);
+      });
+    }
+    actualizarPreviewWizard();
+  }
+
+  function actualizarPreviewWizard() {
+    var col = ($('jspWizSqlCol').value || '').trim();
+    var nm = extraerNombreCampoSql(col);
+    var act = $('jspWizAction').value;
+    var box = $('jspWizPreview');
+    $('jspWizConcatBox').style.display = act === 'concat' ? 'flex' : 'none';
+    if (!nm) {
+      box.innerHTML = 'Escribe una columna SQL arriba (ej: <code>itemfc.detalle</code>) para ver el resumen de cambios automáticos.';
+      return;
+    }
+    var dsTxt = $('jspWizDataset').options[$('jspWizDataset').selectedIndex] ? $('jspWizDataset').options[$('jspWizDataset').selectedIndex].text : 'Reporte';
+    var h = '<b>Al pulsar «Agregar todo de una vez» se hará automáticamente:</b><br>';
+    h += '1. <b>SQL (' + dsTxt + '):</b> agrega <code>' + col + '</code> al <code>SELECT</code> si no estaba.<br>';
+    h += '2. <b>Parámetros y Campos:</b> declara <code>$F{' + nm + '}</code> (' + $('jspWizType').value.split('.').pop() + ').<br>';
+    if (act === 'concat') {
+      var tObj = wizTargets[parseInt($('jspWizTarget').value || '0', 10)];
+      h += '3. <b>Diseño + JRXML:</b> concatena <code>$F{' + nm + '}</code> en <b>' + (tObj ? tObj.label : 'elemento seleccionado') + '</b> y activa crecimiento hacia abajo (<code>StretchHeight</code>) sin mostrar <code>null</code>.';
+    } else if (act === 'new') {
+      h += '3. <b>Diseño + JRXML:</b> inserta un nuevo campo <code>$F{' + nm + '}</code> en la banda activa con crecimiento hacia abajo.';
+    } else {
+      h += '3. <b>JRXML:</b> queda disponible en el panel izquierdo para arrastrarlo donde quieras.';
+    }
+    box.innerHTML = h;
+  }
+
+  function abrirWizardCampo() {
+    if (!state.doc) return;
+    var root = state.doc.documentElement;
+    var dsSel = $('jspWizDataset');
+    dsSel.innerHTML = '<option value="__main__">Reporte Principal</option>';
+    directChildren(root, 'subDataset').forEach(function(ds){
+      var dnm = ds.getAttribute('name') || 'subdataset';
+      var opt = document.createElement('option');
+      opt.value = dnm;
+      opt.textContent = 'SubDataset: ' + dnm;
+      dsSel.appendChild(opt);
+    });
+    // Si hay una tabla seleccionada o un subDataset, preseleccionarlo si aplica
+    if (state.selectedNode && state.selectedNode.localName === 'componentElement') {
+      var dr = state.selectedNode.getElementsByTagNameNS('*', 'datasetRun')[0];
+      if (dr && dr.getAttribute('subDataset')) dsSel.value = dr.getAttribute('subDataset');
+    }
+    $('jspWizSqlCol').value = '';
+    $('jspWizAction').value = 'concat';
+    poblarObjetivosWizard();
+    $('jspWizardModal').classList.add('open');
+    setTimeout(function(){ $('jspWizSqlCol').focus(); }, 40);
+  }
+
+  $('jspBtnWizard').addEventListener('click', abrirWizardCampo);
+  $('jspPalBtnWizard').addEventListener('click', abrirWizardCampo);
+  $('jspWizClose').addEventListener('click', function(){ $('jspWizardModal').classList.remove('open'); });
+  $('jspWizCancel').addEventListener('click', function(){ $('jspWizardModal').classList.remove('open'); });
+  $('jspWizDataset').addEventListener('change', poblarObjetivosWizard);
+  $('jspWizAction').addEventListener('change', actualizarPreviewWizard);
+  $('jspWizSqlCol').addEventListener('input', actualizarPreviewWizard);
+  $('jspWizType').addEventListener('change', actualizarPreviewWizard);
+  $('jspWizTarget').addEventListener('change', actualizarPreviewWizard);
+  $('jspWizSep').addEventListener('change', actualizarPreviewWizard);
+
+  $('jspWizApply').addEventListener('click', function(){
+    if (!state.doc) return;
+    var col = ($('jspWizSqlCol').value || '').trim();
+    var nm = extraerNombreCampoSql(col);
+    if (!nm) { toast('Escribe primero la columna SQL (ej: itemfc.detalle)'); $('jspWizSqlCol').focus(); return; }
+
+    var dsKey = $('jspWizDataset').value;
+    var root = state.doc.documentElement;
+    var dsNode = dsKey === '__main__' ? root : directChildren(root, 'subDataset').find(function(d){ return d.getAttribute('name') === dsKey; });
+    if (!dsNode) { toast('No se encontró el dataset'); return; }
+
+    var resumen = [];
+
+    // 1. Agregar al SQL (<queryString>) si no estaba
+    var qNode = firstChild(dsNode, 'queryString');
+    if (qNode) {
+      var resSql = agregarColumnaEnSql(qNode.textContent || '', col, nm);
+      if (resSql.added) {
+        while (qNode.firstChild) qNode.removeChild(qNode.firstChild);
+        qNode.appendChild(state.doc.createCDATASection(resSql.sql));
+        resumen.push('SQL actualizado');
+      } else if (resSql.exists) {
+        resumen.push('ya estaba en SQL');
+      }
+    }
+
+    // 2. Declarar <field> en Parámetros y Campos si no existía
+    var yaField = directChildren(dsNode, 'field').some(function(f){ return (f.getAttribute('name') || '') === nm; });
+    if (!yaField) {
+      var fNode = state.doc.createElementNS(JR_NS, 'field');
+      fNode.setAttribute('name', nm);
+      fNode.setAttribute('class', $('jspWizType').value || 'java.lang.String');
+      insertNodeInOrder(dsNode, fNode, 'field');
+      resumen.push('$F{' + nm + '} declarado');
+    } else {
+      resumen.push('$F{' + nm + '} ya existía');
+    }
+
+    // 3. Concatenar o insertar en el diseño
+    var act = $('jspWizAction').value;
+    if (act === 'concat') {
+      var tObj = wizTargets[parseInt($('jspWizTarget').value || '0', 10)];
+      if (tObj && tObj.tf) {
+        var tf = tObj.tf;
+        tf.removeAttribute('isStretchWithOverflow');
+        tf.setAttribute('textAdjust', 'StretchHeight');
+        var exNode = firstChild(tf, 'textFieldExpression');
+        if (!exNode) { exNode = state.doc.createElementNS(JR_NS, 'textFieldExpression'); tf.appendChild(exNode); }
+        var orig = (exNode.textContent || '').trim() || '""';
+        var sepMap = { newline: '\\n', dash: ' - ', space: ' ', pipe: ' | ' };
+        var sep = sepMap[$('jspWizSep').value] || '\\n';
+        var nuevaExpr = '(' + orig + ') + ($F{' + nm + '} != null && !String.valueOf($F{' + nm + '}).trim().isEmpty() ? "' + sep + '" + $F{' + nm + '} : "")';
+        while (exNode.firstChild) exNode.removeChild(exNode.firstChild);
+        exNode.appendChild(state.doc.createCDATASection(nuevaExpr));
+        resumen.push('concatenado con StretchHeight');
+      }
+    } else if (act === 'new') {
+      insertarElementoEnBanda('textField', '$F{' + nm + '}');
+      if (state.selectedNode && state.selectedNode.localName === 'textField') {
+        state.selectedNode.setAttribute('textAdjust', 'StretchHeight');
+      }
+      resumen.push('insertado en lienzo');
+    }
+
+    $('jspWizardModal').classList.remove('open');
+    syncXmlTextarea();
+    renderAll();
+    toast('✅ Listo: ' + resumen.join(' · '));
+  });
 
   var wsOrigParent = null, wsOrigNext = null;
   function toggleFullscreen(force) {
@@ -1538,7 +1846,13 @@
   $('jspFsDownloadJrxml').addEventListener('click', function(){ $('jspBtnDownloadJrxml').click(); });
   $('jspFsCompile').addEventListener('click', function(){ $('jspBtnCompile').click(); });
   document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && $('jspWorkspace').classList.contains('fullscreen')) toggleFullscreen(false);
+    if (e.key === 'Escape') {
+      if ($('jspWizardModal').classList.contains('open')) {
+        $('jspWizardModal').classList.remove('open');
+        return;
+      }
+      if ($('jspWorkspace').classList.contains('fullscreen')) toggleFullscreen(false);
+    }
   });
   $('jspBandFilter').addEventListener('change', renderVisual);
 
