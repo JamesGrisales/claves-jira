@@ -713,6 +713,14 @@
         </div>
       </div>
 
+      <label style="display:flex; align-items:flex-start; gap:8px; font-size:11.8px; color:var(--text); cursor:pointer; padding:6px 8px; border-radius:8px; background:rgba(16,185,129,0.09); border:1px solid rgba(16,185,129,0.32);">
+        <input type="checkbox" id="jspWizAutoLines" style="margin-top:2px; width:auto;">
+        <span>
+          <b style="color:#34d399;">Separar automáticamente cada «TÍTULO:» en una línea debajo</b><br>
+          <small style="color:var(--muted);">Si el texto trae datos seguidos con dos puntos (ej: <code>MARCA: AKT LINEA: AK200ZW CHASIS: ... COLOR: GRIS</code>), pone cada uno en su propia línea hacia abajo.</small>
+        </span>
+      </label>
+
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span style="font-size:11px; color:var(--muted);">💡 Puedes añadir varios campos seguidos (ej: detalle, marca, chasis, motor…) antes de aplicar.</span>
         <button type="button" class="secondary" id="jspWizAddQueue" style="font-size:11.5px; padding:5px 11px;">＋ Añadir a la lista</button>
@@ -1811,6 +1819,7 @@
         for (var i = 0; i < selT.options.length; i++) {
           if (selT.options[i].value === cls) { selT.value = cls; break; }
         }
+        if ($('jspWizAutoLines')) $('jspWizAutoLines').checked = /detalle|descrip|observ|nota|serial/i.test(nm);
         renderWizChips();
         actualizarPreviewWizard();
       });
@@ -1897,7 +1906,8 @@
       row.innerHTML =
         '<span><b>#' + (idx + 1) + '</b> ' + posLabelHuman(it.pos) + ' · ' +
         (it.label ? '<span style="color:#fbbf24;">' + it.label.replace(/</g,'&lt;') + '</span>' : '') +
-        '<code>$F{' + it.nm + '}</code> <small style="color:var(--muted);">(' + it.sqlCol + ')</small></span>' +
+        '<code>$F{' + it.nm + '}</code> <small style="color:var(--muted);">(' + it.sqlCol + ')</small>' +
+        (it.autoLines ? ' <small style="color:#34d399; font-weight:700;">[Auto TÍTULO: ↓]</small>' : '') + '</span>' +
         '<button type="button" class="secondary" style="padding:2px 7px; font-size:10.5px;">✖</button>';
       row.querySelector('button').addEventListener('click', function(){
         wizQueue.splice(idx, 1);
@@ -1920,7 +1930,8 @@
           nm: nm,
           cls: $('jspWizType').value || 'java.lang.String',
           label: $('jspWizLabel').value || '',
-          pos: $('jspWizSep').value || 'below'
+          pos: $('jspWizSep').value || 'below',
+          autoLines: !!($('jspWizAutoLines') && $('jspWizAutoLines').checked)
         });
       }
     }
@@ -1944,7 +1955,9 @@
       var beforeHtml = '', afterHtml = '';
       items.forEach(function(it){
         var lbl = (it.label || '').replace(/</g, '&lt;');
-        var val = '<span class="added">' + lbl + '<b>' + it.nm.toUpperCase() + '</b></span>';
+        var val = it.autoLines
+          ? '<span class="added">' + lbl + '<b>[' + it.nm + ']</b>\nMARCA: ...\nLINEA: ...\nCHASIS: ...\nCOLOR: ...</span>'
+          : '<span class="added">' + lbl + '<b>' + it.nm.toUpperCase() + '</b></span>';
         if (it.pos === 'above') beforeHtml += val + '\n';
         else if (it.pos === 'below_blank') afterHtml += '\n\n' + val;
         else if (it.pos === 'inline_dash') afterHtml += ' - ' + val;
@@ -2011,6 +2024,7 @@
     $('jspWizFieldFilter').value = '';
     $('jspWizAction').value = 'concat';
     $('jspWizSep').value = 'below';
+    if ($('jspWizAutoLines')) $('jspWizAutoLines').checked = false;
     renderWizQueue();
     poblarObjetivosWizard();
     document.body.classList.add('jsp-modal-open');
@@ -2033,6 +2047,7 @@
   $('jspWizType').addEventListener('change', actualizarPreviewWizard);
   $('jspWizTarget').addEventListener('change', actualizarPreviewWizard);
   $('jspWizSep').addEventListener('change', actualizarPreviewWizard);
+  if ($('jspWizAutoLines')) $('jspWizAutoLines').addEventListener('change', actualizarPreviewWizard);
 
   $('jspWizAddQueue').addEventListener('click', function(){
     var col = ($('jspWizSqlCol').value || '').trim();
@@ -2043,10 +2058,12 @@
       nm: nm,
       cls: $('jspWizType').value || 'java.lang.String',
       label: $('jspWizLabel').value || '',
-      pos: $('jspWizSep').value || 'below'
+      pos: $('jspWizSep').value || 'below',
+      autoLines: !!($('jspWizAutoLines') && $('jspWizAutoLines').checked)
     });
     $('jspWizSqlCol').value = '';
     $('jspWizLabel').value = '';
+    if ($('jspWizAutoLines')) $('jspWizAutoLines').checked = false;
     renderWizQueue();
     renderWizChips();
     actualizarPreviewWizard();
@@ -2055,6 +2072,14 @@
 
   function escJavaStr(s) {
     return String(s || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  }
+
+  function buildFieldValJava(it) {
+    if (!it.autoLines) return '$F{' + it.nm + '}';
+    return 'String.valueOf($F{' + it.nm + '}).trim()' +
+      '.replaceAll("\\\\r\\\\n?", "\\n")' +
+      '.replaceAll("[ \\\\t,;|-]+([A-Za-z\\\\u00C1\\\\u00C9\\\\u00CD\\\\u00D3\\\\u00DA\\\\u00D1\\\\u00E1\\\\u00E9\\\\u00ED\\\\u00F3\\\\u00FA\\\\u00F1][A-Za-z\\\\u00C1\\\\u00C9\\\\u00CD\\\\u00D3\\\\u00DA\\\\u00D1\\\\u00E1\\\\u00E9\\\\u00ED\\\\u00F3\\\\u00FA\\\\u00F10-9_/.]{1,24}:)(?!//)", "\\n$1")' +
+      '.replaceAll("\\\\n{3,}", "\\n\\n")';
   }
 
   $('jspWizApply').addEventListener('click', function(){
@@ -2102,16 +2127,17 @@
 
         items.forEach(function(it){
           var lbl = escJavaStr(it.label);
+          var valExpr = buildFieldValJava(it);
           var cond = '$F{' + it.nm + '} != null && !String.valueOf($F{' + it.nm + '}).trim().isEmpty()';
           if (it.pos === 'above') {
-            var partAbove = '(' + cond + ' ? "' + lbl + '" + $F{' + it.nm + '} + "\\n" : "")';
+            var partAbove = '(' + cond + ' ? "' + lbl + '" + ' + valExpr + ' + "\\n" : "")';
             expr = partAbove + ' + ' + expr;
           } else {
             var sep = '\\n';
             if (it.pos === 'below_blank') sep = '\\n\\n';
             else if (it.pos === 'inline_dash') sep = ' - ';
             else if (it.pos === 'inline_space') sep = ' ';
-            var partAfter = '(' + cond + ' ? "' + sep + lbl + '" + $F{' + it.nm + '} : "")';
+            var partAfter = '(' + cond + ' ? "' + sep + lbl + '" + ' + valExpr + ' : "")';
             expr = expr + ' + ' + partAfter;
           }
         });
@@ -2340,6 +2366,10 @@
     var s = raw
       .replace(/<style[^>]*>/gi, '')
       .replace(/<\/style>/gi, '')
+      .replace(/\(\s*\$F\{([^}]+)\}\s*!=\s*null[^?]*\?\s*"([^"]*)"\s*\+\s*String\.valueOf\(\$F\{\1\}\)[^:]*:\s*""\s*\)/g, function(_, fn, pref){
+        var p = pref.replace(/\\n/g, '\n');
+        return p + '[[NEW_AUTO:' + fn + ']]';
+      })
       .replace(/\(\s*\$F\{([^}]+)\}\s*!=\s*null[^?]*\?\s*"([^"]*)"\s*\+\s*\$F\{\1\}\s*:\s*""\s*\)/g, function(_, fn, pref){
         var p = pref.replace(/\\n/g, '\n');
         return p + '[[NEW:' + fn + ']]';
@@ -2354,6 +2384,7 @@
       .replace(/"/g, '');
 
     var html = escHtml(s)
+      .replace(/\[\[NEW_AUTO:([^\]]+)\]\]/g, '<span class="jsp-res-sim-pill">✨ $F{$1} (Auto TÍTULO: ↓)</span>\n<span style="color:#0369a1;">MARCA: ...\nLINEA: ...\nCHASIS: ...\nCOLOR: ...</span>')
       .replace(/\[\[NEW:([^\]]+)\]\]/g, '<span class="jsp-res-sim-pill">✨ $F{$1} (NUEVO)</span>')
       .replace(/\$F\{([^}]+)\}/g, function(m, fn){
         if (!origFields[m]) return '<span class="jsp-res-sim-pill">✨ $F{' + fn + '} (NUEVO)</span>';
