@@ -1,0 +1,1020 @@
+<style>
+  .jsp-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:10px; }
+  .jsp-head h1 { margin:0 0 4px; }
+  .jsp-head p.sub { margin:0; }
+
+  .jsp-toolbar {
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    padding:10px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--panel-edge);
+    margin-bottom:12px;
+  }
+  .jsp-tb-group { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .jsp-btn-compile {
+    background:linear-gradient(135deg, var(--accent), #0284c7) !important; color:#040814 !important;
+    font-weight:800 !important; border:none !important; box-shadow:0 4px 16px rgba(var(--accent-rgb,56,189,248),0.35);
+  }
+  .jsp-btn-compile:disabled { opacity:.55; cursor:not-allowed; }
+  .jsp-meta-pill {
+    font-family:var(--mono); font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px;
+    background:var(--panel-alt); border:1px solid var(--panel-edge); color:var(--muted);
+  }
+  .jsp-meta-pill.ok { color:#34d399; border-color:rgba(16,185,129,0.4); background:rgba(16,185,129,0.1); }
+
+  .jsp-dropzone {
+    border:2px dashed rgba(var(--accent-rgb,56,189,248),0.45); border-radius:16px;
+    padding:44px 24px; text-align:center; background:var(--panel);
+    display:flex; flex-direction:column; align-items:center; gap:12px; cursor:pointer;
+    transition:all .2s ease;
+  }
+  .jsp-dropzone:hover, .jsp-dropzone.drag {
+    border-color:var(--accent); background:rgba(var(--accent-rgb,56,189,248),0.08);
+    transform:translateY(-1px);
+  }
+  .jsp-dropzone .ico { font-size:44px; line-height:1; }
+  .jsp-dropzone h2 { margin:0; font-size:18px; color:var(--text); }
+  .jsp-dropzone p { margin:0; font-size:13px; color:var(--muted); max-width:560px; line-height:1.5; }
+
+  .jsp-error {
+    display:none; padding:12px 14px; border-radius:10px; margin-bottom:12px;
+    background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); color:#fca5a5;
+    font-family:var(--mono); font-size:12px; white-space:pre-wrap; max-height:180px; overflow:auto;
+  }
+
+  .jsp-tabs {
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+  .jsp-tab-list {
+    display:inline-flex; gap:4px; padding:4px; border-radius:12px;
+    background:var(--panel-alt); border:1px solid var(--panel-edge); flex-wrap:wrap;
+  }
+  .jsp-tab {
+    border:none !important; background:transparent !important; color:var(--muted) !important;
+    font-size:12.5px !important; font-weight:700 !important; padding:7px 14px !important;
+    border-radius:8px !important; cursor:pointer; transition:all .15s ease;
+  }
+  .jsp-tab:hover { color:var(--text) !important; }
+  .jsp-tab.active { background:var(--accent) !important; color:#040814 !important; }
+
+  /* Lienzo Visual + Inspector */
+  .jsp-visual-layout {
+    display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:14px; align-items:start;
+  }
+  @media (max-width: 1120px) { .jsp-visual-layout { grid-template-columns:1fr; } }
+
+  .jsp-canvas-shell {
+    background:#141a29; border:1px solid var(--panel-edge); border-radius:12px;
+    overflow:auto; max-height:calc(100vh - 280px); min-height:540px; padding:22px;
+    position:relative;
+  }
+  .jsp-canvas-bar {
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;
+    padding:8px 12px; border-radius:10px; background:var(--panel); border:1px solid var(--panel-edge);
+    font-size:12px; color:var(--muted);
+  }
+  .jsp-canvas-bar input[type=text] {
+    width:210px; padding:5px 9px; font-size:12px; border-radius:8px;
+  }
+  .jsp-paper-wrap { display:inline-block; transform-origin:top left; }
+  .jsp-paper {
+    background:#ffffff; color:#111827; box-shadow:0 16px 50px rgba(0,0,0,0.65);
+    border-radius:3px; position:relative; box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+  }
+  .jsp-paper.show-grid .jsp-band-body {
+    background-image:
+      linear-gradient(to right, rgba(59,130,246,0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(59,130,246,0.08) 1px, transparent 1px);
+    background-size:10px 10px;
+  }
+  .jsp-band {
+    position:relative; border-bottom:1px dashed #94a3b8; box-sizing:border-box;
+  }
+  .jsp-band-lbl {
+    position:absolute; right:4px; top:2px; z-index:4; pointer-events:none;
+    font-family:var(--mono); font-size:9px; font-weight:700; text-transform:uppercase;
+    color:#475569; background:rgba(241,245,249,0.92); padding:1px 5px; border-radius:4px;
+    border:1px solid #cbd5e1;
+  }
+  .jsp-band-body { position:relative; width:100%; overflow:visible; }
+
+  .jsp-el {
+    position:absolute; box-sizing:border-box; cursor:move; user-select:none;
+    overflow:hidden; line-height:1.18; transition:box-shadow .1s ease;
+  }
+  .jsp-paper.show-outlines .jsp-el { outline:1px dotted rgba(37,99,235,0.45); }
+  .jsp-el:hover { outline:1.5px solid #0284c7 !important; z-index:20; }
+  .jsp-el.selected {
+    outline:2px solid #f59e0b !important; box-shadow:0 0 0 3px rgba(245,158,11,0.3);
+    z-index:30;
+  }
+  .jsp-el.match {
+    outline:2px solid #10b981 !important; background:rgba(16,185,129,0.18) !important;
+    z-index:25;
+  }
+  .jsp-el.el-field { background:rgba(56,189,248,0.08); }
+  .jsp-el.el-image {
+    background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 6px,#e2e8f0 6px,#e2e8f0 12px);
+    border:1px dashed #64748b; display:flex; align-items:center; justify-content:center;
+    font-size:10px; color:#334155; font-weight:700; text-align:center; padding:2px;
+  }
+  .jsp-el.el-table {
+    background:rgba(139,92,246,0.07); border:1.5px solid #7c3aed;
+    display:flex; flex-direction:column; padding:3px; gap:2px; font-size:9px; color:#4c1d95;
+  }
+  .jsp-el.el-table .t-cols { display:flex; gap:2px; flex:1; overflow:hidden; }
+  .jsp-el.el-table .t-col {
+    flex:1; min-width:0; border:1px solid rgba(124,58,237,0.35); background:rgba(255,255,255,0.85);
+    padding:2px 3px; font-size:8.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .jsp-el.el-line { border-top:1px solid #111827; min-height:2px; }
+  .jsp-el.el-rect { border:1px solid #334155; }
+
+  /* Inspector derecho */
+  .jsp-inspector {
+    background:var(--panel); border:1px solid var(--panel-edge); border-radius:12px;
+    padding:14px; display:flex; flex-direction:column; gap:10px;
+    max-height:calc(100vh - 230px); overflow-y:auto;
+  }
+  .jsp-inspector h3 {
+    margin:0; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--accent); border-bottom:1px solid var(--panel-edge); padding-bottom:8px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .jsp-field { display:flex; flex-direction:column; gap:4px; }
+  .jsp-field label { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; }
+  .jsp-field input, .jsp-field select, .jsp-field textarea {
+    width:100%; box-sizing:border-box; font-size:12px; padding:6px 8px; border-radius:8px;
+    background:var(--bg); color:var(--text); border:1px solid var(--panel-edge); font-family:var(--mono);
+  }
+  .jsp-field textarea { min-height:76px; resize:vertical; line-height:1.45; }
+  .jsp-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .jsp-grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .jsp-chk-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--text); }
+
+  /* Pestañas SQL, Datos y XML */
+  .jsp-panel-card {
+    background:var(--panel); border:1px solid var(--panel-edge); border-radius:12px;
+    padding:14px; display:flex; flex-direction:column; gap:12px;
+  }
+  .jsp-sql-box {
+    border:1px solid var(--panel-edge); border-radius:10px; padding:12px; background:var(--panel-alt);
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .jsp-sql-ta, .jsp-xml-ta {
+    width:100%; box-sizing:border-box; min-height:220px; font-family:var(--mono); font-size:12.5px;
+    line-height:1.55; padding:12px; border-radius:10px; background:var(--bg); color:var(--text);
+    border:1px solid var(--panel-edge); resize:vertical;
+  }
+  .jsp-xml-ta { min-height:calc(100vh - 330px); }
+  .jsp-tbl { width:100%; border-collapse:collapse; font-size:12px; }
+  .jsp-tbl th {
+    text-align:left; font-size:10.5px; text-transform:uppercase; color:var(--muted);
+    padding:7px 9px; border-bottom:1px solid var(--panel-edge);
+  }
+  .jsp-tbl td {
+    padding:6px 9px; border-bottom:1px solid rgba(128,128,128,0.12);
+    font-family:var(--mono); font-size:11.8px; color:var(--text); vertical-align:middle;
+  }
+  .jsp-tbl input {
+    width:100%; box-sizing:border-box; padding:4px 7px; font-size:11.8px;
+    font-family:var(--mono); border-radius:6px;
+  }
+</style>
+
+<div class="jsp-head">
+  <div>
+    <h1>Jasper Studio</h1>
+    <p class="sub">Abre archivos compilados <code>.jasper</code> o fuentes <code>.jrxml</code>, visualiza su diseño real, edita textos, campos, consultas SQL o coordenadas y recompila a <code>.jasper</code> al instante.</p>
+  </div>
+</div>
+
+<div class="jsp-toolbar">
+  <div class="jsp-tb-group">
+    <label class="btn" for="jspFileInput" style="margin:0; cursor:pointer;">📂 Abrir .jasper / .jrxml</label>
+    <input type="file" id="jspFileInput" accept=".jasper,.jrxml,.xml" style="display:none;">
+    <span class="jsp-meta-pill" id="jspMetaPill">Sin archivo cargado</span>
+  </div>
+  <div class="jsp-tb-group">
+    <button type="button" class="secondary" id="jspBtnDownloadJrxml" disabled>⬇ Descargar .JRXML</button>
+    <button type="button" class="jsp-btn-compile" id="jspBtnCompile" disabled>⚡ Compilar y Descargar .JASPER</button>
+  </div>
+</div>
+
+<div class="jsp-error" id="jspErrorBox"></div>
+
+<!-- Dropzone inicial -->
+<div class="jsp-dropzone" id="jspDropzone">
+  <div class="ico">📄</div>
+  <h2>Arrastra aquí tu archivo <code>.jasper</code> o <code>.jrxml</code></h2>
+  <p>Si subes un archivo <strong>.jasper</strong> compilado, el servidor lo descompila automáticamente con JasperReports 6.20 para que puedas verlo, modificar textos, SQL, campos o posiciones, y volverlo a compilar a <strong>.jasper</strong>.</p>
+  <button type="button" id="jspDropBtn">Seleccionar archivo desde el equipo</button>
+</div>
+
+<!-- Área de trabajo (oculta hasta cargar un archivo) -->
+<div id="jspWorkspace" style="display:none;">
+  <div class="jsp-tabs">
+    <div class="jsp-tab-list" id="jspTabList">
+      <button type="button" class="jsp-tab active" data-tab="visual">🎨 Vista Visual y Editor</button>
+      <button type="button" class="jsp-tab" data-tab="sql">🗄️ Consultas SQL <span id="jspCntSql"></span></button>
+      <button type="button" class="jsp-tab" data-tab="datos">🧩 Parámetros y Campos <span id="jspCntDatos"></span></button>
+      <button type="button" class="jsp-tab" data-tab="xml">📄 Código .JRXML</button>
+    </div>
+    <span id="jspStatusTxt" style="font-size:12px; color:var(--muted); font-family:var(--mono);"></span>
+  </div>
+
+  <!-- TAB 1: VISUAL -->
+  <div id="tabVisual">
+    <div class="jsp-canvas-bar">
+      <label style="display:inline-flex; align-items:center; gap:6px;">
+        Zoom: <input type="range" id="jspZoom" min="60" max="175" value="110" style="width:110px;">
+        <b id="jspZoomVal" style="color:var(--text);">110%</b>
+      </label>
+      <label class="chk" style="margin:0;"><input type="checkbox" id="jspChkGrid" checked> Cuadrícula</label>
+      <label class="chk" style="margin:0;"><input type="checkbox" id="jspChkOutlines" checked> Bordes de elementos</label>
+      <input type="text" id="jspSearchCanvas" placeholder="Buscar texto o $F{campo} en el diseño…">
+      <span id="jspSearchCnt" style="font-family:var(--mono); font-size:11px; color:var(--accent);"></span>
+    </div>
+
+    <div class="jsp-visual-layout">
+      <div class="jsp-canvas-shell" id="jspCanvasShell">
+        <div class="jsp-paper-wrap" id="jspPaperWrap">
+          <div class="jsp-paper show-grid show-outlines" id="jspPaper"></div>
+        </div>
+      </div>
+
+      <div class="jsp-inspector" id="jspInspector">
+        <h3><span>Inspector</span><span id="jspSelType" style="font-size:10px; color:var(--muted);">Ninguno</span></h3>
+        <div id="jspInspEmpty" style="font-size:12px; color:var(--muted); line-height:1.5;">
+          Haz clic en cualquier texto, campo, imagen o tabla del diseño para editar sus propiedades, o arrástralo con el mouse para moverlo de posición.
+        </div>
+        <div id="jspInspForm" style="display:none; flex-direction:column; gap:10px;">
+          <div class="jsp-field" id="jspWrapText">
+            <label id="jspLblText">Texto / Expresión</label>
+            <textarea id="jspPropText"></textarea>
+          </div>
+          <div class="jsp-grid4">
+            <div class="jsp-field"><label>X</label><input type="number" id="jspPropX"></div>
+            <div class="jsp-field"><label>Y</label><input type="number" id="jspPropY"></div>
+            <div class="jsp-field"><label>Ancho</label><input type="number" id="jspPropW"></div>
+            <div class="jsp-field"><label>Alto</label><input type="number" id="jspPropH"></div>
+          </div>
+          <div class="jsp-grid2" id="jspWrapFont">
+            <div class="jsp-field"><label>Fuente</label><input type="text" id="jspPropFont" placeholder="SansSerif"></div>
+            <div class="jsp-field"><label>Tamaño</label><input type="number" id="jspPropSize" min="4" max="72"></div>
+          </div>
+          <div class="jsp-grid2" id="jspWrapAlign">
+            <div class="jsp-field">
+              <label>Alineación</label>
+              <select id="jspPropAlign">
+                <option value="">Por defecto</option>
+                <option value="Left">Izquierda</option>
+                <option value="Center">Centro</option>
+                <option value="Right">Derecha</option>
+                <option value="Justified">Justificado</option>
+              </select>
+            </div>
+            <div class="jsp-field">
+              <label>Color texto</label>
+              <input type="color" id="jspPropColor" value="#000000" style="height:32px; padding:2px;">
+            </div>
+          </div>
+          <div class="jsp-chk-row" id="jspWrapStyle">
+            <label class="chk"><input type="checkbox" id="jspPropBold"> Negrita</label>
+            <label class="chk"><input type="checkbox" id="jspPropItalic"> Cursiva</label>
+          </div>
+          <div class="jsp-field">
+            <label>Alto de la banda actual</label>
+            <input type="number" id="jspPropBandH" min="0" max="2000">
+          </div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button type="button" class="secondary" id="jspBtnAddText" style="flex:1; font-size:11.5px;">＋ Texto en banda</button>
+            <button type="button" class="danger" id="jspBtnDelEl" style="font-size:11.5px;">🗑 Eliminar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SQL -->
+  <div id="tabSql" style="display:none;">
+    <div class="jsp-panel-card" id="jspSqlList"></div>
+  </div>
+
+  <!-- TAB 3: PARÁMETROS Y CAMPOS -->
+  <div id="tabDatos" style="display:none;">
+    <div class="jsp-panel-card" id="jspDatosList"></div>
+  </div>
+
+  <!-- TAB 4: XML -->
+  <div id="tabXml" style="display:none;">
+    <div class="jsp-panel-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:12.5px; font-weight:700; color:var(--text);">Código fuente completo (.jrxml)</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="secondary" id="jspBtnCopyXml">📋 Copiar XML</button>
+          <button type="button" id="jspBtnApplyXml">✔ Aplicar cambios XML al Lienzo</button>
+        </div>
+      </div>
+      <textarea id="jspXmlEditor" class="jsp-xml-ta" spellcheck="false" wrap="off"></textarea>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="jspToast"></div>
+
+<script src="/sql-formatter.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var JR_NS = 'http://jasperreports.sourceforge.net/jasperreports';
+
+  var state = {
+    nombre: 'reporte',
+    doc: null,
+    selectedNode: null,
+    selectedBand: null,
+    dirty: false
+  };
+
+  var toastT;
+  function toast(msg) {
+    var t = $('jspToast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  function showError(msg) {
+    var box = $('jspErrorBox');
+    if (!box) return;
+    if (!msg) { box.style.display = 'none'; box.textContent = ''; return; }
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+
+  function directChildren(parent, localName) {
+    var out = [];
+    if (!parent) return out;
+    for (var i = 0; i < parent.childNodes.length; i++) {
+      var n = parent.childNodes[i];
+      if (n.nodeType === 1 && (!localName || n.localName === localName)) out.push(n);
+    }
+    return out;
+  }
+
+  function firstChild(parent, localName) {
+    var list = directChildren(parent, localName);
+    return list.length ? list[0] : null;
+  }
+
+  function serializeXml(doc) {
+    var raw = new XMLSerializer().serializeToString(doc);
+    if (!/^<\?xml/i.test(raw)) raw = '<?xml version="1.0" encoding="UTF-8"?>\n' + raw;
+    return raw;
+  }
+
+  function syncXmlTextarea() {
+    if (!state.doc) return;
+    $('jspXmlEditor').value = serializeXml(state.doc);
+    state.dirty = true;
+    $('jspStatusTxt').textContent = 'Cambios listos para descargar o compilar';
+  }
+
+  function parseJrxml(xmlStr) {
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(xmlStr, 'application/xml');
+    var err = doc.querySelector('parsererror');
+    if (err) throw new Error('XML inválido: ' + err.textContent);
+    if (!doc.documentElement || doc.documentElement.localName !== 'jasperReport') {
+      throw new Error('El XML no contiene un nodo raíz <jasperReport>.');
+    }
+    state.doc = doc;
+    state.selectedNode = null;
+    state.selectedBand = null;
+    $('jspXmlEditor').value = xmlStr;
+    renderAll();
+  }
+
+  function collectBands(root) {
+    var bands = [];
+    var names = [
+      ['background', 'Background'],
+      ['title', 'Title'],
+      ['pageHeader', 'Page Header'],
+      ['columnHeader', 'Column Header'],
+      ['detail', 'Detail'],
+      ['columnFooter', 'Column Footer'],
+      ['pageFooter', 'Page Footer'],
+      ['lastPageFooter', 'Last Page Footer'],
+      ['summary', 'Summary'],
+      ['noData', 'No Data']
+    ];
+    names.forEach(function(pair){
+      var sec = firstChild(root, pair[0]);
+      if (!sec) return;
+      var bs = directChildren(sec, 'band');
+      bs.forEach(function(b, idx){
+        bands.push({ label: pair[1] + (bs.length > 1 ? ' #' + (idx + 1) : ''), node: b });
+      });
+    });
+    // Grupos (groupHeader / groupFooter)
+    directChildren(root, 'group').forEach(function(g){
+      var gName = g.getAttribute('name') || 'Grupo';
+      var gh = firstChild(g, 'groupHeader');
+      if (gh) directChildren(gh, 'band').forEach(function(b){ bands.push({ label: 'Group Header: ' + gName, node: b }); });
+      var gf = firstChild(g, 'groupFooter');
+      if (gf) directChildren(gf, 'band').forEach(function(b){ bands.push({ label: 'Group Footer: ' + gName, node: b }); });
+    });
+    return bands;
+  }
+
+  function getReportElements(container) {
+    var tags = ['staticText', 'textField', 'image', 'line', 'rectangle', 'ellipse', 'frame', 'subreport', 'componentElement'];
+    var out = [];
+    for (var i = 0; i < container.childNodes.length; i++) {
+      var n = container.childNodes[i];
+      if (n.nodeType === 1 && tags.indexOf(n.localName) >= 0) out.push(n);
+    }
+    return out;
+  }
+
+  function renderVisual() {
+    var root = state.doc.documentElement;
+    var pageW = parseInt(root.getAttribute('pageWidth') || '595', 10);
+    var leftM = parseInt(root.getAttribute('leftMargin') || '20', 10);
+    var rightM = parseInt(root.getAttribute('rightMargin') || '20', 10);
+    var topM = parseInt(root.getAttribute('topMargin') || '20', 10);
+    var botM = parseInt(root.getAttribute('bottomMargin') || '20', 10);
+    var colW = pageW - leftM - rightM;
+
+    var paper = $('jspPaper');
+    paper.style.width = pageW + 'px';
+    paper.style.padding = topM + 'px ' + rightM + 'px ' + botM + 'px ' + leftM + 'px';
+    paper.innerHTML = '';
+
+    var bands = collectBands(root);
+    var totalEls = 0;
+
+    bands.forEach(function(bInfo){
+      var bNode = bInfo.node;
+      var h = parseInt(bNode.getAttribute('height') || '0', 10);
+      var bandDiv = document.createElement('div');
+      bandDiv.className = 'jsp-band';
+      bandDiv.style.width = colW + 'px';
+      bandDiv.style.minHeight = Math.max(h, 16) + 'px';
+
+      var lbl = document.createElement('span');
+      lbl.className = 'jsp-band-lbl';
+      lbl.textContent = bInfo.label + ' (' + h + 'px)';
+      bandDiv.appendChild(lbl);
+
+      var body = document.createElement('div');
+      body.className = 'jsp-band-body';
+      body.style.height = Math.max(h, 16) + 'px';
+      bandDiv.appendChild(body);
+
+      var els = getReportElements(bNode);
+      totalEls += els.length;
+      els.forEach(function(elNode){
+        var elDiv = buildCanvasElement(elNode, bNode);
+        if (elDiv) body.appendChild(elDiv);
+      });
+
+      paper.appendChild(bandDiv);
+    });
+
+    var rName = root.getAttribute('name') || state.nombre;
+    $('jspMetaPill').className = 'jsp-meta-pill ok';
+    $('jspMetaPill').textContent = state.nombre + ' · ' + pageW + '×' + (root.getAttribute('pageHeight') || '842') + ' · ' + bands.length + ' bandas · ' + totalEls + ' elementos';
+    applyZoom();
+    applyCanvasSearch();
+  }
+
+  function buildCanvasElement(elNode, bandNode) {
+    var re = firstChild(elNode, 'reportElement');
+    if (!re) return null;
+    var x = parseInt(re.getAttribute('x') || '0', 10);
+    var y = parseInt(re.getAttribute('y') || '0', 10);
+    var w = parseInt(re.getAttribute('width') || '60', 10);
+    var h = parseInt(re.getAttribute('height') || '16', 10);
+    var tag = elNode.localName;
+
+    var div = document.createElement('div');
+    div.className = 'jsp-el';
+    if (elNode === state.selectedNode) div.classList.add('selected');
+    div.style.left = x + 'px';
+    div.style.top = y + 'px';
+    div.style.width = Math.max(w, 4) + 'px';
+    div.style.height = Math.max(h, 2) + 'px';
+
+    var fg = re.getAttribute('forecolor');
+    var bg = re.getAttribute('backcolor');
+    if (fg) div.style.color = fg;
+    if (bg && re.getAttribute('mode') === 'Opaque') div.style.backgroundColor = bg;
+
+    var te = firstChild(elNode, 'textElement');
+    if (te) {
+      var ha = te.getAttribute('textAlignment');
+      if (ha) div.style.textAlign = ha.toLowerCase();
+      var fn = firstChild(te, 'font');
+      if (fn) {
+        if (fn.getAttribute('size')) div.style.fontSize = fn.getAttribute('size') + 'px';
+        if (fn.getAttribute('isBold') === 'true') div.style.fontWeight = '700';
+        if (fn.getAttribute('isItalic') === 'true') div.style.fontStyle = 'italic';
+        if (fn.getAttribute('fontName')) div.style.fontFamily = fn.getAttribute('fontName') + ', Arial, sans-serif';
+      }
+    }
+
+    var box = firstChild(elNode, 'box');
+    if (box) {
+      var pen = firstChild(box, 'pen');
+      if (pen && parseFloat(pen.getAttribute('lineWidth') || '0') > 0) {
+        div.style.border = '1px solid ' + (pen.getAttribute('lineColor') || '#000');
+      }
+    }
+
+    if (tag === 'staticText') {
+      var txtNode = firstChild(elNode, 'text');
+      var txt = txtNode ? (txtNode.textContent || '') : '';
+      div.textContent = txt;
+      div.dataset.search = txt.toLowerCase();
+    } else if (tag === 'textField') {
+      div.classList.add('el-field');
+      var exprNode = firstChild(elNode, 'textFieldExpression');
+      var expr = exprNode ? (exprNode.textContent || '').trim() : '';
+      div.textContent = expr;
+      div.dataset.search = expr.toLowerCase();
+    } else if (tag === 'image') {
+      div.classList.add('el-image');
+      var imgExpr = firstChild(elNode, 'imageExpression');
+      div.textContent = '🖼 ' + (imgExpr ? (imgExpr.textContent || '').trim().slice(0, 32) : 'Imagen');
+      div.dataset.search = div.textContent.toLowerCase();
+    } else if (tag === 'line') {
+      div.classList.add('el-line');
+    } else if (tag === 'rectangle' || tag === 'ellipse' || tag === 'frame') {
+      div.classList.add('el-rect');
+      if (tag === 'frame') {
+        getReportElements(elNode).forEach(function(ch){
+          var chDiv = buildCanvasElement(ch, bandNode);
+          if (chDiv) div.appendChild(chDiv);
+        });
+      }
+    } else if (tag === 'componentElement') {
+      div.classList.add('el-table');
+      var cols = elNode.getElementsByTagNameNS('*', 'column');
+      var hdr = document.createElement('div');
+      hdr.style.fontWeight = '700';
+      hdr.textContent = '📊 Tabla (' + cols.length + ' columnas)';
+      div.appendChild(hdr);
+      var row = document.createElement('div');
+      row.className = 't-cols';
+      for (var ci = 0; ci < cols.length; ci++) {
+        var cEl = document.createElement('div');
+        cEl.className = 't-col';
+        var st = cols[ci].getElementsByTagNameNS('*', 'text')[0];
+        var tf = cols[ci].getElementsByTagNameNS('*', 'textFieldExpression')[0];
+        cEl.textContent = (st ? st.textContent.trim() : '') || (tf ? tf.textContent.trim() : ('Col ' + (ci + 1)));
+        row.appendChild(cEl);
+      }
+      div.appendChild(row);
+      div.dataset.search = div.textContent.toLowerCase();
+    } else {
+      div.classList.add('el-rect');
+      div.textContent = tag;
+    }
+
+    // Selección y arrastre
+    div.addEventListener('mousedown', function(e){
+      e.stopPropagation();
+      selectElement(elNode, bandNode, div);
+      var startX = e.clientX, startY = e.clientY;
+      var origX = parseInt(re.getAttribute('x') || '0', 10);
+      var origY = parseInt(re.getAttribute('y') || '0', 10);
+      var scale = parseInt($('jspZoom').value || '110', 10) / 100;
+      var moved = false;
+
+      function onMove(ev) {
+        var dx = Math.round((ev.clientX - startX) / scale);
+        var dy = Math.round((ev.clientY - startY) / scale);
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
+        if (!moved) return;
+        var nx = Math.max(0, origX + dx);
+        var ny = Math.max(0, origY + dy);
+        re.setAttribute('x', String(nx));
+        re.setAttribute('y', String(ny));
+        div.style.left = nx + 'px';
+        div.style.top = ny + 'px';
+        $('jspPropX').value = nx;
+        $('jspPropY').value = ny;
+      }
+      function onUp() {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        if (moved) syncXmlTextarea();
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+
+    return div;
+  }
+
+  function selectElement(elNode, bandNode, domEl) {
+    state.selectedNode = elNode;
+    state.selectedBand = bandNode;
+    document.querySelectorAll('.jsp-el.selected').forEach(function(x){ x.classList.remove('selected'); });
+    if (domEl) domEl.classList.add('selected');
+
+    var re = firstChild(elNode, 'reportElement');
+    var tag = elNode.localName;
+    $('jspSelType').textContent = tag;
+    $('jspInspEmpty').style.display = 'none';
+    $('jspInspForm').style.display = 'flex';
+
+    $('jspPropX').value = re ? (re.getAttribute('x') || '0') : '0';
+    $('jspPropY').value = re ? (re.getAttribute('y') || '0') : '0';
+    $('jspPropW').value = re ? (re.getAttribute('width') || '60') : '60';
+    $('jspPropH').value = re ? (re.getAttribute('height') || '16') : '16';
+    $('jspPropBandH').value = bandNode ? (bandNode.getAttribute('height') || '0') : '0';
+
+    var hasText = (tag === 'staticText' || tag === 'textField' || tag === 'image');
+    $('jspWrapText').style.display = hasText ? 'flex' : 'none';
+    if (tag === 'staticText') {
+      $('jspLblText').textContent = 'Texto fijo (staticText)';
+      var tn = firstChild(elNode, 'text');
+      $('jspPropText').value = tn ? tn.textContent : '';
+    } else if (tag === 'textField') {
+      $('jspLblText').textContent = 'Expresión ($F{}, $P{}, $V{})';
+      var en = firstChild(elNode, 'textFieldExpression');
+      $('jspPropText').value = en ? en.textContent : '';
+    } else if (tag === 'image') {
+      $('jspLblText').textContent = 'Expresión de imagen';
+      var im = firstChild(elNode, 'imageExpression');
+      $('jspPropText').value = im ? im.textContent : '';
+    }
+
+    var isTextual = (tag === 'staticText' || tag === 'textField');
+    $('jspWrapFont').style.display = isTextual ? 'grid' : 'none';
+    $('jspWrapAlign').style.display = isTextual ? 'grid' : 'none';
+    $('jspWrapStyle').style.display = isTextual ? 'flex' : 'none';
+    if (isTextual) {
+      var te = firstChild(elNode, 'textElement');
+      var fn = te ? firstChild(te, 'font') : null;
+      $('jspPropFont').value = fn ? (fn.getAttribute('fontName') || '') : '';
+      $('jspPropSize').value = fn ? (fn.getAttribute('size') || '') : '';
+      $('jspPropBold').checked = !!(fn && fn.getAttribute('isBold') === 'true');
+      $('jspPropItalic').checked = !!(fn && fn.getAttribute('isItalic') === 'true');
+      $('jspPropAlign').value = te ? (te.getAttribute('textAlignment') || '') : '';
+      $('jspPropColor').value = (re && re.getAttribute('forecolor') && /^#[0-9a-fA-F]{6}$/.test(re.getAttribute('forecolor'))) ? re.getAttribute('forecolor') : '#000000';
+    }
+  }
+
+  function applyInspectorChanges() {
+    var el = state.selectedNode;
+    if (!el || !state.doc) return;
+    var re = firstChild(el, 'reportElement');
+    if (re) {
+      re.setAttribute('x', String(parseInt($('jspPropX').value || '0', 10)));
+      re.setAttribute('y', String(parseInt($('jspPropY').value || '0', 10)));
+      re.setAttribute('width', String(Math.max(1, parseInt($('jspPropW').value || '10', 10))));
+      re.setAttribute('height', String(Math.max(1, parseInt($('jspPropH').value || '10', 10))));
+    }
+    if (state.selectedBand) {
+      state.selectedBand.setAttribute('height', String(Math.max(0, parseInt($('jspPropBandH').value || '0', 10))));
+    }
+    var tag = el.localName;
+    if (tag === 'staticText' || tag === 'textField' || tag === 'image') {
+      var childTag = tag === 'staticText' ? 'text' : (tag === 'textField' ? 'textFieldExpression' : 'imageExpression');
+      var tn = firstChild(el, childTag);
+      if (!tn) {
+        tn = state.doc.createElementNS(JR_NS, childTag);
+        el.appendChild(tn);
+      }
+      while (tn.firstChild) tn.removeChild(tn.firstChild);
+      tn.appendChild(state.doc.createCDATASection($('jspPropText').value));
+    }
+    if (tag === 'staticText' || tag === 'textField') {
+      var te = firstChild(el, 'textElement');
+      if (!te) {
+        te = state.doc.createElementNS(JR_NS, 'textElement');
+        el.insertBefore(te, firstChild(el, tag === 'staticText' ? 'text' : 'textFieldExpression'));
+      }
+      if ($('jspPropAlign').value) te.setAttribute('textAlignment', $('jspPropAlign').value);
+      else te.removeAttribute('textAlignment');
+      var fn = firstChild(te, 'font');
+      if (!fn) { fn = state.doc.createElementNS(JR_NS, 'font'); te.appendChild(fn); }
+      if ($('jspPropFont').value.trim()) fn.setAttribute('fontName', $('jspPropFont').value.trim()); else fn.removeAttribute('fontName');
+      if ($('jspPropSize').value) fn.setAttribute('size', $('jspPropSize').value); else fn.removeAttribute('size');
+      if ($('jspPropBold').checked) fn.setAttribute('isBold', 'true'); else fn.removeAttribute('isBold');
+      if ($('jspPropItalic').checked) fn.setAttribute('isItalic', 'true'); else fn.removeAttribute('isItalic');
+      if (re && $('jspPropColor').value && $('jspPropColor').value !== '#000000') {
+        re.setAttribute('forecolor', $('jspPropColor').value.toUpperCase());
+      }
+    }
+    syncXmlTextarea();
+    renderVisual();
+  }
+
+  ['jspPropText','jspPropX','jspPropY','jspPropW','jspPropH','jspPropFont','jspPropSize','jspPropAlign','jspPropColor','jspPropBold','jspPropItalic','jspPropBandH'].forEach(function(id){
+    var ev = (id === 'jspPropBold' || id === 'jspPropItalic' || id === 'jspPropAlign' || id === 'jspPropColor') ? 'change' : 'input';
+    $(id).addEventListener(ev, applyInspectorChanges);
+  });
+
+  $('jspBtnDelEl').addEventListener('click', function(){
+    if (!state.selectedNode || !state.selectedNode.parentNode) return;
+    if (!confirm('¿Eliminar este elemento del reporte?')) return;
+    state.selectedNode.parentNode.removeChild(state.selectedNode);
+    state.selectedNode = null;
+    $('jspInspForm').style.display = 'none';
+    $('jspInspEmpty').style.display = 'block';
+    $('jspSelType').textContent = 'Ninguno';
+    syncXmlTextarea();
+    renderVisual();
+    toast('Elemento eliminado');
+  });
+
+  $('jspBtnAddText').addEventListener('click', function(){
+    if (!state.selectedBand || !state.doc) { toast('Selecciona primero un elemento de una banda'); return; }
+    var st = state.doc.createElementNS(JR_NS, 'staticText');
+    var re = state.doc.createElementNS(JR_NS, 'reportElement');
+    re.setAttribute('x', '10'); re.setAttribute('y', '4'); re.setAttribute('width', '140'); re.setAttribute('height', '18');
+    var te = state.doc.createElementNS(JR_NS, 'textElement');
+    var fn = state.doc.createElementNS(JR_NS, 'font'); fn.setAttribute('size', '9'); fn.setAttribute('isBold', 'true');
+    te.appendChild(fn);
+    var tx = state.doc.createElementNS(JR_NS, 'text');
+    tx.appendChild(state.doc.createCDATASection('Nuevo texto'));
+    st.appendChild(re); st.appendChild(te); st.appendChild(tx);
+    state.selectedBand.appendChild(st);
+    state.selectedNode = st;
+    syncXmlTextarea();
+    renderVisual();
+    selectElement(st, state.selectedBand, document.querySelector('.jsp-el.selected'));
+    toast('Texto agregado en la banda');
+  });
+
+  function renderSqlTab() {
+    var root = state.doc.documentElement;
+    var list = [];
+    var mainQ = firstChild(root, 'queryString');
+    if (mainQ) list.push({ titulo: 'Consulta Principal del Reporte', node: mainQ });
+    directChildren(root, 'subDataset').forEach(function(ds){
+      var q = firstChild(ds, 'queryString');
+      if (q) list.push({ titulo: 'SubDataset: ' + (ds.getAttribute('name') || 'sin_nombre'), node: q });
+    });
+
+    $('jspCntSql').textContent = list.length ? '(' + list.length + ')' : '';
+    var cont = $('jspSqlList');
+    cont.innerHTML = '';
+    if (!list.length) {
+      cont.innerHTML = '<div style="color:var(--muted); font-size:13px;">Este reporte no contiene consultas <code>&lt;queryString&gt;</code> embebidas.</div>';
+      return;
+    }
+
+    list.forEach(function(item){
+      var box = document.createElement('div');
+      box.className = 'jsp-sql-box';
+      var top = document.createElement('div');
+      top.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;';
+      top.innerHTML = '<strong style="color:var(--accent); font-size:13px;">🗄️ ' + item.titulo + '</strong>';
+      var btnFmt = document.createElement('button');
+      btnFmt.type = 'button'; btnFmt.className = 'secondary'; btnFmt.style.cssText = 'padding:4px 10px; font-size:11.5px;';
+      btnFmt.textContent = '🪄 Formatear SQL';
+      top.appendChild(btnFmt);
+      box.appendChild(top);
+
+      var ta = document.createElement('textarea');
+      ta.className = 'jsp-sql-ta';
+      ta.spellcheck = false;
+      ta.value = (item.node.textContent || '').trim();
+      ta.addEventListener('input', function(){
+        while (item.node.firstChild) item.node.removeChild(item.node.firstChild);
+        item.node.appendChild(state.doc.createCDATASection(ta.value));
+        syncXmlTextarea();
+      });
+      btnFmt.addEventListener('click', function(){
+        if (window.SqlFormatter && SqlFormatter.format) {
+          var r = SqlFormatter.format(ta.value, { kw: 'upper', indent: '4' });
+          if (r && r.text) {
+            ta.value = r.text;
+            ta.dispatchEvent(new Event('input'));
+            toast('SQL formateado');
+          }
+        }
+      });
+      box.appendChild(ta);
+      cont.appendChild(box);
+    });
+  }
+
+  function renderDatosTab() {
+    var root = state.doc.documentElement;
+    var datasets = [{ titulo: 'Reporte Principal', node: root }];
+    directChildren(root, 'subDataset').forEach(function(ds){
+      datasets.push({ titulo: 'SubDataset: ' + (ds.getAttribute('name') || 'sin_nombre'), node: ds });
+    });
+
+    var totalP = 0, totalF = 0;
+    var cont = $('jspDatosList');
+    cont.innerHTML = '';
+
+    datasets.forEach(function(ds){
+      var params = directChildren(ds.node, 'parameter');
+      var fields = directChildren(ds.node, 'field');
+      var vars = directChildren(ds.node, 'variable');
+      totalP += params.length; totalF += fields.length;
+
+      var sec = document.createElement('div');
+      sec.className = 'jsp-sql-box';
+      sec.innerHTML = '<strong style="color:var(--accent); font-size:13px;">🧩 ' + ds.titulo +
+        ' <span style="color:var(--muted); font-weight:600; font-size:11.5px;">(' + params.length + ' parámetros · ' + fields.length + ' campos · ' + vars.length + ' variables)</span></strong>';
+
+      if (params.length) {
+        var tP = document.createElement('table');
+        tP.className = 'jsp-tbl';
+        tP.innerHTML = '<thead><tr><th>Parámetro ($P{})</th><th>Clase Java</th><th>Valor por defecto</th></tr></thead><tbody></tbody>';
+        var tbP = tP.querySelector('tbody');
+        params.forEach(function(p){
+          var tr = document.createElement('tr');
+          var def = firstChild(p, 'defaultValueExpression');
+          tr.innerHTML = '<td><b>$P{' + (p.getAttribute('name') || '') + '}</b></td>' +
+            '<td><input type="text" value="' + (p.getAttribute('class') || 'java.lang.String').replace(/"/g,'&quot;') + '"></td>' +
+            '<td><input type="text" value="' + (def ? def.textContent.trim() : '').replace(/"/g,'&quot;') + '" placeholder="sin valor por defecto"></td>';
+          var inps = tr.querySelectorAll('input');
+          inps[0].addEventListener('input', function(){ p.setAttribute('class', this.value); syncXmlTextarea(); });
+          inps[1].addEventListener('input', function(){
+            var dNode = firstChild(p, 'defaultValueExpression');
+            if (!this.value.trim()) { if (dNode) p.removeChild(dNode); }
+            else {
+              if (!dNode) { dNode = state.doc.createElementNS(JR_NS, 'defaultValueExpression'); p.appendChild(dNode); }
+              while (dNode.firstChild) dNode.removeChild(dNode.firstChild);
+              dNode.appendChild(state.doc.createCDATASection(this.value));
+            }
+            syncXmlTextarea();
+          });
+          tbP.appendChild(tr);
+        });
+        sec.appendChild(tP);
+      }
+
+      if (fields.length) {
+        var tF = document.createElement('table');
+        tF.className = 'jsp-tbl';
+        tF.innerHTML = '<thead><tr><th>Campo ($F{})</th><th>Clase Java</th></tr></thead><tbody></tbody>';
+        var tbF = tF.querySelector('tbody');
+        fields.forEach(function(f){
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td><b>$F{' + (f.getAttribute('name') || '') + '}</b></td>' +
+            '<td><input type="text" value="' + (f.getAttribute('class') || 'java.lang.String').replace(/"/g,'&quot;') + '"></td>';
+          tr.querySelector('input').addEventListener('input', function(){ f.setAttribute('class', this.value); syncXmlTextarea(); });
+          tbF.appendChild(tr);
+        });
+        sec.appendChild(tF);
+      }
+
+      cont.appendChild(sec);
+    });
+    $('jspCntDatos').textContent = '(' + (totalP + totalF) + ')';
+  }
+
+  function renderAll() {
+    $('jspDropzone').style.display = 'none';
+    $('jspWorkspace').style.display = 'block';
+    $('jspBtnDownloadJrxml').disabled = false;
+    $('jspBtnCompile').disabled = false;
+    renderVisual();
+    renderSqlTab();
+    renderDatosTab();
+  }
+
+  function applyZoom() {
+    var z = parseInt($('jspZoom').value || '110', 10);
+    $('jspZoomVal').textContent = z + '%';
+    $('jspPaperWrap').style.transform = 'scale(' + (z / 100) + ')';
+  }
+  $('jspZoom').addEventListener('input', applyZoom);
+  $('jspChkGrid').addEventListener('change', function(){ $('jspPaper').classList.toggle('show-grid', this.checked); });
+  $('jspChkOutlines').addEventListener('change', function(){ $('jspPaper').classList.toggle('show-outlines', this.checked); });
+
+  function applyCanvasSearch() {
+    var q = ($('jspSearchCanvas').value || '').trim().toLowerCase();
+    var hits = 0;
+    document.querySelectorAll('.jsp-el').forEach(function(el){
+      var m = q && (el.dataset.search || '').indexOf(q) >= 0;
+      el.classList.toggle('match', !!m);
+      if (m) hits++;
+    });
+    $('jspSearchCnt').textContent = q ? (hits + ' coincidencia' + (hits === 1 ? '' : 's')) : '';
+  }
+  $('jspSearchCanvas').addEventListener('input', applyCanvasSearch);
+
+  // Tabs
+  $('jspTabList').addEventListener('click', function(e){
+    var b = e.target.closest('.jsp-tab');
+    if (!b) return;
+    var tab = b.getAttribute('data-tab');
+    document.querySelectorAll('.jsp-tab').forEach(function(x){ x.classList.toggle('active', x === b); });
+    $('tabVisual').style.display = tab === 'visual' ? '' : 'none';
+    $('tabSql').style.display = tab === 'sql' ? '' : 'none';
+    $('tabDatos').style.display = tab === 'datos' ? '' : 'none';
+    $('tabXml').style.display = tab === 'xml' ? '' : 'none';
+  });
+
+  // Aplicar XML editado a mano
+  $('jspBtnApplyXml').addEventListener('click', function(){
+    try {
+      showError('');
+      parseJrxml($('jspXmlEditor').value);
+      toast('XML aplicado al lienzo visual');
+    } catch (e) {
+      showError(e.message);
+    }
+  });
+  $('jspBtnCopyXml').addEventListener('click', function(){
+    navigator.clipboard.writeText($('jspXmlEditor').value).then(function(){ toast('XML .jrxml copiado'); });
+  });
+
+  // Subir archivo (.jasper o .jrxml)
+  async function cargarArchivo(file) {
+    if (!file) return;
+    showError('');
+    $('jspMetaPill').className = 'jsp-meta-pill';
+    $('jspMetaPill').textContent = 'Descompilando ' + file.name + '…';
+
+    var fd = new FormData();
+    fd.append('archivo', file);
+    try {
+      var res = await fetch('/api/jasper/descompilar', { method: 'POST', body: fd });
+      var data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Error al procesar archivo');
+      state.nombre = data.nombre || file.name;
+      parseJrxml(data.jrxml);
+      toast(data.origen === 'jasper' ? '✅ .jasper descompilado correctamente' : '✅ .jrxml cargado');
+    } catch (err) {
+      showError(err.message);
+      $('jspMetaPill').textContent = 'Error al cargar archivo';
+    }
+  }
+
+  $('jspFileInput').addEventListener('change', function(){ if (this.files[0]) cargarArchivo(this.files[0]); this.value = ''; });
+  $('jspDropBtn').addEventListener('click', function(e){ e.stopPropagation(); $('jspFileInput').click(); });
+  $('jspDropzone').addEventListener('click', function(){ $('jspFileInput').click(); });
+  ['dragover','dragenter'].forEach(function(ev){
+    $('jspDropzone').addEventListener(ev, function(e){ e.preventDefault(); $('jspDropzone').classList.add('drag'); });
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    $('jspDropzone').addEventListener(ev, function(e){ e.preventDefault(); $('jspDropzone').classList.remove('drag'); });
+  });
+  $('jspDropzone').addEventListener('drop', function(e){
+    if (e.dataTransfer && e.dataTransfer.files[0]) cargarArchivo(e.dataTransfer.files[0]);
+  });
+
+  // Descargar .JRXML
+  $('jspBtnDownloadJrxml').addEventListener('click', function(){
+    if (!state.doc) return;
+    var xml = $('jspXmlEditor').value;
+    var base = state.nombre.replace(/\.(jasper|jrxml|xml)$/i, '');
+    var blob = new Blob([xml], { type: 'application/xml;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = base + '.jrxml';
+    a.click();
+    toast('Descargado ' + base + '.jrxml');
+  });
+
+  // Compilar y descargar .JASPER
+  $('jspBtnCompile').addEventListener('click', async function(){
+    if (!state.doc) return;
+    showError('');
+    var btn = $('jspBtnCompile');
+    var prev = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Compilando .jasper…';
+    try {
+      var res = await fetch('/api/jasper/compilar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jrxml: $('jspXmlEditor').value, nombre: state.nombre })
+      });
+      if (!res.ok) {
+        var errData = await res.json().catch(function(){ return { error: 'Error HTTP ' + res.status }; });
+        throw new Error(errData.error || 'Error al compilar');
+      }
+      var blob = await res.blob();
+      var base = state.nombre.replace(/\.(jasper|jrxml|xml)$/i, '');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = base + '.jasper';
+      a.click();
+      toast('⚡ Compilado y descargado ' + base + '.jasper');
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prev;
+    }
+  });
+})();
+</script>

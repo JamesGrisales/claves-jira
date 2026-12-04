@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.10.67";
+    return require("./package.json").version || "2.10.68";
   } catch(e) {
-    return "2.10.67";
+    return "2.10.68";
   }
 }
 
@@ -2063,6 +2063,90 @@ app.post("/papelera/:origen/:id/eliminar", requireLogin, async (req, res) => {
 
 app.get("/visor", requireLogin, (req, res) => {
   res.render("visor", { title: "Visor XML / JSON" });
+});
+
+// ---------------------------------------------------------------------------
+// Módulo Jasper Studio: Visor, Descompilador y Editor de .jasper / .jrxml
+// ---------------------------------------------------------------------------
+const { execFile } = require("child_process");
+const JASPER_LIB_DIR = path.join(__dirname, "tools", "jasper-lib");
+
+function runJasperTool(cmd, inFile, outFile) {
+  return new Promise((resolve, reject) => {
+    const cp = JASPER_LIB_DIR + path.delimiter + path.join(JASPER_LIB_DIR, "*");
+    execFile(
+      "java",
+      ["-Dfile.encoding=UTF-8", "-cp", cp, "JasperTool", cmd, inFile, outFile],
+      { timeout: 60000, maxBuffer: 10 * 1024 * 1024, windowsHide: true },
+      (err, stdout, stderr) => {
+        if (err) {
+          const msg = (stderr || stdout || err.message || "Error al ejecutar JasperReports").trim();
+          return reject(new Error(msg));
+        }
+        resolve((stdout || "").trim());
+      }
+    );
+  });
+}
+
+app.get("/jasper", requireLogin, (req, res) => {
+  res.render("jasper", { title: "Jasper Studio (.jasper / .jrxml)" });
+});
+
+app.post("/api/jasper/descompilar", requireLogin, upload.single("archivo"), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ ok: false, error: "No se recibió ningún archivo." });
+  }
+  const origName = nombreArchivoLimpio(req.file.originalname || "reporte.jasper");
+  const ext = path.extname(origName).toLowerCase();
+  const inPath = req.file.path;
+  const outPath = path.join(os.tmpdir(), "jasper-out-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ".jrxml");
+
+  try {
+    if (ext === ".jrxml" || ext === ".xml") {
+      const jrxml = fs.readFileSync(inPath, "utf8");
+      return res.json({ ok: true, nombre: origName, origen: "jrxml", jrxml });
+    }
+    await runJasperTool("decompile", inPath, outPath);
+    const jrxml = fs.readFileSync(outPath, "utf8");
+    return res.json({ ok: true, nombre: origName, origen: "jasper", jrxml });
+  } catch (err) {
+    return res.status(500).json({
+      ok: false,
+      error: "No se pudo descompilar el archivo .jasper: " + (err.message || err),
+    });
+  } finally {
+    try { fs.unlinkSync(inPath); } catch (_) {}
+    try { fs.unlinkSync(outPath); } catch (_) {}
+  }
+});
+
+app.post("/api/jasper/compilar", requireLogin, async (req, res) => {
+  const jrxml = typeof req.body.jrxml === "string" ? req.body.jrxml : "";
+  const rawName = String(req.body.nombre || "reporte").replace(/\.(jasper|jrxml|xml)$/i, "").replace(/[^a-zA-Z0-9_\-\.]/g, "_") || "reporte";
+  if (!jrxml.trim()) {
+    return res.status(400).json({ ok: false, error: "El contenido .jrxml está vacío." });
+  }
+  const stamp = Date.now() + "-" + crypto.randomBytes(4).toString("hex");
+  const inPath = path.join(os.tmpdir(), "jasper-in-" + stamp + ".jrxml");
+  const outPath = path.join(os.tmpdir(), "jasper-bin-" + stamp + ".jasper");
+
+  try {
+    fs.writeFileSync(inPath, jrxml, "utf8");
+    await runJasperTool("compile", inPath, outPath);
+    const buf = fs.readFileSync(outPath);
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Content-Disposition", 'attachment; filename="' + rawName + '.jasper"');
+    return res.send(buf);
+  } catch (err) {
+    return res.status(422).json({
+      ok: false,
+      error: "Error al compilar el .jrxml a .jasper:\n" + (err.message || err),
+    });
+  } finally {
+    try { fs.unlinkSync(inPath); } catch (_) {}
+    try { fs.unlinkSync(outPath); } catch (_) {}
+  }
 });
 
 // ---------------------------------------------------------------------------
