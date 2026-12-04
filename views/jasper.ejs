@@ -215,13 +215,19 @@
   .jsp-el.el-line-v { border-left:1px solid #111827; min-width:2px; }
   .jsp-el.el-rect { border:1px solid #334155; }
 
-  /* Modo Ampliado (Pantalla Completa con todos los módulos y sin barra superior estorbando) */
+  /* Modo Ampliado y Modal (sin barra superior ni dock estorbando) */
   body.jsp-fullscreen .navbar,
   body.jsp-fullscreen .topbar-dock-wrap,
   body.jsp-fullscreen .topbar-left,
   body.jsp-fullscreen .topbar-right,
   body.jsp-fullscreen .asistente-fab,
-  body.jsp-fullscreen #asistenteBtn { display:none !important; }
+  body.jsp-fullscreen #asistenteBtn,
+  body.jsp-modal-open .navbar,
+  body.jsp-modal-open .topbar-dock-wrap,
+  body.jsp-modal-open .topbar-left,
+  body.jsp-modal-open .topbar-right,
+  body.jsp-modal-open .asistente-fab,
+  body.jsp-modal-open #asistenteBtn { display:none !important; }
   #jspWorkspace.fullscreen {
     position:fixed !important; inset:0 !important; z-index:2147483000 !important;
     background:var(--bg, #070b14) !important; padding:12px 16px !important;
@@ -309,16 +315,32 @@
 
   /* Modal Asistente Todo-en-Uno (SQL + Campo + Concatenar/Insertar + JRXML) */
   .jsp-modal-bg {
-    position:fixed; inset:0; z-index:2147483500; display:none; align-items:center; justify-content:center;
-    background:rgba(3,7,18,0.78); backdrop-filter:blur(6px); padding:16px;
+    position:fixed !important; inset:0 !important; z-index:2147483640 !important; display:none;
+    align-items:center; justify-content:center;
+    background:rgba(3,7,18,0.82); backdrop-filter:blur(6px); padding:18px;
   }
   .jsp-modal-bg.open { display:flex; }
   .jsp-modal {
-    width:100%; max-width:680px; background:var(--panel); border:1.5px solid var(--accent);
-    border-radius:16px; padding:18px 20px; box-shadow:0 24px 70px rgba(0,0,0,0.75);
-    display:flex; flex-direction:column; gap:12px; max-height:92vh; overflow-y:auto;
+    width:100%; max-width:700px; max-height:calc(100vh - 36px);
+    background:var(--panel); border:1.5px solid var(--accent);
+    border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,0.8);
+    display:flex; flex-direction:column; overflow:hidden;
   }
-  .jsp-modal h3 { margin:0; font-size:15px; color:var(--text); display:flex; align-items:center; justify-content:space-between; }
+  .jsp-modal-head {
+    padding:14px 18px; border-bottom:1px solid var(--panel-edge);
+    background:var(--panel-alt); flex-shrink:0;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .jsp-modal-head h3 { margin:0; font-size:15px; color:var(--text); font-weight:800; }
+  .jsp-modal-body {
+    padding:14px 18px; overflow-y:auto; flex:1 1 auto; min-height:0;
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .jsp-modal-foot {
+    padding:12px 18px; border-top:1px solid var(--panel-edge);
+    background:var(--panel-alt); flex-shrink:0;
+    display:flex; justify-content:flex-end; align-items:center; gap:8px;
+  }
   .jsp-modal-preview {
     padding:10px 12px; border-radius:9px; background:var(--panel-alt); border:1px solid var(--panel-edge);
     font-size:11.5px; color:var(--muted); line-height:1.55;
@@ -390,10 +412,10 @@
     <span class="jsp-meta-pill" id="jspMetaPill">Sin archivo cargado</span>
   </div>
   <div class="jsp-tb-group">
-    <button type="button" class="secondary" id="jspBtnWizard" disabled style="border-color:#10b981; color:#34d399; font-weight:800;" title="Agrega un campo en la consulta SQL, en Parámetros/Campos y lo concatena o inserta en el diseño de una sola vez">✨ Agregar Campo (Todo-en-Uno)</button>
+    <button type="button" class="secondary" id="jspBtnWizard" disabled style="border-color:#10b981; color:#34d399; font-weight:800;" title="Agrega campos al SQL, a Parámetros/Campos y los concatena en Descripción o el diseño en 1 paso">✨ Todo-en-Uno</button>
     <button type="button" class="secondary" id="jspBtnExpand" disabled title="Expandir el editor y todos sus módulos a pantalla completa (Esc para salir)">⤢ Ampliar</button>
     <button type="button" class="secondary" id="jspBtnRevert" disabled title="Deshace todos los cambios y vuelve al archivo original">↩ Revertir</button>
-    <button type="button" class="secondary" id="jspBtnDownloadJrxml" disabled>⬇ Descargar .JRXML</button>
+    <button type="button" class="secondary" id="jspBtnDownloadJrxml" disabled>⬇ .JRXML</button>
     <button type="button" class="jsp-btn-compile" id="jspBtnCompile" disabled>⚡ Compilar y Descargar .JASPER</button>
   </div>
 </div>
@@ -464,7 +486,7 @@
       <!-- PALETA IZQUIERDA: Elementos, Campos $F{} y Parámetros $P{} -->
       <div class="jsp-palette" id="jspPalette">
         <h3>➕ Insertar en el diseño</h3>
-        <button type="button" id="jspPalBtnWizard" style="width:100%; padding:7px 10px; font-size:11.5px; font-weight:800; background:linear-gradient(135deg,#10b981,#059669); color:#042014; border:none; border-radius:8px; cursor:pointer;" title="Agrega un campo nuevo al SQL, a Campos y lo concatena o inserta en el diseño en 1 paso">✨ Agregar Campo (Todo-en-Uno)</button>
+        <button type="button" id="jspPalBtnWizard" style="width:100%; flex-shrink:0; min-height:36px; height:auto; padding:8px 10px; font-size:11.5px; font-weight:800; line-height:1.25; white-space:normal; text-align:center; background:linear-gradient(135deg,#10b981,#059669); color:#042014; border:none; border-radius:8px; cursor:pointer;" title="Agrega campos al SQL, a Parámetros/Campos y los concatena o inserta en el diseño en 1 paso">✨ Todo-en-Uno (SQL + Campo)</button>
         <div class="jsp-pal-tools">
           <button type="button" class="jsp-pal-btn" data-insert-kind="staticText" draggable="true" title="Agrega un texto fijo">𝐓 Texto</button>
           <button type="button" class="jsp-pal-btn" data-insert-kind="textField" draggable="true" title="Agrega un campo de expresión">ƒ Expresión</button>
@@ -583,13 +605,15 @@
 <!-- Modal Asistente Todo-en-Uno -->
 <div class="jsp-modal-bg" id="jspWizardModal">
   <div class="jsp-modal">
-    <h3>
-      <span>✨ Agregar Campos a Descripción / Diseño (Todo-en-Uno)</span>
-      <button type="button" class="secondary" id="jspWizClose" style="padding:2px 8px; font-size:11px;">✖</button>
-    </h3>
-    <div style="font-size:12px; color:var(--muted); line-height:1.45;">
-      Elige el dataset (ej: <b>itemfc</b>), selecciona uno o varios campos (existentes o nuevos de BD), indica <b>en qué parte</b> agregarlos y una etiqueta opcional (ej: <code>MARCA: </code>). El sistema actualiza <b>SQL + Campos + Diseño + JRXML</b> de una sola vez.
+    <div class="jsp-modal-head">
+      <h3>✨ Agregar Campos a Descripción / Diseño (Todo-en-Uno)</h3>
+      <button type="button" class="secondary" id="jspWizClose" style="padding:4px 10px; font-size:12px;">✖ Cerrar</button>
     </div>
+
+    <div class="jsp-modal-body">
+      <div style="font-size:12px; color:var(--muted); line-height:1.45;">
+        Elige el dataset (ej: <b>itemfc</b>), selecciona uno o varios campos (existentes o nuevos de BD), indica <b>en qué parte</b> agregarlos y una etiqueta opcional (ej: <code>MARCA: </code>). El sistema actualiza <b>SQL + Campos + Diseño + JRXML</b> de una sola vez.
+      </div>
 
     <div class="jsp-grid2">
       <div class="jsp-field">
@@ -675,11 +699,12 @@
       <div class="jsp-wiz-paper-body" id="jspWizPaperBody"></div>
     </div>
 
-    <div class="jsp-modal-preview" id="jspWizPreview">
-      Selecciona un campo de la lista o escribe una columna SQL arriba.
+      <div class="jsp-modal-preview" id="jspWizPreview">
+        Selecciona un campo de la lista o escribe una columna SQL arriba.
+      </div>
     </div>
 
-    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+    <div class="jsp-modal-foot">
       <button type="button" class="secondary" id="jspWizCancel">Cancelar</button>
       <button type="button" class="jsp-btn-compile" id="jspWizApply">⚡ Agregar todo de una vez</button>
     </div>
@@ -1901,8 +1926,20 @@
     box.innerHTML = h;
   }
 
+  function cerrarWizardCampo() {
+    $('jspWizardModal').classList.remove('open');
+    document.body.classList.remove('jsp-modal-open');
+    if (!$('jspWorkspace').classList.contains('fullscreen')) {
+      document.body.style.overflow = '';
+    }
+  }
+
   function abrirWizardCampo() {
     if (!state.doc) return;
+    var modalBg = $('jspWizardModal');
+    if (modalBg && modalBg.parentNode !== document.body) {
+      document.body.appendChild(modalBg);
+    }
     wizQueue = [];
     var root = state.doc.documentElement;
     var dsSel = $('jspWizDataset');
@@ -1929,13 +1966,18 @@
     $('jspWizSep').value = 'below';
     renderWizQueue();
     poblarObjetivosWizard();
-    $('jspWizardModal').classList.add('open');
+    document.body.classList.add('jsp-modal-open');
+    document.body.style.overflow = 'hidden';
+    modalBg.classList.add('open');
   }
 
   $('jspBtnWizard').addEventListener('click', abrirWizardCampo);
   $('jspPalBtnWizard').addEventListener('click', abrirWizardCampo);
-  $('jspWizClose').addEventListener('click', function(){ $('jspWizardModal').classList.remove('open'); });
-  $('jspWizCancel').addEventListener('click', function(){ $('jspWizardModal').classList.remove('open'); });
+  $('jspWizClose').addEventListener('click', cerrarWizardCampo);
+  $('jspWizCancel').addEventListener('click', cerrarWizardCampo);
+  $('jspWizardModal').addEventListener('click', function(e){
+    if (e.target === $('jspWizardModal')) cerrarWizardCampo();
+  });
   $('jspWizDataset').addEventListener('change', function(){ wizQueue = []; renderWizQueue(); poblarObjetivosWizard(); });
   $('jspWizFieldFilter').addEventListener('input', renderWizChips);
   $('jspWizAction').addEventListener('change', actualizarPreviewWizard);
@@ -2045,7 +2087,7 @@
     }
 
     wizQueue = [];
-    $('jspWizardModal').classList.remove('open');
+    cerrarWizardCampo();
     syncXmlTextarea();
     renderAll();
     if (editedNode) {
@@ -2090,7 +2132,7 @@
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape') {
       if ($('jspWizardModal').classList.contains('open')) {
-        $('jspWizardModal').classList.remove('open');
+        cerrarWizardCampo();
         return;
       }
       if ($('jspWorkspace').classList.contains('fullscreen')) toggleFullscreen(false);
