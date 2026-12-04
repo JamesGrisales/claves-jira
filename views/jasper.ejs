@@ -93,11 +93,48 @@
   .jsp-tab:hover { color:var(--text) !important; }
   .jsp-tab.active { background:var(--accent) !important; color:#040814 !important; }
 
-  /* Lienzo Visual + Inspector */
+  /* Lienzo Visual + Paleta Izquierda + Inspector Derecho */
   .jsp-visual-layout {
-    display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; align-items:start;
+    display:grid; grid-template-columns:240px minmax(0,1fr) 330px; gap:12px; align-items:start;
   }
-  @media (max-width: 1120px) { .jsp-visual-layout { grid-template-columns:1fr; } }
+  @media (max-width: 1280px) { .jsp-visual-layout { grid-template-columns:210px minmax(0,1fr) 290px; } }
+  @media (max-width: 1020px) { .jsp-visual-layout { grid-template-columns:1fr; } }
+
+  /* Paleta izquierda estilo Jaspersoft Studio */
+  .jsp-palette {
+    background:var(--panel); border:1px solid var(--panel-edge); border-radius:12px;
+    padding:12px; display:flex; flex-direction:column; gap:10px;
+    max-height:calc(100vh - 240px); overflow-y:auto;
+  }
+  .jsp-palette h3 {
+    margin:0; font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--accent); border-bottom:1px solid var(--panel-edge); padding-bottom:6px;
+  }
+  .jsp-pal-tools { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .jsp-pal-btn {
+    padding:6px 8px !important; font-size:11.5px !important; font-weight:700 !important;
+    border-radius:8px !important; background:var(--panel-alt) !important;
+    border:1px solid var(--panel-edge) !important; color:var(--text) !important;
+    cursor:pointer; text-align:left; display:flex; align-items:center; gap:5px;
+    transition:all .15s ease;
+  }
+  .jsp-pal-btn:hover { border-color:var(--accent) !important; background:rgba(var(--accent-rgb,56,189,248),0.14) !important; }
+  .jsp-pal-search {
+    width:100%; box-sizing:border-box; padding:5px 8px; font-size:11.5px; border-radius:8px;
+    background:var(--bg); color:var(--text); border:1px solid var(--panel-edge);
+  }
+  .jsp-pal-sec { font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-top:2px; display:flex; justify-content:space-between; }
+  .jsp-pal-list { display:flex; flex-direction:column; gap:4px; max-height:210px; overflow-y:auto; padding-right:2px; }
+  .jsp-pal-item {
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    padding:5px 8px; border-radius:7px; background:var(--panel-alt); border:1px solid var(--panel-edge);
+    font-family:var(--mono); font-size:11px; color:var(--text); cursor:grab;
+    transition:all .12s ease;
+  }
+  .jsp-pal-item:hover { border-color:var(--accent); background:rgba(var(--accent-rgb,56,189,248),0.14); }
+  .jsp-pal-item span.nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .jsp-pal-item b { font-size:10px; color:var(--accent); flex-shrink:0; }
+  .jsp-band-body.drop-hover { outline:2px dashed #10b981 !important; background:rgba(16,185,129,0.08) !important; }
 
   .jsp-canvas-shell {
     background:#141a29; border:1px solid var(--panel-edge); border-radius:12px;
@@ -178,10 +215,16 @@
   .jsp-el.el-line-v { border-left:1px solid #111827; min-width:2px; }
   .jsp-el.el-rect { border:1px solid #334155; }
 
-  /* Modo Ampliado (Pantalla Completa con todos los módulos y herramientas) */
+  /* Modo Ampliado (Pantalla Completa con todos los módulos y sin barra superior estorbando) */
+  body.jsp-fullscreen .navbar,
+  body.jsp-fullscreen .topbar-dock-wrap,
+  body.jsp-fullscreen .topbar-left,
+  body.jsp-fullscreen .topbar-right,
+  body.jsp-fullscreen .asistente-fab,
+  body.jsp-fullscreen #asistenteBtn { display:none !important; }
   #jspWorkspace.fullscreen {
-    position:fixed !important; inset:0 !important; z-index:999999 !important;
-    background:var(--bg, #070b14) !important; padding:14px 18px !important;
+    position:fixed !important; inset:0 !important; z-index:2147483000 !important;
+    background:var(--bg, #070b14) !important; padding:12px 16px !important;
     display:flex !important; flex-direction:column !important; overflow:hidden !important;
     box-sizing:border-box !important;
   }
@@ -194,9 +237,10 @@
   }
   #jspWorkspace.fullscreen #tabVisual { display:flex; flex-direction:column; overflow:hidden; }
   #jspWorkspace.fullscreen .jsp-visual-layout { flex:1 1 0; min-height:0; height:100%; align-items:stretch; }
-  #jspWorkspace.fullscreen .jsp-canvas-shell { max-height:none !important; height:100% !important; min-height:0 !important; }
-  #jspWorkspace.fullscreen .jsp-inspector { max-height:none !important; height:100% !important; }
-  #jspWorkspace.fullscreen .jsp-xml-ta { min-height:calc(100vh - 165px) !important; height:calc(100vh - 165px) !important; }
+  #jspWorkspace.fullscreen .jsp-palette,
+  #jspWorkspace.fullscreen .jsp-canvas-shell,
+  #jspWorkspace.fullscreen .jsp-inspector { max-height:none !important; height:100% !important; min-height:0 !important; }
+  #jspWorkspace.fullscreen .jsp-xml-ta { min-height:calc(100vh - 155px) !important; height:calc(100vh - 155px) !important; }
   .jsp-fs-actions { display:none; align-items:center; gap:6px; flex-wrap:wrap; }
 
   /* Inspector derecho */
@@ -355,6 +399,25 @@
     </div>
 
     <div class="jsp-visual-layout">
+      <!-- PALETA IZQUIERDA: Elementos, Campos $F{} y Parámetros $P{} -->
+      <div class="jsp-palette" id="jspPalette">
+        <h3>➕ Insertar en el diseño</h3>
+        <div class="jsp-pal-tools">
+          <button type="button" class="jsp-pal-btn" data-insert-kind="staticText" draggable="true" title="Agrega un texto fijo">𝐓 Texto</button>
+          <button type="button" class="jsp-pal-btn" data-insert-kind="textField" draggable="true" title="Agrega un campo de expresión">ƒ Expresión</button>
+          <button type="button" class="jsp-pal-btn" data-insert-kind="rectangle" draggable="true" title="Agrega un recuadro/borde">▭ Cuadro</button>
+          <button type="button" class="jsp-pal-btn" data-insert-kind="line" draggable="true" title="Agrega una línea horizontal">─ Línea</button>
+        </div>
+        <input type="text" class="jsp-pal-search" id="jspPalSearch" placeholder="Buscar campo $F o $P…">
+        <div class="jsp-pal-sec"><span>📦 Campos ($F{})</span><span id="jspPalCntF">0</span></div>
+        <div class="jsp-pal-list" id="jspPalFields"></div>
+        <div class="jsp-pal-sec"><span>🎯 Parámetros ($P{})</span><span id="jspPalCntP">0</span></div>
+        <div class="jsp-pal-list" id="jspPalParams"></div>
+        <div style="font-size:10.5px; color:var(--muted); line-height:1.35;">
+          💡 <b>Clic</b> en cualquier campo para insertarlo en la banda activa, o <b>arrástralo</b> directo al lugar exacto del diseño.
+        </div>
+      </div>
+
       <div class="jsp-canvas-shell" id="jspCanvasShell">
         <div class="jsp-paper-wrap" id="jspPaperWrap">
           <div class="jsp-paper show-grid show-outlines" id="jspPaper"></div>
@@ -758,6 +821,27 @@
       body.addEventListener('mousedown', function(e){
         if (e.target !== body) return;
         selectBandOnly(bNode, bInfo.label);
+      });
+      body.addEventListener('dragover', function(e){
+        e.preventDefault();
+        body.classList.add('drop-hover');
+      });
+      body.addEventListener('dragleave', function(){
+        body.classList.remove('drop-hover');
+      });
+      body.addEventListener('drop', function(e){
+        e.preventDefault();
+        body.classList.remove('drop-hover');
+        var raw = e.dataTransfer ? e.dataTransfer.getData('application/x-jasper-item') : '';
+        if (!raw) return;
+        try {
+          var payload = JSON.parse(raw);
+          var rect = body.getBoundingClientRect();
+          var scale = parseInt($('jspZoom').value || '110', 10) / 100;
+          var dropX = Math.max(0, Math.round((e.clientX - rect.left) / scale));
+          var dropY = Math.max(0, Math.round((e.clientY - rect.top) / scale));
+          insertarElementoEnBanda(payload.kind, payload.expr || '', bNode, dropX, dropY);
+        } catch(_) {}
       });
       bandDiv.appendChild(body);
 
@@ -1288,7 +1372,106 @@
       cont.appendChild(sec);
     });
     $('jspCntDatos').textContent = '(' + (totalP + totalF) + ')';
+    renderPalette();
   }
+
+  function insertarElementoEnBanda(kind, exprText, targetBand, x, y) {
+    if (!state.doc) return;
+    var band = targetBand || state.selectedBand;
+    if (!band) {
+      var allB = collectBands(state.doc.documentElement);
+      if (!allB.length) { toast('Este reporte no tiene bandas donde insertar'); return; }
+      band = allB[0].node;
+    }
+    var bandH = parseInt(band.getAttribute('height') || '20', 10);
+    var posX = typeof x === 'number' ? x : 10;
+    var posY = typeof y === 'number' ? y : 4;
+    var elH = kind === 'line' ? 1 : (kind === 'rectangle' ? 40 : 18);
+    if (posY + elH > bandH) {
+      band.setAttribute('height', String(posY + elH + 4));
+    }
+
+    var node = state.doc.createElementNS(JR_NS, kind);
+    var re = state.doc.createElementNS(JR_NS, 'reportElement');
+    re.setAttribute('x', String(posX));
+    re.setAttribute('y', String(posY));
+    re.setAttribute('width', kind === 'line' ? '180' : '140');
+    re.setAttribute('height', String(elH));
+    node.appendChild(re);
+
+    if (kind === 'staticText') {
+      var te = state.doc.createElementNS(JR_NS, 'textElement');
+      var fn = state.doc.createElementNS(JR_NS, 'font'); fn.setAttribute('size', '9'); fn.setAttribute('isBold', 'true');
+      te.appendChild(fn);
+      var tx = state.doc.createElementNS(JR_NS, 'text');
+      tx.appendChild(state.doc.createCDATASection(exprText || 'Nuevo texto'));
+      node.appendChild(te); node.appendChild(tx);
+    } else if (kind === 'textField') {
+      var te2 = state.doc.createElementNS(JR_NS, 'textElement');
+      var fn2 = state.doc.createElementNS(JR_NS, 'font'); fn2.setAttribute('size', '9');
+      te2.appendChild(fn2);
+      var ex = state.doc.createElementNS(JR_NS, 'textFieldExpression');
+      ex.appendChild(state.doc.createCDATASection(exprText || '"Texto"'));
+      node.appendChild(te2); node.appendChild(ex);
+    }
+
+    band.appendChild(node);
+    state.selectedBand = band;
+    state.selectedNode = node;
+    syncXmlTextarea();
+    renderVisual();
+    selectElement(node, band, document.querySelector('.jsp-el.selected'));
+    toast('Agregado ' + (exprText || kind) + ' en la banda');
+  }
+
+  function renderPalette() {
+    if (!state.doc) return;
+    var root = state.doc.documentElement;
+    var q = ($('jspPalSearch') ? $('jspPalSearch').value || '' : '').trim().toLowerCase();
+
+    var fList = directChildren(root, 'field').map(function(f){ return f.getAttribute('name') || ''; }).filter(Boolean);
+    var pList = directChildren(root, 'parameter').map(function(p){ return p.getAttribute('name') || ''; }).filter(Boolean);
+
+    var fFilt = fList.filter(function(n){ return !q || n.toLowerCase().indexOf(q) >= 0; });
+    var pFilt = pList.filter(function(n){ return !q || n.toLowerCase().indexOf(q) >= 0; });
+
+    $('jspPalCntF').textContent = fFilt.length;
+    $('jspPalCntP').textContent = pFilt.length;
+
+    function fillList(container, items, prefix) {
+      container.innerHTML = '';
+      if (!items.length) {
+        container.innerHTML = '<div style="font-size:11px; color:var(--muted); padding:4px;">Sin coincidencias</div>';
+        return;
+      }
+      items.forEach(function(nm){
+        var expr = prefix + '{' + nm + '}';
+        var div = document.createElement('div');
+        div.className = 'jsp-pal-item';
+        div.draggable = true;
+        div.title = 'Clic para insertar ' + expr + ' en la banda activa, o arrastra al lienzo';
+        div.innerHTML = '<span class="nm">' + nm + '</span><b>＋</b>';
+        div.addEventListener('click', function(){
+          insertarElementoEnBanda('textField', expr);
+        });
+        div.addEventListener('dragstart', function(e){
+          e.dataTransfer.setData('application/x-jasper-item', JSON.stringify({ kind: 'textField', expr: expr }));
+        });
+        container.appendChild(div);
+      });
+    }
+    fillList($('jspPalFields'), fFilt, '$F');
+    fillList($('jspPalParams'), pFilt, '$P');
+  }
+
+  document.querySelectorAll('.jsp-pal-btn[data-insert-kind]').forEach(function(btn){
+    var k = btn.getAttribute('data-insert-kind');
+    btn.addEventListener('click', function(){ insertarElementoEnBanda(k, ''); });
+    btn.addEventListener('dragstart', function(e){
+      e.dataTransfer.setData('application/x-jasper-item', JSON.stringify({ kind: k, expr: '' }));
+    });
+  });
+  if ($('jspPalSearch')) $('jspPalSearch').addEventListener('input', renderPalette);
 
   function renderAll() {
     $('jspDropzone').style.display = 'none';
@@ -1296,17 +1479,35 @@
     $('jspBtnExpand').disabled = false;
     $('jspBtnDownloadJrxml').disabled = false;
     $('jspBtnCompile').disabled = false;
+    renderPalette();
     renderVisual();
     renderSqlTab();
     renderDatosTab();
   }
 
+  var wsOrigParent = null, wsOrigNext = null;
   function toggleFullscreen(force) {
     var ws = $('jspWorkspace');
     if (!ws || ws.style.display === 'none') return;
     var active = typeof force === 'boolean' ? force : !ws.classList.contains('fullscreen');
-    ws.classList.toggle('fullscreen', active);
-    document.body.style.overflow = active ? 'hidden' : '';
+    if (active) {
+      if (ws.parentNode !== document.body) {
+        wsOrigParent = ws.parentNode;
+        wsOrigNext = ws.nextSibling;
+        document.body.appendChild(ws);
+      }
+      ws.classList.add('fullscreen');
+      document.body.classList.add('jsp-fullscreen');
+      document.body.style.overflow = 'hidden';
+    } else {
+      ws.classList.remove('fullscreen');
+      document.body.classList.remove('jsp-fullscreen');
+      document.body.style.overflow = '';
+      if (wsOrigParent) {
+        wsOrigParent.insertBefore(ws, wsOrigNext);
+        wsOrigParent = null; wsOrigNext = null;
+      }
+    }
     if ($('jspBtnExpand')) $('jspBtnExpand').textContent = active ? '⤡ Salir' : '⤢ Ampliar';
     if ($('jspBtnExpandInline')) $('jspBtnExpandInline').textContent = active ? '⤡ Salir' : '⤢ Ampliar';
   }
