@@ -1999,12 +1999,13 @@
     });
 
     var act = $('jspWizAction').value;
+    var editedNode = null;
     if (act === 'concat') {
       var tObj = wizTargets[parseInt($('jspWizTarget').value || '0', 10)];
       if (tObj && tObj.tf) {
         var tf = tObj.tf;
-        tf.removeAttribute('isStretchWithOverflow');
-        tf.setAttribute('textAdjust', 'StretchHeight');
+        tf.removeAttribute('textAdjust');
+        tf.setAttribute('isStretchWithOverflow', 'true');
         var exNode = firstChild(tf, 'textFieldExpression');
         if (!exNode) { exNode = state.doc.createElementNS(JR_NS, 'textFieldExpression'); tf.appendChild(exNode); }
         var orig = (exNode.textContent || '').trim() || '""';
@@ -2028,6 +2029,7 @@
 
         while (exNode.firstChild) exNode.removeChild(exNode.firstChild);
         exNode.appendChild(state.doc.createCDATASection(expr));
+        editedNode = (tf.closest && tf.closest('componentElement')) || tf;
       }
     } else if (act === 'new') {
       items.forEach(function(it){
@@ -2035,8 +2037,9 @@
         var eTxt = lbl ? ('"' + lbl + '" + $F{' + it.nm + '}') : ('$F{' + it.nm + '}');
         insertarElementoEnBanda('textField', eTxt);
         if (state.selectedNode && state.selectedNode.localName === 'textField') {
-          state.selectedNode.removeAttribute('isStretchWithOverflow');
-          state.selectedNode.setAttribute('textAdjust', 'StretchHeight');
+          state.selectedNode.removeAttribute('textAdjust');
+          state.selectedNode.setAttribute('isStretchWithOverflow', 'true');
+          editedNode = state.selectedNode;
         }
       });
     }
@@ -2045,6 +2048,11 @@
     $('jspWizardModal').classList.remove('open');
     syncXmlTextarea();
     renderAll();
+    if (editedNode) {
+      var bParent = editedNode.parentNode;
+      while (bParent && bParent.localName !== 'band') bParent = bParent.parentNode;
+      selectElement(editedNode, bParent || state.selectedBand, null);
+    }
     toast('✅ Listo: ' + items.length + ' campo(s) aplicado(s) · ' + sqlAdded + ' en SQL · ' + fieldAdded + ' nuevo(s) $F{}');
   });
 

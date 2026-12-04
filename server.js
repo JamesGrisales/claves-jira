@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.10.75";
+    return require("./package.json").version || "2.10.76";
   } catch(e) {
-    return "2.10.75";
+    return "2.10.76";
   }
 }
 
@@ -2079,9 +2079,39 @@ const uploadJasper = multer({
   limits: { fileSize: 50 * 1024 * 1024 },
 });
 
-function runJasperTool(cmd, inFile, outFile) {
+const JASPER_COMPAT_JAR = path.join(__dirname, "tools", "jasper-lib-compat", "jasperreports-6.7.0.jar");
+
+function buildJasperClasspath(mode) {
+  if (mode === "compat" && fs.existsSync(JASPER_COMPAT_JAR)) {
+    const depJars = fs
+      .readdirSync(JASPER_LIB_DIR)
+      .filter((f) => f.endsWith(".jar") && !f.startsWith("jasperreports-"))
+      .map((f) => path.join(JASPER_LIB_DIR, f));
+    return [JASPER_LIB_DIR, JASPER_COMPAT_JAR, ...depJars].join(path.delimiter);
+  }
+  return JASPER_LIB_DIR + path.delimiter + path.join(JASPER_LIB_DIR, "*");
+}
+
+function normalizarJrxmlCompat67(jrxml) {
+  let out = String(jrxml || "");
+  out = out.replace(/<textField\b[^>]*>/g, (tag) => {
+    let t = tag;
+    if (/textAdjust\s*=\s*"StretchHeight"/i.test(t)) {
+      t = t.replace(/\s*textAdjust\s*=\s*"[^"]*"/gi, "");
+      if (!/isStretchWithOverflow\s*=/i.test(t)) {
+        t = t.replace(/<textField\b/, '<textField isStretchWithOverflow="true"');
+      }
+    } else if (/textAdjust\s*=/i.test(t)) {
+      t = t.replace(/\s*textAdjust\s*=\s*"[^"]*"/gi, "");
+    }
+    return t;
+  });
+  return out;
+}
+
+function runJasperTool(cmd, inFile, outFile, mode = "compat") {
   return new Promise((resolve, reject) => {
-    const cp = JASPER_LIB_DIR + path.delimiter + path.join(JASPER_LIB_DIR, "*");
+    const cp = buildJasperClasspath(mode);
     execFile(
       "java",
       ["-Dfile.encoding=UTF-8", "-cp", cp, "JasperTool", cmd, inFile, outFile],
@@ -2115,7 +2145,11 @@ app.post("/api/jasper/descompilar", requireLogin, uploadJasper.single("archivo")
       const jrxml = fs.readFileSync(inPath, "utf8");
       return res.json({ ok: true, nombre: origName, origen: "jrxml", jrxml });
     }
-    await runJasperTool("decompile", inPath, outPath);
+    try {
+      await runJasperTool("decompile", inPath, outPath, "compat");
+    } catch (_) {
+      await runJasperTool("decompile", inPath, outPath, "modern");
+    }
     const jrxml = fs.readFileSync(outPath, "utf8");
     return res.json({ ok: true, nombre: origName, origen: "jasper", jrxml });
   } catch (err) {
@@ -2130,18 +2164,19 @@ app.post("/api/jasper/descompilar", requireLogin, uploadJasper.single("archivo")
 });
 
 app.post("/api/jasper/compilar", requireLogin, async (req, res) => {
-  const jrxml = typeof req.body.jrxml === "string" ? req.body.jrxml : "";
+  const jrxmlRaw = typeof req.body.jrxml === "string" ? req.body.jrxml : "";
   const rawName = String(req.body.nombre || "reporte").replace(/\.(jasper|jrxml|xml)$/i, "").replace(/[^a-zA-Z0-9_\-\.]/g, "_") || "reporte";
-  if (!jrxml.trim()) {
+  if (!jrxmlRaw.trim()) {
     return res.status(400).json({ ok: false, error: "El contenido .jrxml está vacío." });
   }
+  const jrxml = normalizarJrxmlCompat67(jrxmlRaw);
   const stamp = Date.now() + "-" + crypto.randomBytes(4).toString("hex");
   const inPath = path.join(os.tmpdir(), "jasper-in-" + stamp + ".jrxml");
   const outPath = path.join(os.tmpdir(), "jasper-bin-" + stamp + ".jasper");
 
   try {
     fs.writeFileSync(inPath, jrxml, "utf8");
-    await runJasperTool("compile", inPath, outPath);
+    await runJasperTool("compile", inPath, outPath, "compat");
     const buf = fs.readFileSync(outPath);
     res.setHeader("Content-Type", "application/octet-stream");
     res.setHeader("Content-Disposition", 'attachment; filename="' + rawName + '.jasper"');
