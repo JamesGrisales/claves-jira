@@ -3,6 +3,29 @@
   .jsp-head h1 { margin:0 0 4px; }
   .jsp-head p.sub { margin:0; }
 
+  /* Guía paso a paso */
+  .jsp-stepper {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px;
+  }
+  @media (max-width: 820px) { .jsp-stepper { grid-template-columns:1fr; } }
+  .jsp-step {
+    display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:11px;
+    background:var(--panel); border:1px solid var(--panel-edge); transition:all .2s ease;
+  }
+  .jsp-step.active {
+    border-color:var(--accent); background:rgba(var(--accent-rgb,56,189,248),0.1);
+    box-shadow:0 0 14px rgba(var(--accent-rgb,56,189,248),0.18);
+  }
+  .jsp-step.done { border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.08); }
+  .jsp-step-num {
+    width:26px; height:26px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:12px; background:var(--panel-alt); border:1px solid var(--panel-edge); color:var(--muted);
+  }
+  .jsp-step.active .jsp-step-num { background:var(--accent); color:#040814; border-color:var(--accent); }
+  .jsp-step.done .jsp-step-num { background:#10b981; color:#042014; border-color:#10b981; }
+  .jsp-step-txt b { display:block; font-size:12.5px; color:var(--text); }
+  .jsp-step-txt small { display:block; font-size:11px; color:var(--muted); }
+
   .jsp-toolbar {
     display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
     padding:10px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--panel-edge);
@@ -22,7 +45,7 @@
 
   .jsp-dropzone {
     border:2px dashed rgba(var(--accent-rgb,56,189,248),0.45); border-radius:16px;
-    padding:44px 24px; text-align:center; background:var(--panel);
+    padding:42px 24px; text-align:center; background:var(--panel);
     display:flex; flex-direction:column; align-items:center; gap:12px; cursor:pointer;
     transition:all .2s ease;
   }
@@ -32,12 +55,26 @@
   }
   .jsp-dropzone .ico { font-size:44px; line-height:1; }
   .jsp-dropzone h2 { margin:0; font-size:18px; color:var(--text); }
-  .jsp-dropzone p { margin:0; font-size:13px; color:var(--muted); max-width:560px; line-height:1.5; }
+  .jsp-dropzone p { margin:0; font-size:13px; color:var(--muted); max-width:580px; line-height:1.5; }
 
-  .jsp-error {
-    display:none; padding:12px 14px; border-radius:10px; margin-bottom:12px;
-    background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); color:#fca5a5;
-    font-family:var(--mono); font-size:12px; white-space:pre-wrap; max-height:180px; overflow:auto;
+  /* Caja amigable de errores explicados paso a paso */
+  .jsp-error-card {
+    display:none; padding:14px 16px; border-radius:12px; margin-bottom:12px;
+    background:rgba(239,68,68,0.1); border:1.5px solid rgba(239,68,68,0.48); color:var(--text);
+  }
+  .jsp-err-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .jsp-err-title { font-size:14px; font-weight:800; color:#fca5a5; }
+  .jsp-err-desc { font-size:12.5px; color:var(--text); line-height:1.5; margin-bottom:8px; }
+  .jsp-err-steps {
+    margin:6px 0 10px; padding:10px 14px 10px 28px; border-radius:9px;
+    background:rgba(0,0,0,0.22); border:1px solid rgba(255,255,255,0.08);
+    font-size:12.5px; line-height:1.6; color:var(--text);
+  }
+  .jsp-err-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .jsp-err-raw {
+    margin-top:8px; padding:10px; border-radius:8px; background:rgba(0,0,0,0.35);
+    font-family:var(--mono); font-size:11px; color:#fca5a5; white-space:pre-wrap;
+    max-height:170px; overflow:auto;
   }
 
   .jsp-tabs {
@@ -58,13 +95,13 @@
 
   /* Lienzo Visual + Inspector */
   .jsp-visual-layout {
-    display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:14px; align-items:start;
+    display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; align-items:start;
   }
   @media (max-width: 1120px) { .jsp-visual-layout { grid-template-columns:1fr; } }
 
   .jsp-canvas-shell {
     background:#141a29; border:1px solid var(--panel-edge); border-radius:12px;
-    overflow:auto; max-height:calc(100vh - 280px); min-height:540px; padding:22px;
+    overflow:auto; max-height:calc(100vh - 300px); min-height:520px; padding:22px;
     position:relative;
   }
   .jsp-canvas-bar {
@@ -90,13 +127,14 @@
   .jsp-band {
     position:relative; border-bottom:1px dashed #94a3b8; box-sizing:border-box;
   }
+  .jsp-band.band-selected { background:rgba(56,189,248,0.04); }
   .jsp-band-lbl {
     position:absolute; right:4px; top:2px; z-index:4; pointer-events:none;
     font-family:var(--mono); font-size:9px; font-weight:700; text-transform:uppercase;
     color:#475569; background:rgba(241,245,249,0.92); padding:1px 5px; border-radius:4px;
     border:1px solid #cbd5e1;
   }
-  .jsp-band-body { position:relative; width:100%; overflow:visible; }
+  .jsp-band-body { position:relative; width:100%; overflow:visible; cursor:pointer; }
 
   .jsp-el {
     position:absolute; box-sizing:border-box; cursor:move; user-select:none;
@@ -134,7 +172,7 @@
   .jsp-inspector {
     background:var(--panel); border:1px solid var(--panel-edge); border-radius:12px;
     padding:14px; display:flex; flex-direction:column; gap:10px;
-    max-height:calc(100vh - 230px); overflow-y:auto;
+    max-height:calc(100vh - 240px); overflow-y:auto;
   }
   .jsp-inspector h3 {
     margin:0; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em;
@@ -151,6 +189,10 @@
   .jsp-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .jsp-grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
   .jsp-chk-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--text); }
+  .jsp-tbl-col-card {
+    padding:8px; border-radius:8px; background:var(--panel-alt); border:1px solid var(--panel-edge);
+    display:flex; flex-direction:column; gap:5px;
+  }
 
   /* Pestañas SQL, Datos y XML */
   .jsp-panel-card {
@@ -166,7 +208,7 @@
     line-height:1.55; padding:12px; border-radius:10px; background:var(--bg); color:var(--text);
     border:1px solid var(--panel-edge); resize:vertical;
   }
-  .jsp-xml-ta { min-height:calc(100vh - 330px); }
+  .jsp-xml-ta { min-height:calc(100vh - 350px); }
   .jsp-tbl { width:100%; border-collapse:collapse; font-size:12px; }
   .jsp-tbl th {
     text-align:left; font-size:10.5px; text-transform:uppercase; color:var(--muted);
@@ -185,7 +227,23 @@
 <div class="jsp-head">
   <div>
     <h1>Jasper Studio</h1>
-    <p class="sub">Abre archivos compilados <code>.jasper</code> o fuentes <code>.jrxml</code>, visualiza su diseño real, edita textos, campos, consultas SQL o coordenadas y recompila a <code>.jasper</code> al instante.</p>
+    <p class="sub">Abre cualquier archivo <code>.jasper</code> o <code>.jrxml</code>, haz tus cambios de forma visual o en SQL/XML, valida si hay errores explicados en español y descarga el <code>.jasper</code> listo para probar.</p>
+  </div>
+</div>
+
+<!-- Paso a paso visual -->
+<div class="jsp-stepper" id="jspStepper">
+  <div class="jsp-step active" id="jspStep1">
+    <div class="jsp-step-num">1</div>
+    <div class="jsp-step-txt"><b>Abre tu reporte</b><small>Sube cualquier .jasper o .jrxml</small></div>
+  </div>
+  <div class="jsp-step" id="jspStep2">
+    <div class="jsp-step-num">2</div>
+    <div class="jsp-step-txt"><b>Edita a tu gusto</b><small>Textos, tablas, SQL, campos o XML</small></div>
+  </div>
+  <div class="jsp-step" id="jspStep3">
+    <div class="jsp-step-num">3</div>
+    <div class="jsp-step-txt"><b>Compila y descarga</b><small>Te valida errores y genera .jasper</small></div>
   </div>
 </div>
 
@@ -196,22 +254,36 @@
     <span class="jsp-meta-pill" id="jspMetaPill">Sin archivo cargado</span>
   </div>
   <div class="jsp-tb-group">
+    <button type="button" class="secondary" id="jspBtnRevert" disabled title="Deshace todos los cambios y vuelve al archivo original">↩ Revertir</button>
     <button type="button" class="secondary" id="jspBtnDownloadJrxml" disabled>⬇ Descargar .JRXML</button>
     <button type="button" class="jsp-btn-compile" id="jspBtnCompile" disabled>⚡ Compilar y Descargar .JASPER</button>
   </div>
 </div>
 
-<div class="jsp-error" id="jspErrorBox"></div>
+<!-- Tarjeta de error amigable con paso a paso -->
+<div class="jsp-error-card" id="jspErrorCard">
+  <div class="jsp-err-head">
+    <div class="jsp-err-title" id="jspErrTitle">❌ Se encontró un problema</div>
+    <button type="button" class="secondary" id="jspErrClose" style="padding:2px 8px; font-size:11px;">✖</button>
+  </div>
+  <div class="jsp-err-desc" id="jspErrDesc"></div>
+  <ol class="jsp-err-steps" id="jspErrSteps"></ol>
+  <div class="jsp-err-actions" id="jspErrActions"></div>
+  <details>
+    <summary style="cursor:pointer; font-size:11.5px; color:var(--muted);">Ver detalle técnico original de JasperReports</summary>
+    <pre class="jsp-err-raw" id="jspErrRaw"></pre>
+  </details>
+</div>
 
 <!-- Dropzone inicial -->
 <div class="jsp-dropzone" id="jspDropzone">
   <div class="ico">📄</div>
-  <h2>Arrastra aquí tu archivo <code>.jasper</code> o <code>.jrxml</code></h2>
-  <p>Si subes un archivo <strong>.jasper</strong> compilado, el servidor lo descompila automáticamente con JasperReports 6.20 para que puedas verlo, modificar textos, SQL, campos o posiciones, y volverlo a compilar a <strong>.jasper</strong>.</p>
+  <h2>Arrastra aquí cualquier archivo <code>.jasper</code> o <code>.jrxml</code></h2>
+  <p>Funciona con <strong>cualquier reporte de JasperReports</strong> (facturas, remisiones, recibos, listados, subreportes). Si subes un <code>.jasper</code> compilado, se descompila automáticamente para que puedas editarlo y volverlo a compilar.</p>
   <button type="button" id="jspDropBtn">Seleccionar archivo desde el equipo</button>
 </div>
 
-<!-- Área de trabajo (oculta hasta cargar un archivo) -->
+<!-- Área de trabajo -->
 <div id="jspWorkspace" style="display:none;">
   <div class="jsp-tabs">
     <div class="jsp-tab-list" id="jspTabList">
@@ -231,7 +303,7 @@
         <b id="jspZoomVal" style="color:var(--text);">110%</b>
       </label>
       <label class="chk" style="margin:0;"><input type="checkbox" id="jspChkGrid" checked> Cuadrícula</label>
-      <label class="chk" style="margin:0;"><input type="checkbox" id="jspChkOutlines" checked> Bordes de elementos</label>
+      <label class="chk" style="margin:0;"><input type="checkbox" id="jspChkOutlines" checked> Bordes</label>
       <input type="text" id="jspSearchCanvas" placeholder="Buscar texto o $F{campo} en el diseño…">
       <span id="jspSearchCnt" style="font-family:var(--mono); font-size:11px; color:var(--accent);"></span>
     </div>
@@ -245,15 +317,20 @@
 
       <div class="jsp-inspector" id="jspInspector">
         <h3><span>Inspector</span><span id="jspSelType" style="font-size:10px; color:var(--muted);">Ninguno</span></h3>
-        <div id="jspInspEmpty" style="font-size:12px; color:var(--muted); line-height:1.5;">
-          Haz clic en cualquier texto, campo, imagen o tabla del diseño para editar sus propiedades, o arrástralo con el mouse para moverlo de posición.
+        <div id="jspInspEmpty" style="font-size:12px; color:var(--muted); line-height:1.55;">
+          <b>¿Cómo editar aquí?</b><br>
+          1. Haz clic en cualquier texto, campo <code>$F{}</code>, tabla o banda blanca del diseño.<br>
+          2. Cambia su texto, expresión, tamaño o posición aquí a la derecha.<br>
+          3. También puedes arrastrar elementos con el mouse para moverlos.<br>
+          4. Cuando termines, pulsa <b>⚡ Compilar y Descargar .JASPER</b> arriba.
         </div>
+
         <div id="jspInspForm" style="display:none; flex-direction:column; gap:10px;">
           <div class="jsp-field" id="jspWrapText">
             <label id="jspLblText">Texto / Expresión</label>
             <textarea id="jspPropText"></textarea>
           </div>
-          <div class="jsp-grid4">
+          <div class="jsp-grid4" id="jspWrapCoords">
             <div class="jsp-field"><label>X</label><input type="number" id="jspPropX"></div>
             <div class="jsp-field"><label>Y</label><input type="number" id="jspPropY"></div>
             <div class="jsp-field"><label>Ancho</label><input type="number" id="jspPropW"></div>
@@ -283,8 +360,15 @@
             <label class="chk"><input type="checkbox" id="jspPropBold"> Negrita</label>
             <label class="chk"><input type="checkbox" id="jspPropItalic"> Cursiva</label>
           </div>
+
+          <!-- Editor de columnas cuando se selecciona una tabla (jr:table) -->
+          <div id="jspWrapTableCols" style="display:none; flex-direction:column; gap:6px;">
+            <label style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase;">Columnas de la tabla (encabezado y dato)</label>
+            <div id="jspTableColsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+          </div>
+
           <div class="jsp-field">
-            <label>Alto de la banda actual</label>
+            <label>Alto de la banda actual (px)</label>
             <input type="number" id="jspPropBandH" min="0" max="2000">
           </div>
           <div style="display:flex; gap:8px; margin-top:4px;">
@@ -311,9 +395,12 @@
     <div class="jsp-panel-card">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
         <span style="font-size:12.5px; font-weight:700; color:var(--text);">Código fuente completo (.jrxml)</span>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="secondary" id="jspBtnCopyXml">📋 Copiar XML</button>
-          <button type="button" id="jspBtnApplyXml">✔ Aplicar cambios XML al Lienzo</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="jspXmlFind" placeholder="Buscar…" style="width:140px; padding:5px 8px; font-size:12px;">
+          <input type="text" id="jspXmlRep" placeholder="Reemplazar por…" style="width:140px; padding:5px 8px; font-size:12px;">
+          <button type="button" class="secondary" id="jspBtnXmlReplace" style="font-size:12px;">⇄ Reemplazar todo</button>
+          <button type="button" class="secondary" id="jspBtnCopyXml" style="font-size:12px;">📋 Copiar</button>
+          <button type="button" id="jspBtnApplyXml" style="font-size:12px;">✔ Aplicar XML al Lienzo</button>
         </div>
       </div>
       <textarea id="jspXmlEditor" class="jsp-xml-ta" spellcheck="false" wrap="off"></textarea>
@@ -331,10 +418,11 @@
 
   var state = {
     nombre: 'reporte',
+    originalXml: '',
     doc: null,
     selectedNode: null,
     selectedBand: null,
-    dirty: false
+    editCount: 0
   };
 
   var toastT;
@@ -344,16 +432,133 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastT);
-    toastT = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+    toastT = setTimeout(function(){ t.classList.remove('show'); }, 2400);
   }
 
-  function showError(msg) {
-    var box = $('jspErrorBox');
-    if (!box) return;
-    if (!msg) { box.style.display = 'none'; box.textContent = ''; return; }
-    box.textContent = msg;
-    box.style.display = 'block';
+  function setStep(num) {
+    [1,2,3].forEach(function(n){
+      var el = $('jspStep' + n);
+      if (!el) return;
+      el.classList.remove('active', 'done');
+      if (n < num) el.classList.add('done');
+      else if (n === num) el.classList.add('active');
+    });
   }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.jsp-tab').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-tab') === tab); });
+    $('tabVisual').style.display = tab === 'visual' ? '' : 'none';
+    $('tabSql').style.display = tab === 'sql' ? '' : 'none';
+    $('tabDatos').style.display = tab === 'datos' ? '' : 'none';
+    $('tabXml').style.display = tab === 'xml' ? '' : 'none';
+  }
+
+  /* Traductor amigable de errores de JasperReports con paso a paso */
+  function showError(rawMsg) {
+    var card = $('jspErrorCard');
+    if (!card) return;
+    if (!rawMsg) { card.style.display = 'none'; return; }
+
+    var msg = String(rawMsg);
+    var title = '❌ No se pudo completar la operación';
+    var desc = 'JasperReports encontró un problema en el reporte. Sigue estos pasos para corregirlo:';
+    var steps = [];
+    var actions = [];
+
+    var mField = msg.match(/Field not found\s*:\s*([^\s\r\n]+)/i);
+    var mParam = msg.match(/Parameter not found\s*:\s*([^\s\r\n]+)/i);
+    var mVar = msg.match(/Variable not found\s*:\s*([^\s\r\n]+)/i);
+    var mBand = msg.match(/Element reaches outside band area\s*:\s*y=(\d+),\s*height=(\d+),\s*band-height=(\d+)/i);
+
+    if (mField) {
+      title = '❌ Falta declarar el campo $F{' + mField[1] + '}';
+      desc = 'El diseño está usando $F{' + mField[1] + '}, pero ese campo no está registrado en la lista de campos del reporte.';
+      steps = [
+        'Ve a la pestaña «🧩 Parámetros y Campos».',
+        'Haz clic en «＋ Agregar campo» y crea el campo llamado "' + mField[1] + '" (o revisa si escribiste mal el nombre en el diseño).',
+        'Vuelve a pulsar «⚡ Compilar y Descargar .JASPER».'
+      ];
+      actions.push({ label: '🧩 Ir a Parámetros y Campos', tab: 'datos' });
+    } else if (mParam) {
+      title = '❌ Falta declarar el parámetro $P{' + mParam[1] + '}';
+      desc = 'El reporte o la consulta SQL usa $P{' + mParam[1] + '}, pero ese parámetro no existe todavía.';
+      steps = [
+        'Ve a la pestaña «🧩 Parámetros y Campos».',
+        'Haz clic en «＋ Agregar parámetro» y crea "' + mParam[1] + '" (por ejemplo con clase java.lang.String).',
+        'Vuelve a pulsar «⚡ Compilar y Descargar .JASPER».'
+      ];
+      actions.push({ label: '🧩 Ir a Parámetros y Campos', tab: 'datos' });
+    } else if (mVar) {
+      title = '❌ La variable $V{' + mVar[1] + '} no existe';
+      desc = 'Alguna expresión del reporte está llamando a $V{' + mVar[1] + '}, pero no está definida.';
+      steps = [
+        'Usa el buscador del Lienzo Visual o la pestaña «📄 Código .JRXML» para buscar "' + mVar[1] + '".',
+        'Corrige el nombre de la variable o declárala en el XML.',
+        'Intenta compilar nuevamente.'
+      ];
+      actions.push({ label: '📄 Ir a Código .JRXML', tab: 'xml' });
+    } else if (mBand) {
+      var minH = parseInt(mBand[1], 10) + parseInt(mBand[2], 10);
+      title = '📐 Un elemento se sale del alto de su banda';
+      desc = 'Hay un elemento ubicado en Y=' + mBand[1] + ' con Alto=' + mBand[2] + ' (necesita mínimo ' + minH + ' px), pero su banda solo mide ' + mBand[3] + ' px.';
+      steps = [
+        'En la pestaña «🎨 Vista Visual», haz clic en el elemento que moviste o agrandaste.',
+        'Súbelo (reduce su valor Y) o aumenta el campo «Alto de la banda actual» a al menos ' + minH + ' px.',
+        'Pulsa «⚡ Compilar y Descargar .JASPER» de nuevo.'
+      ];
+      actions.push({ label: '🎨 Ir a Vista Visual', tab: 'visual' });
+    } else if (/Errors were encountered when compiling report expressions|Syntax error|cannot be resolved|Type mismatch/i.test(msg)) {
+      title = '💻 Error de sintaxis en una expresión Java del reporte';
+      desc = 'Alguno de los campos calculados ($F{}, $P{}, comillas o paréntesis) tiene un error de sintaxis Java.';
+      steps = [
+        'Revisa el último texto o expresión que modificaste (en Jasper, los textos fijos en un textField van entre comillas dobles "así").',
+        'Si pusiste una coma, paréntesis o comilla sin cerrar, corrígelo en el Inspector o en «📄 Código .JRXML».',
+        'Abre «Ver detalle técnico original» abajo para ver la línea exacta que falló.'
+      ];
+      actions.push({ label: '🎨 Ir a Vista Visual', tab: 'visual' }, { label: '📄 Ir a Código .JRXML', tab: 'xml' });
+    } else if (/XML inválido|SAXParseException|Content is not allowed|must be terminated by the matching end-tag/i.test(msg)) {
+      title = '📄 Error de formato en el XML (.jrxml)';
+      desc = 'Hay una etiqueta XML abierta sin cerrar o un símbolo especial (< o &) fuera de <![CDATA[...]]>.';
+      steps = [
+        'Ve a la pestaña «📄 Código .JRXML» y revisa tu último cambio manual.',
+        'Si necesitas deshacer todo y volver al original, pulsa «↩ Revertir» arriba.',
+        'Pulsa «✔ Aplicar XML al Lienzo» y luego compila.'
+      ];
+      actions.push({ label: '📄 Ir a Código .JRXML', tab: 'xml' });
+    } else if (/groovy|ClassNotFoundException|NoClassDefFoundError/i.test(msg)) {
+      title = '☕ Este reporte usa una librería externa o lenguaje Groovy';
+      desc = 'El reporte referencia una clase Java o lenguaje (como Groovy) que no está incluido en las librerías básicas.';
+      steps = [
+        'Revisa en «Ver detalle técnico original» qué clase falta (por ejemplo groovy o un código de barras).',
+        'Si es language="groovy" y no usa sintaxis especial de Groovy, puedes cambiarlo a language="java" en la etiqueta <jasperReport> de «📄 Código .JRXML».',
+        'Si necesita una librería extra (JAR), compárteme el detalle técnico para instalarla.'
+      ];
+      actions.push({ label: '📄 Ir a Código .JRXML', tab: 'xml' });
+    } else {
+      steps = [
+        'Revisa el detalle técnico de abajo para identificar la causa exacta.',
+        'Puedes corregir el cambio en «🎨 Vista Visual», «🗄️ Consultas SQL» o «📄 Código .JRXML».',
+        'Si quieres empezar limpio de nuevo, pulsa «↩ Revertir».'
+      ];
+    }
+
+    $('jspErrTitle').textContent = title;
+    $('jspErrDesc').textContent = desc;
+    $('jspErrSteps').innerHTML = steps.map(function(s){ return '<li>' + s + '</li>'; }).join('');
+    var actBox = $('jspErrActions');
+    actBox.innerHTML = '';
+    actions.forEach(function(a){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'secondary'; b.style.cssText = 'padding:5px 10px; font-size:11.5px; font-weight:700;';
+      b.textContent = a.label;
+      b.addEventListener('click', function(){ switchTab(a.tab); });
+      actBox.appendChild(b);
+    });
+    $('jspErrRaw').textContent = msg;
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  $('jspErrClose').addEventListener('click', function(){ showError(''); });
 
   function directChildren(parent, localName) {
     var out = [];
@@ -379,11 +584,13 @@
   function syncXmlTextarea() {
     if (!state.doc) return;
     $('jspXmlEditor').value = serializeXml(state.doc);
-    state.dirty = true;
-    $('jspStatusTxt').textContent = 'Cambios listos para descargar o compilar';
+    state.editCount++;
+    $('jspStatusTxt').textContent = '✏️ ' + state.editCount + ' cambio' + (state.editCount === 1 ? '' : 's') + ' · Listo para compilar a .JASPER';
+    $('jspBtnRevert').disabled = false;
+    setStep(3);
   }
 
-  function parseJrxml(xmlStr) {
+  function parseJrxml(xmlStr, isInitial) {
     var parser = new DOMParser();
     var doc = parser.parseFromString(xmlStr, 'application/xml');
     var err = doc.querySelector('parsererror');
@@ -392,6 +599,13 @@
       throw new Error('El XML no contiene un nodo raíz <jasperReport>.');
     }
     state.doc = doc;
+    if (isInitial) {
+      state.originalXml = xmlStr;
+      state.editCount = 0;
+      $('jspBtnRevert').disabled = true;
+      $('jspStatusTxt').textContent = 'Reporte cargado · Haz tus cambios en cualquier pestaña';
+      setStep(2);
+    }
     state.selectedNode = null;
     state.selectedBand = null;
     $('jspXmlEditor').value = xmlStr;
@@ -401,16 +615,9 @@
   function collectBands(root) {
     var bands = [];
     var names = [
-      ['background', 'Background'],
-      ['title', 'Title'],
-      ['pageHeader', 'Page Header'],
-      ['columnHeader', 'Column Header'],
-      ['detail', 'Detail'],
-      ['columnFooter', 'Column Footer'],
-      ['pageFooter', 'Page Footer'],
-      ['lastPageFooter', 'Last Page Footer'],
-      ['summary', 'Summary'],
-      ['noData', 'No Data']
+      ['background', 'Background'], ['title', 'Title'], ['pageHeader', 'Page Header'],
+      ['columnHeader', 'Column Header'], ['detail', 'Detail'], ['columnFooter', 'Column Footer'],
+      ['pageFooter', 'Page Footer'], ['lastPageFooter', 'Last Page Footer'], ['summary', 'Summary'], ['noData', 'No Data']
     ];
     names.forEach(function(pair){
       var sec = firstChild(root, pair[0]);
@@ -420,7 +627,6 @@
         bands.push({ label: pair[1] + (bs.length > 1 ? ' #' + (idx + 1) : ''), node: b });
       });
     });
-    // Grupos (groupHeader / groupFooter)
     directChildren(root, 'group').forEach(function(g){
       var gName = g.getAttribute('name') || 'Grupo';
       var gh = firstChild(g, 'groupHeader');
@@ -462,9 +668,9 @@
       var bNode = bInfo.node;
       var h = parseInt(bNode.getAttribute('height') || '0', 10);
       var bandDiv = document.createElement('div');
-      bandDiv.className = 'jsp-band';
+      bandDiv.className = 'jsp-band' + (bNode === state.selectedBand && !state.selectedNode ? ' band-selected' : '');
       bandDiv.style.width = colW + 'px';
-      bandDiv.style.minHeight = Math.max(h, 16) + 'px';
+      bandDiv.style.minHeight = Math.max(h, 18) + 'px';
 
       var lbl = document.createElement('span');
       lbl.className = 'jsp-band-lbl';
@@ -473,7 +679,11 @@
 
       var body = document.createElement('div');
       body.className = 'jsp-band-body';
-      body.style.height = Math.max(h, 16) + 'px';
+      body.style.height = Math.max(h, 18) + 'px';
+      body.addEventListener('mousedown', function(e){
+        if (e.target !== body) return;
+        selectBandOnly(bNode, bInfo.label);
+      });
       bandDiv.appendChild(body);
 
       var els = getReportElements(bNode);
@@ -486,11 +696,27 @@
       paper.appendChild(bandDiv);
     });
 
-    var rName = root.getAttribute('name') || state.nombre;
     $('jspMetaPill').className = 'jsp-meta-pill ok';
     $('jspMetaPill').textContent = state.nombre + ' · ' + pageW + '×' + (root.getAttribute('pageHeight') || '842') + ' · ' + bands.length + ' bandas · ' + totalEls + ' elementos';
     applyZoom();
     applyCanvasSearch();
+  }
+
+  function selectBandOnly(bandNode, label) {
+    state.selectedNode = null;
+    state.selectedBand = bandNode;
+    document.querySelectorAll('.jsp-el.selected').forEach(function(x){ x.classList.remove('selected'); });
+    $('jspSelType').textContent = label || 'Banda';
+    $('jspInspEmpty').style.display = 'none';
+    $('jspInspForm').style.display = 'flex';
+    $('jspWrapText').style.display = 'none';
+    $('jspWrapCoords').style.display = 'none';
+    $('jspWrapFont').style.display = 'none';
+    $('jspWrapAlign').style.display = 'none';
+    $('jspWrapStyle').style.display = 'none';
+    $('jspWrapTableCols').style.display = 'none';
+    $('jspBtnDelEl').style.display = 'none';
+    $('jspPropBandH').value = bandNode.getAttribute('height') || '0';
   }
 
   function buildCanvasElement(elNode, bandNode) {
@@ -567,7 +793,7 @@
       var cols = elNode.getElementsByTagNameNS('*', 'column');
       var hdr = document.createElement('div');
       hdr.style.fontWeight = '700';
-      hdr.textContent = '📊 Tabla (' + cols.length + ' columnas)';
+      hdr.textContent = '📊 Tabla (' + cols.length + ' columnas · clic para editar)';
       div.appendChild(hdr);
       var row = document.createElement('div');
       row.className = 't-cols';
@@ -586,7 +812,6 @@
       div.textContent = tag;
     }
 
-    // Selección y arrastre
     div.addEventListener('mousedown', function(e){
       e.stopPropagation();
       selectElement(elNode, bandNode, div);
@@ -633,6 +858,8 @@
     $('jspSelType').textContent = tag;
     $('jspInspEmpty').style.display = 'none';
     $('jspInspForm').style.display = 'flex';
+    $('jspWrapCoords').style.display = 'grid';
+    $('jspBtnDelEl').style.display = '';
 
     $('jspPropX').value = re ? (re.getAttribute('x') || '0') : '0';
     $('jspPropY').value = re ? (re.getAttribute('y') || '0') : '0';
@@ -670,11 +897,64 @@
       $('jspPropAlign').value = te ? (te.getAttribute('textAlignment') || '') : '';
       $('jspPropColor').value = (re && re.getAttribute('forecolor') && /^#[0-9a-fA-F]{6}$/.test(re.getAttribute('forecolor'))) ? re.getAttribute('forecolor') : '#000000';
     }
+
+    // Si es una tabla (componentElement), mostrar editor directo de cada columna
+    var tblWrap = $('jspWrapTableCols');
+    var tblList = $('jspTableColsList');
+    tblList.innerHTML = '';
+    if (tag === 'componentElement') {
+      var cols = elNode.getElementsByTagNameNS('*', 'column');
+      if (cols.length) {
+        tblWrap.style.display = 'flex';
+        Array.from(cols).forEach(function(col, idx){
+          var card = document.createElement('div');
+          card.className = 'jsp-tbl-col-card';
+          var st = col.getElementsByTagNameNS('*', 'text')[0];
+          var tf = col.getElementsByTagNameNS('*', 'textFieldExpression')[0];
+          card.innerHTML = '<div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); font-weight:700;"><span>Columna #' + (idx + 1) + '</span><span>Ancho: ' + (col.getAttribute('width') || '?') + 'px</span></div>';
+          if (st) {
+            var iH = document.createElement('input');
+            iH.type = 'text'; iH.value = st.textContent || ''; iH.placeholder = 'Encabezado';
+            iH.style.cssText = 'width:100%; box-sizing:border-box; font-size:11.5px; padding:4px 7px; border-radius:6px;';
+            iH.addEventListener('input', function(){
+              while (st.firstChild) st.removeChild(st.firstChild);
+              st.appendChild(state.doc.createCDATASection(this.value));
+              syncXmlTextarea(); renderVisual();
+            });
+            card.appendChild(iH);
+          }
+          if (tf) {
+            var iD = document.createElement('input');
+            iD.type = 'text'; iD.value = (tf.textContent || '').trim(); iD.placeholder = 'Expresión $F{...}';
+            iD.style.cssText = 'width:100%; box-sizing:border-box; font-size:11.5px; padding:4px 7px; border-radius:6px; font-family:var(--mono); color:var(--accent);';
+            iD.addEventListener('input', function(){
+              while (tf.firstChild) tf.removeChild(tf.firstChild);
+              tf.appendChild(state.doc.createCDATASection(this.value));
+              syncXmlTextarea(); renderVisual();
+            });
+            card.appendChild(iD);
+          }
+          tblList.appendChild(card);
+        });
+      } else {
+        tblWrap.style.display = 'none';
+      }
+    } else {
+      tblWrap.style.display = 'none';
+    }
   }
 
   function applyInspectorChanges() {
+    if (!state.doc) return;
+    if (state.selectedBand) {
+      state.selectedBand.setAttribute('height', String(Math.max(0, parseInt($('jspPropBandH').value || '0', 10))));
+    }
     var el = state.selectedNode;
-    if (!el || !state.doc) return;
+    if (!el) {
+      syncXmlTextarea();
+      renderVisual();
+      return;
+    }
     var re = firstChild(el, 'reportElement');
     if (re) {
       re.setAttribute('x', String(parseInt($('jspPropX').value || '0', 10)));
@@ -682,17 +962,11 @@
       re.setAttribute('width', String(Math.max(1, parseInt($('jspPropW').value || '10', 10))));
       re.setAttribute('height', String(Math.max(1, parseInt($('jspPropH').value || '10', 10))));
     }
-    if (state.selectedBand) {
-      state.selectedBand.setAttribute('height', String(Math.max(0, parseInt($('jspPropBandH').value || '0', 10))));
-    }
     var tag = el.localName;
     if (tag === 'staticText' || tag === 'textField' || tag === 'image') {
       var childTag = tag === 'staticText' ? 'text' : (tag === 'textField' ? 'textFieldExpression' : 'imageExpression');
       var tn = firstChild(el, childTag);
-      if (!tn) {
-        tn = state.doc.createElementNS(JR_NS, childTag);
-        el.appendChild(tn);
-      }
+      if (!tn) { tn = state.doc.createElementNS(JR_NS, childTag); el.appendChild(tn); }
       while (tn.firstChild) tn.removeChild(tn.firstChild);
       tn.appendChild(state.doc.createCDATASection($('jspPropText').value));
     }
@@ -737,7 +1011,7 @@
   });
 
   $('jspBtnAddText').addEventListener('click', function(){
-    if (!state.selectedBand || !state.doc) { toast('Selecciona primero un elemento de una banda'); return; }
+    if (!state.selectedBand || !state.doc) { toast('Haz clic primero en una banda o elemento del diseño'); return; }
     var st = state.doc.createElementNS(JR_NS, 'staticText');
     var re = state.doc.createElementNS(JR_NS, 'reportElement');
     re.setAttribute('x', '10'); re.setAttribute('y', '4'); re.setAttribute('width', '140'); re.setAttribute('height', '18');
@@ -809,6 +1083,23 @@
     });
   }
 
+  function insertNodeInOrder(parent, newNode, tagName) {
+    var existing = directChildren(parent, tagName);
+    if (existing.length) {
+      var last = existing[existing.length - 1];
+      parent.insertBefore(newNode, last.nextSibling);
+      return;
+    }
+    var afterOrder = tagName === 'parameter'
+      ? ['queryString', 'field', 'sortField', 'variable', 'group', 'background', 'title']
+      : ['sortField', 'variable', 'group', 'background', 'title', 'pageHeader', 'detail'];
+    for (var i = 0; i < afterOrder.length; i++) {
+      var ref = firstChild(parent, afterOrder[i]);
+      if (ref) { parent.insertBefore(newNode, ref); return; }
+    }
+    parent.appendChild(newNode);
+  }
+
   function renderDatosTab() {
     var root = state.doc.documentElement;
     var datasets = [{ titulo: 'Reporte Principal', node: root }];
@@ -828,20 +1119,56 @@
 
       var sec = document.createElement('div');
       sec.className = 'jsp-sql-box';
-      sec.innerHTML = '<strong style="color:var(--accent); font-size:13px;">🧩 ' + ds.titulo +
+
+      var hdr = document.createElement('div');
+      hdr.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;';
+      hdr.innerHTML = '<strong style="color:var(--accent); font-size:13px;">🧩 ' + ds.titulo +
         ' <span style="color:var(--muted); font-weight:600; font-size:11.5px;">(' + params.length + ' parámetros · ' + fields.length + ' campos · ' + vars.length + ' variables)</span></strong>';
+
+      var btns = document.createElement('div');
+      btns.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap;';
+      var bAddP = document.createElement('button');
+      bAddP.type = 'button'; bAddP.className = 'secondary'; bAddP.style.cssText = 'padding:4px 9px; font-size:11px; font-weight:700;';
+      bAddP.textContent = '＋ Agregar parámetro';
+      bAddP.addEventListener('click', function(){
+        var nm = prompt('Nombre del nuevo parámetro $P{...} (sin espacios):');
+        if (!nm || !nm.trim()) return;
+        var p = state.doc.createElementNS(JR_NS, 'parameter');
+        p.setAttribute('name', nm.trim());
+        p.setAttribute('class', 'java.lang.String');
+        insertNodeInOrder(ds.node, p, 'parameter');
+        syncXmlTextarea(); renderDatosTab();
+        toast('Parámetro $P{' + nm.trim() + '} agregado');
+      });
+      var bAddF = document.createElement('button');
+      bAddF.type = 'button'; bAddF.className = 'secondary'; bAddF.style.cssText = 'padding:4px 9px; font-size:11px; font-weight:700;';
+      bAddF.textContent = '＋ Agregar campo';
+      bAddF.addEventListener('click', function(){
+        var nm = prompt('Nombre del nuevo campo $F{...} (debe coincidir con la columna del SQL):');
+        if (!nm || !nm.trim()) return;
+        var f = state.doc.createElementNS(JR_NS, 'field');
+        f.setAttribute('name', nm.trim());
+        f.setAttribute('class', 'java.lang.String');
+        insertNodeInOrder(ds.node, f, 'field');
+        syncXmlTextarea(); renderDatosTab();
+        toast('Campo $F{' + nm.trim() + '} agregado');
+      });
+      btns.appendChild(bAddP); btns.appendChild(bAddF);
+      hdr.appendChild(btns);
+      sec.appendChild(hdr);
 
       if (params.length) {
         var tP = document.createElement('table');
         tP.className = 'jsp-tbl';
-        tP.innerHTML = '<thead><tr><th>Parámetro ($P{})</th><th>Clase Java</th><th>Valor por defecto</th></tr></thead><tbody></tbody>';
+        tP.innerHTML = '<thead><tr><th>Parámetro ($P{})</th><th>Clase Java</th><th>Valor por defecto</th><th style="width:40px;"></th></tr></thead><tbody></tbody>';
         var tbP = tP.querySelector('tbody');
         params.forEach(function(p){
           var tr = document.createElement('tr');
           var def = firstChild(p, 'defaultValueExpression');
           tr.innerHTML = '<td><b>$P{' + (p.getAttribute('name') || '') + '}</b></td>' +
             '<td><input type="text" value="' + (p.getAttribute('class') || 'java.lang.String').replace(/"/g,'&quot;') + '"></td>' +
-            '<td><input type="text" value="' + (def ? def.textContent.trim() : '').replace(/"/g,'&quot;') + '" placeholder="sin valor por defecto"></td>';
+            '<td><input type="text" value="' + (def ? def.textContent.trim() : '').replace(/"/g,'&quot;') + '" placeholder="sin valor por defecto"></td>' +
+            '<td><button type="button" class="secondary" style="padding:2px 7px; font-size:11px;" title="Eliminar parámetro">✖</button></td>';
           var inps = tr.querySelectorAll('input');
           inps[0].addEventListener('input', function(){ p.setAttribute('class', this.value); syncXmlTextarea(); });
           inps[1].addEventListener('input', function(){
@@ -854,6 +1181,9 @@
             }
             syncXmlTextarea();
           });
+          tr.querySelector('button').addEventListener('click', function(){
+            p.parentNode.removeChild(p); syncXmlTextarea(); renderDatosTab();
+          });
           tbP.appendChild(tr);
         });
         sec.appendChild(tP);
@@ -862,13 +1192,17 @@
       if (fields.length) {
         var tF = document.createElement('table');
         tF.className = 'jsp-tbl';
-        tF.innerHTML = '<thead><tr><th>Campo ($F{})</th><th>Clase Java</th></tr></thead><tbody></tbody>';
+        tF.innerHTML = '<thead><tr><th>Campo ($F{})</th><th>Clase Java</th><th style="width:40px;"></th></tr></thead><tbody></tbody>';
         var tbF = tF.querySelector('tbody');
         fields.forEach(function(f){
           var tr = document.createElement('tr');
           tr.innerHTML = '<td><b>$F{' + (f.getAttribute('name') || '') + '}</b></td>' +
-            '<td><input type="text" value="' + (f.getAttribute('class') || 'java.lang.String').replace(/"/g,'&quot;') + '"></td>';
+            '<td><input type="text" value="' + (f.getAttribute('class') || 'java.lang.String').replace(/"/g,'&quot;') + '"></td>' +
+            '<td><button type="button" class="secondary" style="padding:2px 7px; font-size:11px;" title="Eliminar campo">✖</button></td>';
           tr.querySelector('input').addEventListener('input', function(){ f.setAttribute('class', this.value); syncXmlTextarea(); });
+          tr.querySelector('button').addEventListener('click', function(){
+            f.parentNode.removeChild(f); syncXmlTextarea(); renderDatosTab();
+          });
           tbF.appendChild(tr);
         });
         sec.appendChild(tF);
@@ -910,23 +1244,35 @@
   }
   $('jspSearchCanvas').addEventListener('input', applyCanvasSearch);
 
-  // Tabs
   $('jspTabList').addEventListener('click', function(e){
     var b = e.target.closest('.jsp-tab');
     if (!b) return;
-    var tab = b.getAttribute('data-tab');
-    document.querySelectorAll('.jsp-tab').forEach(function(x){ x.classList.toggle('active', x === b); });
-    $('tabVisual').style.display = tab === 'visual' ? '' : 'none';
-    $('tabSql').style.display = tab === 'sql' ? '' : 'none';
-    $('tabDatos').style.display = tab === 'datos' ? '' : 'none';
-    $('tabXml').style.display = tab === 'xml' ? '' : 'none';
+    switchTab(b.getAttribute('data-tab'));
   });
 
-  // Aplicar XML editado a mano
+  $('jspBtnXmlReplace').addEventListener('click', function(){
+    var f = $('jspXmlFind').value;
+    if (!f) { toast('Escribe primero qué texto buscar'); return; }
+    var r = $('jspXmlRep').value;
+    var val = $('jspXmlEditor').value;
+    var parts = val.split(f);
+    if (parts.length <= 1) { toast('No se encontró «' + f + '» en el XML'); return; }
+    $('jspXmlEditor').value = parts.join(r);
+    try {
+      showError('');
+      parseJrxml($('jspXmlEditor').value, false);
+      syncXmlTextarea();
+      toast('Reemplazadas ' + (parts.length - 1) + ' coincidencias');
+    } catch (e) {
+      showError(e.message);
+    }
+  });
+
   $('jspBtnApplyXml').addEventListener('click', function(){
     try {
       showError('');
-      parseJrxml($('jspXmlEditor').value);
+      parseJrxml($('jspXmlEditor').value, false);
+      syncXmlTextarea();
       toast('XML aplicado al lienzo visual');
     } catch (e) {
       showError(e.message);
@@ -936,7 +1282,14 @@
     navigator.clipboard.writeText($('jspXmlEditor').value).then(function(){ toast('XML .jrxml copiado'); });
   });
 
-  // Subir archivo (.jasper o .jrxml)
+  $('jspBtnRevert').addEventListener('click', function(){
+    if (!state.originalXml) return;
+    if (!confirm('¿Deshacer todos los cambios y volver al archivo original cargado?')) return;
+    showError('');
+    parseJrxml(state.originalXml, true);
+    toast('Cambios revertidos al original');
+  });
+
   async function cargarArchivo(file) {
     if (!file) return;
     showError('');
@@ -950,8 +1303,8 @@
       var data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Error al procesar archivo');
       state.nombre = data.nombre || file.name;
-      parseJrxml(data.jrxml);
-      toast(data.origen === 'jasper' ? '✅ .jasper descompilado correctamente' : '✅ .jrxml cargado');
+      parseJrxml(data.jrxml, true);
+      toast(data.origen === 'jasper' ? '✅ .jasper descompilado · Ya puedes editarlo' : '✅ .jrxml cargado');
     } catch (err) {
       showError(err.message);
       $('jspMetaPill').textContent = 'Error al cargar archivo';
@@ -971,7 +1324,6 @@
     if (e.dataTransfer && e.dataTransfer.files[0]) cargarArchivo(e.dataTransfer.files[0]);
   });
 
-  // Descargar .JRXML
   $('jspBtnDownloadJrxml').addEventListener('click', function(){
     if (!state.doc) return;
     var xml = $('jspXmlEditor').value;
@@ -984,14 +1336,13 @@
     toast('Descargado ' + base + '.jrxml');
   });
 
-  // Compilar y descargar .JASPER
   $('jspBtnCompile').addEventListener('click', async function(){
     if (!state.doc) return;
     showError('');
     var btn = $('jspBtnCompile');
     var prev = btn.textContent;
     btn.disabled = true;
-    btn.textContent = '⏳ Compilando .jasper…';
+    btn.textContent = '⏳ Validando y compilando .jasper…';
     try {
       var res = await fetch('/api/jasper/compilar', {
         method: 'POST',
@@ -1008,7 +1359,7 @@
       a.href = URL.createObjectURL(blob);
       a.download = base + '.jasper';
       a.click();
-      toast('⚡ Compilado y descargado ' + base + '.jasper');
+      toast('⚡ ¡Compilado sin errores! Descargado ' + base + '.jasper');
     } catch (err) {
       showError(err.message);
     } finally {
