@@ -1339,6 +1339,36 @@
               syncXmlTextarea(); renderVisual();
             });
             card.appendChild(iD);
+            var btnAuto = document.createElement('button');
+            btnAuto.type = 'button';
+            btnAuto.className = 'secondary';
+            btnAuto.style.cssText = 'font-size:10.5px; padding:3px 7px; align-self:flex-start; border-color:rgba(16,185,129,0.45); color:#34d399;';
+            btnAuto.textContent = '↳ Separar «TÍTULO:» en líneas debajo';
+            btnAuto.title = 'Hace que cada MARCA:, LINEA:, CHASIS:, MOTOR:, COLOR: salga en su propia línea hacia abajo';
+            btnAuto.addEventListener('click', function(){
+              var cur = (tf.textContent || '').trim();
+              if (!cur) return;
+              if (cur.indexOf('replaceAll("[\\\\s\\\\u00A0,;|-]+') >= 0) {
+                toast('Esta columna ya tiene activado el separador de «TÍTULO:»');
+                return;
+              }
+              var wrapped = '(' + cur + ' == null ? "" : String.valueOf(' + cur + ')' +
+                '.replace("\\\\r\\\\n", "\\n").replace("\\\\n", "\\n")' +
+                '.replaceAll("\\\\r\\\\n?", "\\n")' +
+                '.replaceAll("[\\\\s\\\\u00A0,;|-]+([\\\\p{L}][\\\\p{L}0-9_/.]{0,24}:)(?!//)", "\\n$1")' +
+                '.replaceAll("\\\\n{3,}", "\\n\\n"))';
+              var tfParent = tf.parentNode;
+              if (tfParent && tfParent.localName === 'textField') {
+                tfParent.removeAttribute('textAdjust');
+                tfParent.setAttribute('isStretchWithOverflow', 'true');
+              }
+              while (tf.firstChild) tf.removeChild(tf.firstChild);
+              tf.appendChild(state.doc.createCDATASection(wrapped));
+              iD.value = wrapped;
+              syncXmlTextarea();
+              toast('✅ Activado salto de línea automático por «TÍTULO:» en Columna #' + (idx + 1));
+            });
+            card.appendChild(btnAuto);
           }
           tblList.appendChild(card);
         });
@@ -2042,7 +2072,14 @@
   $('jspWizDataset').addEventListener('change', function(){ wizQueue = []; renderWizQueue(); poblarObjetivosWizard(); });
   $('jspWizFieldFilter').addEventListener('input', renderWizChips);
   $('jspWizAction').addEventListener('change', actualizarPreviewWizard);
-  $('jspWizSqlCol').addEventListener('input', function(){ renderWizChips(); actualizarPreviewWizard(); });
+  $('jspWizSqlCol').addEventListener('input', function(){
+    var nm = extraerNombreCampoSql(this.value);
+    if ($('jspWizAutoLines') && /detalle|descrip|observ|nota|serial/i.test(nm)) {
+      $('jspWizAutoLines').checked = true;
+    }
+    renderWizChips();
+    actualizarPreviewWizard();
+  });
   $('jspWizLabel').addEventListener('input', actualizarPreviewWizard);
   $('jspWizType').addEventListener('change', actualizarPreviewWizard);
   $('jspWizTarget').addEventListener('change', actualizarPreviewWizard);
@@ -2077,8 +2114,9 @@
   function buildFieldValJava(it) {
     if (!it.autoLines) return '$F{' + it.nm + '}';
     return 'String.valueOf($F{' + it.nm + '}).trim()' +
+      '.replace("\\\\r\\\\n", "\\n").replace("\\\\n", "\\n")' +
       '.replaceAll("\\\\r\\\\n?", "\\n")' +
-      '.replaceAll("[ \\\\t,;|-]+([A-Za-z\\\\u00C1\\\\u00C9\\\\u00CD\\\\u00D3\\\\u00DA\\\\u00D1\\\\u00E1\\\\u00E9\\\\u00ED\\\\u00F3\\\\u00FA\\\\u00F1][A-Za-z\\\\u00C1\\\\u00C9\\\\u00CD\\\\u00D3\\\\u00DA\\\\u00D1\\\\u00E1\\\\u00E9\\\\u00ED\\\\u00F3\\\\u00FA\\\\u00F10-9_/.]{1,24}:)(?!//)", "\\n$1")' +
+      '.replaceAll("[\\\\s\\\\u00A0,;|-]+([\\\\p{L}][\\\\p{L}0-9_/.]{0,24}:)(?!//)", "\\n$1")' +
       '.replaceAll("\\\\n{3,}", "\\n\\n")';
   }
 
