@@ -297,6 +297,15 @@
     width:100%; box-sizing:border-box; padding:4px 7px; font-size:11.8px;
     font-family:var(--mono); border-radius:6px;
   }
+  .jsp-add-bar {
+    display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+    padding:8px 10px; border-radius:8px; background:rgba(var(--accent-rgb,56,189,248),0.06);
+    border:1px dashed rgba(var(--accent-rgb,56,189,248),0.35);
+  }
+  .jsp-add-bar input, .jsp-add-bar select {
+    padding:5px 8px; font-size:12px; border-radius:7px;
+    background:var(--bg); color:var(--text); border:1px solid var(--panel-edge); font-family:var(--mono);
+  }
 </style>
 
 <div class="jsp-head">
@@ -1281,38 +1290,50 @@
       hdr.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;';
       hdr.innerHTML = '<strong style="color:var(--accent); font-size:13px;">🧩 ' + ds.titulo +
         ' <span style="color:var(--muted); font-weight:600; font-size:11.5px;">(' + params.length + ' parámetros · ' + fields.length + ' campos · ' + vars.length + ' variables)</span></strong>';
-
-      var btns = document.createElement('div');
-      btns.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap;';
-      var bAddP = document.createElement('button');
-      bAddP.type = 'button'; bAddP.className = 'secondary'; bAddP.style.cssText = 'padding:4px 9px; font-size:11px; font-weight:700;';
-      bAddP.textContent = '＋ Agregar parámetro';
-      bAddP.addEventListener('click', function(){
-        var nm = prompt('Nombre del nuevo parámetro $P{...} (sin espacios):');
-        if (!nm || !nm.trim()) return;
-        var p = state.doc.createElementNS(JR_NS, 'parameter');
-        p.setAttribute('name', nm.trim());
-        p.setAttribute('class', 'java.lang.String');
-        insertNodeInOrder(ds.node, p, 'parameter');
-        syncXmlTextarea(); renderDatosTab();
-        toast('Parámetro $P{' + nm.trim() + '} agregado');
-      });
-      var bAddF = document.createElement('button');
-      bAddF.type = 'button'; bAddF.className = 'secondary'; bAddF.style.cssText = 'padding:4px 9px; font-size:11px; font-weight:700;';
-      bAddF.textContent = '＋ Agregar campo';
-      bAddF.addEventListener('click', function(){
-        var nm = prompt('Nombre del nuevo campo $F{...} (debe coincidir con la columna del SQL):');
-        if (!nm || !nm.trim()) return;
-        var f = state.doc.createElementNS(JR_NS, 'field');
-        f.setAttribute('name', nm.trim());
-        f.setAttribute('class', 'java.lang.String');
-        insertNodeInOrder(ds.node, f, 'field');
-        syncXmlTextarea(); renderDatosTab();
-        toast('Campo $F{' + nm.trim() + '} agregado');
-      });
-      btns.appendChild(bAddP); btns.appendChild(bAddF);
-      hdr.appendChild(btns);
       sec.appendChild(hdr);
+
+      // Formulario inline directo (sin popups bloqueables) para agregar campo $F{} o parámetro $P{}
+      var addBar = document.createElement('div');
+      addBar.className = 'jsp-add-bar';
+      addBar.innerHTML =
+        '<select class="ab-kind" title="Qué deseas agregar">' +
+          '<option value="field">📦 Campo ($F{})</option>' +
+          '<option value="parameter">🎯 Parámetro ($P{})</option>' +
+        '</select>' +
+        '<input type="text" class="ab-name" placeholder="Nombre exacto (ej: direccion_envio)" style="flex:1; min-width:170px;">' +
+        '<select class="ab-type" title="Tipo de dato Java">' +
+          '<option value="java.lang.String">Texto (String)</option>' +
+          '<option value="java.math.BigDecimal">Decimal / Dinero (BigDecimal)</option>' +
+          '<option value="java.lang.Integer">Entero (Integer)</option>' +
+          '<option value="java.lang.Double">Número (Double)</option>' +
+          '<option value="java.util.Date">Fecha (Date)</option>' +
+          '<option value="java.lang.Boolean">Sí/No (Boolean)</option>' +
+          '<option value="java.lang.Object">Otro (Object)</option>' +
+        '</select>' +
+        '<button type="button" class="ab-btn" style="padding:5px 12px; font-size:12px; font-weight:700;">＋ Agregar</button>';
+
+      function crearNuevoDato() {
+        var kind = addBar.querySelector('.ab-kind').value;
+        var nmInp = addBar.querySelector('.ab-name');
+        var cls = addBar.querySelector('.ab-type').value;
+        var nm = (nmInp.value || '').trim().replace(/\s+/g, '_');
+        if (!nm) { toast('Escribe primero el nombre del campo o parámetro'); nmInp.focus(); return; }
+        var yaExiste = directChildren(ds.node, kind).some(function(el){ return (el.getAttribute('name') || '') === nm; });
+        if (yaExiste) { toast('Ya existe «' + nm + '» en ' + ds.titulo); nmInp.focus(); return; }
+        var nuevo = state.doc.createElementNS(JR_NS, kind);
+        nuevo.setAttribute('name', nm);
+        nuevo.setAttribute('class', cls);
+        insertNodeInOrder(ds.node, nuevo, kind);
+        nmInp.value = '';
+        syncXmlTextarea();
+        renderDatosTab();
+        toast((kind === 'field' ? '✅ Campo $F{' : '✅ Parámetro $P{') + nm + '} agregado (ya aparece en la paleta izquierda)');
+      }
+      addBar.querySelector('.ab-btn').addEventListener('click', crearNuevoDato);
+      addBar.querySelector('.ab-name').addEventListener('keydown', function(e){
+        if (e.key === 'Enter') { e.preventDefault(); crearNuevoDato(); }
+      });
+      sec.appendChild(addBar);
 
       if (params.length) {
         var tP = document.createElement('table');
