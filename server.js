@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.10.68";
+    return require("./package.json").version || "2.10.69";
   } catch(e) {
-    return "2.10.68";
+    return "2.10.69";
   }
 }
 
@@ -2070,6 +2070,14 @@ app.get("/visor", requireLogin, (req, res) => {
 // ---------------------------------------------------------------------------
 const { execFile } = require("child_process");
 const JASPER_LIB_DIR = path.join(__dirname, "tools", "jasper-lib");
+const uploadJasper = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, os.tmpdir()),
+    filename: (req, file, cb) =>
+      cb(null, "jasper-up-" + Date.now() + "-" + crypto.randomBytes(6).toString("hex") + path.extname(file.originalname || "")),
+  }),
+  limits: { fileSize: 50 * 1024 * 1024 },
+});
 
 function runJasperTool(cmd, inFile, outFile) {
   return new Promise((resolve, reject) => {
@@ -2093,7 +2101,7 @@ app.get("/jasper", requireLogin, (req, res) => {
   res.render("jasper", { title: "Jasper Studio (.jasper / .jrxml)" });
 });
 
-app.post("/api/jasper/descompilar", requireLogin, upload.single("archivo"), async (req, res) => {
+app.post("/api/jasper/descompilar", requireLogin, uploadJasper.single("archivo"), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ ok: false, error: "No se recibió ningún archivo." });
   }
