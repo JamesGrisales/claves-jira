@@ -380,6 +380,38 @@
   }
   .jsp-wiz-paper-body .orig { color:#0f172a; font-weight:700; }
   .jsp-wiz-paper-body .added { color:#0369a1; }
+
+  /* Modal Resumen y Validación Post-Compilación */
+  .jsp-res-stats {
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px;
+  }
+  .jsp-res-stat {
+    padding:8px 10px; border-radius:9px; background:var(--panel-alt); border:1px solid var(--panel-edge);
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .jsp-res-stat small { font-size:10px; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .jsp-res-stat b { font-size:12.5px; color:var(--text); font-family:var(--mono); }
+  .jsp-res-sec {
+    padding:10px 12px; border-radius:10px; background:var(--panel-alt); border:1px solid var(--panel-edge);
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .jsp-res-sec h4 {
+    margin:0; font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:.03em;
+  }
+  .jsp-res-diff {
+    font-family:var(--mono); font-size:11px; line-height:1.45; white-space:pre-wrap; word-break:break-word;
+    padding:7px 9px; border-radius:7px; background:var(--bg); border:1px solid var(--panel-edge);
+  }
+  .jsp-res-diff.old { border-left:3px solid #f59e0b; color:var(--muted); }
+  .jsp-res-diff.new { border-left:3px solid #10b981; color:#6ee7b7; }
+  .jsp-res-chip {
+    display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-family:var(--mono); font-weight:800;
+    background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.45);
+  }
+  .jsp-res-sim-pill {
+    display:inline-block; padding:1px 6px; border-radius:4px; font-weight:800;
+    background:#dbeafe; color:#1d4ed8; border:1px solid #93c5fd; font-family:var(--mono); font-size:10.5px;
+  }
 </style>
 
 <div class="jsp-head">
@@ -707,6 +739,21 @@
     <div class="jsp-modal-foot">
       <button type="button" class="secondary" id="jspWizCancel">Cancelar</button>
       <button type="button" class="jsp-btn-compile" id="jspWizApply">⚡ Agregar todo de una vez</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Validación Post-Compilación (.JASPER listo) -->
+<div class="jsp-modal-bg" id="jspResultModal">
+  <div class="jsp-modal" style="max-width:760px;">
+    <div class="jsp-modal-head" style="background:rgba(16,185,129,0.12); border-bottom-color:rgba(16,185,129,0.35);">
+      <h3 style="color:#34d399;">✅ ¡.JASPER compilado y descargado sin errores!</h3>
+      <button type="button" class="secondary" id="jspResClose" style="padding:4px 10px; font-size:12px;">✖ Cerrar</button>
+    </div>
+    <div class="jsp-modal-body" id="jspResBody"></div>
+    <div class="jsp-modal-foot">
+      <button type="button" class="secondary" id="jspResRedownload">⬇ Descargar .JASPER otra vez</button>
+      <button type="button" class="jsp-btn-compile" id="jspResOk">✔ Entendido, seguir editando</button>
     </div>
   </div>
 </div>
@@ -2131,6 +2178,10 @@
   $('jspFsCompile').addEventListener('click', function(){ $('jspBtnCompile').click(); });
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape') {
+      if ($('jspResultModal') && $('jspResultModal').classList.contains('open')) {
+        cerrarResultModal();
+        return;
+      }
       if ($('jspWizardModal').classList.contains('open')) {
         cerrarWizardCampo();
         return;
@@ -2253,6 +2304,235 @@
     toast('Descargado ' + base + '.jrxml');
   });
 
+  var lastCompiledBlob = null;
+  var lastCompiledFile = 'reporte.jasper';
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function cerrarResultModal() {
+    var m = $('jspResultModal');
+    if (m) m.classList.remove('open');
+    if (!$('jspWizardModal').classList.contains('open')) {
+      document.body.classList.remove('jsp-modal-open');
+      if (!$('jspWorkspace').classList.contains('fullscreen')) document.body.style.overflow = '';
+    }
+  }
+
+  $('jspResClose').addEventListener('click', cerrarResultModal);
+  $('jspResOk').addEventListener('click', cerrarResultModal);
+  $('jspResultModal').addEventListener('click', function(e){ if (e.target === $('jspResultModal')) cerrarResultModal(); });
+  $('jspResRedownload').addEventListener('click', function(){
+    if (!lastCompiledBlob) return;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(lastCompiledBlob);
+    a.download = lastCompiledFile;
+    a.click();
+    toast('⬇ Descargado ' + lastCompiledFile);
+  });
+
+  function simularExpresionVisual(expr, origExpr) {
+    var origFields = {};
+    (String(origExpr || '').match(/\$F\{[^}]+\}/g) || []).forEach(function(f){ origFields[f] = true; });
+    var raw = String(expr || '').trim();
+    // Limpiar etiquetas <style ...> y </style> para vista previa legible
+    var s = raw
+      .replace(/<style[^>]*>/gi, '')
+      .replace(/<\/style>/gi, '')
+      .replace(/\(\s*\$F\{([^}]+)\}\s*!=\s*null[^?]*\?\s*"([^"]*)"\s*\+\s*\$F\{\1\}\s*:\s*""\s*\)/g, function(_, fn, pref){
+        var p = pref.replace(/\\n/g, '\n');
+        return p + '[[NEW:' + fn + ']]';
+      })
+      .replace(/\(\s*\$F\{([^}]+)\}\s*!=\s*null[^?]*\?\s*"([^"]*)"\s*\+\s*\$F\{\1\}\s*\+\s*"\\n"\s*:\s*""\s*\)/g, function(_, fn, pref){
+        return pref + '[[NEW:' + fn + ']]\n';
+      })
+      .replace(/\\n/g, '\n')
+      .replace(/"\s*\+\s*"/g, '')
+      .replace(/\s*\+\s*/g, '')
+      .replace(/^\(|\)$/g, '')
+      .replace(/"/g, '');
+
+    var html = escHtml(s)
+      .replace(/\[\[NEW:([^\]]+)\]\]/g, '<span class="jsp-res-sim-pill">✨ $F{$1} (NUEVO)</span>')
+      .replace(/\$F\{([^}]+)\}/g, function(m, fn){
+        if (!origFields[m]) return '<span class="jsp-res-sim-pill">✨ $F{' + fn + '} (NUEVO)</span>';
+        return '<b style="color:#0f172a;">[' + fn + ']</b>';
+      });
+    return html;
+  }
+
+  function mostrarResumenCompilacion(fileName, blob) {
+    lastCompiledBlob = blob;
+    lastCompiledFile = fileName;
+
+    var modalBg = $('jspResultModal');
+    if (modalBg && modalBg.parentNode !== document.body) document.body.appendChild(modalBg);
+
+    var origDoc = null;
+    try {
+      origDoc = new DOMParser().parseFromString(state.originalXml || '', 'application/xml');
+      if (origDoc.getElementsByTagName('parsererror').length) origDoc = null;
+    } catch (_) { origDoc = null; }
+
+    var curRoot = state.doc.documentElement;
+    var origRoot = origDoc ? origDoc.documentElement : null;
+
+    var kb = (blob.size / 1024).toFixed(1) + ' KB';
+    var bandsCnt = collectBands(curRoot).length;
+    var totalF = curRoot.getElementsByTagNameNS('*', 'field').length;
+    var totalP = curRoot.getElementsByTagNameNS('*', 'parameter').length;
+
+    // 1. Detectar campos y parametros nuevos
+    var nuevosCampos = [];
+    function compararDatos(dsName, curNode, orgNode) {
+      var orgF = {};
+      if (orgNode) directChildren(orgNode, 'field').forEach(function(f){ orgF[f.getAttribute('name')] = true; });
+      directChildren(curNode, 'field').forEach(function(f){
+        var nm = f.getAttribute('name');
+        if (nm && !orgF[nm]) nuevosCampos.push({ ds: dsName, kind: '$F', name: nm, cls: (f.getAttribute('class') || '').split('.').pop() });
+      });
+      var orgP = {};
+      if (orgNode) directChildren(orgNode, 'parameter').forEach(function(p){ orgP[p.getAttribute('name')] = true; });
+      directChildren(curNode, 'parameter').forEach(function(p){
+        var nm = p.getAttribute('name');
+        if (nm && !orgP[nm]) nuevosCampos.push({ ds: dsName, kind: '$P', name: nm, cls: (p.getAttribute('class') || '').split('.').pop() });
+      });
+    }
+    if (origRoot) {
+      compararDatos('Reporte Principal', curRoot, origRoot);
+      directChildren(curRoot, 'subDataset').forEach(function(ds){
+        var dnm = ds.getAttribute('name') || 'subdataset';
+        var oDs = directChildren(origRoot, 'subDataset').find(function(x){ return x.getAttribute('name') === dnm; });
+        compararDatos('SubDataset: ' + dnm, ds, oDs);
+      });
+    }
+
+    // 2. Detectar cambios en SQL
+    var sqlCambios = [];
+    function compararSql(dsName, curNode, orgNode) {
+      var cq = firstChild(curNode, 'queryString');
+      var oq = orgNode ? firstChild(orgNode, 'queryString') : null;
+      var ct = cq ? (cq.textContent || '').trim() : '';
+      var ot = oq ? (oq.textContent || '').trim() : '';
+      if (ct && ct !== ot) sqlCambios.push({ ds: dsName, oldSql: ot, newSql: ct });
+    }
+    if (origRoot) {
+      compararSql('Reporte Principal', curRoot, origRoot);
+      directChildren(curRoot, 'subDataset').forEach(function(ds){
+        var dnm = ds.getAttribute('name') || 'subdataset';
+        var oDs = directChildren(origRoot, 'subDataset').find(function(x){ return x.getAttribute('name') === dnm; });
+        compararSql('SubDataset: ' + dnm, ds, oDs);
+      });
+    }
+
+    // 3. Detectar cambios en columnas de tablas y expresiones de texto
+    var exprCambios = [];
+    if (origRoot) {
+      var curComps = Array.from(curRoot.getElementsByTagNameNS('*', 'componentElement'));
+      var orgComps = Array.from(origRoot.getElementsByTagNameNS('*', 'componentElement'));
+      curComps.forEach(function(comp, ti){
+        var dr = comp.getElementsByTagNameNS('*', 'datasetRun')[0];
+        var dnm = dr ? (dr.getAttribute('subDataset') || 'tabla') : ('Tabla #' + (ti + 1));
+        var cCols = Array.from(comp.getElementsByTagNameNS('*', 'column'));
+        var oCols = orgComps[ti] ? Array.from(orgComps[ti].getElementsByTagNameNS('*', 'column')) : [];
+        cCols.forEach(function(col, ci){
+          var st = col.getElementsByTagNameNS('*', 'text')[0];
+          var det = col.getElementsByTagNameNS('*', 'detailCell')[0];
+          var tf = det ? det.getElementsByTagNameNS('*', 'textField')[0] : col.getElementsByTagNameNS('*', 'textField')[0];
+          if (!tf) return;
+          var ex = firstChild(tf, 'textFieldExpression');
+          var curExpr = ex ? (ex.textContent || '').trim() : '';
+          var oDet = oCols[ci] ? oCols[ci].getElementsByTagNameNS('*', 'detailCell')[0] : null;
+          var oTf = oDet ? oDet.getElementsByTagNameNS('*', 'textField')[0] : (oCols[ci] ? oCols[ci].getElementsByTagNameNS('*', 'textField')[0] : null);
+          var oEx = oTf ? firstChild(oTf, 'textFieldExpression') : null;
+          var orgExpr = oEx ? (oEx.textContent || '').trim() : '';
+          if (curExpr !== orgExpr) {
+            exprCambios.push({
+              titulo: 'Tabla ' + dnm + ' · Col #' + (ci + 1) + ' (' + (st ? st.textContent.trim() : 'Sin título') + ')',
+              hdr: st ? st.textContent.trim() : ('Col #' + (ci + 1)),
+              oldExpr: orgExpr,
+              newExpr: curExpr
+            });
+          }
+        });
+      });
+
+      // También textFields sueltos en bandas
+      var curB = collectBands(curRoot);
+      var orgB = collectBands(origRoot);
+      curB.forEach(function(bInfo, bi){
+        var cTfs = Array.from(bInfo.node.getElementsByTagNameNS('*', 'textField')).filter(function(tf){ return !(tf.closest && tf.closest('componentElement')); });
+        var oTfs = orgB[bi] ? Array.from(orgB[bi].node.getElementsByTagNameNS('*', 'textField')).filter(function(tf){ return !(tf.closest && tf.closest('componentElement')); }) : [];
+        cTfs.forEach(function(tf, idx){
+          var ex = firstChild(tf, 'textFieldExpression');
+          var ce = ex ? (ex.textContent || '').trim() : '';
+          var oEx = oTfs[idx] ? firstChild(oTfs[idx], 'textFieldExpression') : null;
+          var oe = oEx ? (oEx.textContent || '').trim() : '';
+          if (ce !== oe) {
+            exprCambios.push({
+              titulo: bInfo.label + ' · Campo #' + (idx + 1) + (oTfs[idx] ? '' : ' (NUEVO)'),
+              hdr: bInfo.label,
+              oldExpr: oe,
+              newExpr: ce
+            });
+          }
+        });
+      });
+    }
+
+    var html = '';
+    html += '<div class="jsp-res-stats">' +
+      '<div class="jsp-res-stat"><small>Archivo .JASPER</small><b>' + escHtml(fileName) + '</b></div>' +
+      '<div class="jsp-res-stat"><small>Tamaño compilado</small><b>' + kb + '</b></div>' +
+      '<div class="jsp-res-stat"><small>Compatibilidad</small><b style="color:#34d399;">JR 6.7.0 (Jaivana OK)</b></div>' +
+      '<div class="jsp-res-stat"><small>Estructura</small><b>' + bandsCnt + ' bandas · ' + totalF + ' $F · ' + totalP + ' $P</b></div>' +
+    '</div>';
+
+    if (exprCambios.length) {
+      html += '<div class="jsp-res-sec"><h4>👁️ Así quedó el campo / columna modificada (Vista previa de validación)</h4>';
+      exprCambios.forEach(function(c){
+        html += '<div style="display:flex; flex-direction:column; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--panel-edge);">' +
+          '<strong style="font-size:12px; color:var(--text);">' + escHtml(c.titulo) + '</strong>' +
+          '<div class="jsp-wiz-paper">' +
+            '<div class="jsp-wiz-paper-hdr">' + escHtml(c.hdr) + ' (Vista previa impresa)</div>' +
+            '<div class="jsp-wiz-paper-body">' + simularExpresionVisual(c.newExpr, c.oldExpr) + '</div>' +
+          '</div>' +
+          (c.oldExpr ? '<div class="jsp-res-diff old"><b>Antes:</b> ' + escHtml(c.oldExpr) + '</div>' : '') +
+          '<div class="jsp-res-diff new"><b>Ahora:</b> ' + escHtml(c.newExpr) + '</div>' +
+        '</div>';
+      });
+      html += '</div>';
+    }
+
+    if (nuevosCampos.length) {
+      html += '<div class="jsp-res-sec"><h4>✨ Campos / Parámetros nuevos declarados en el .JASPER</h4><div style="display:flex; flex-wrap:wrap; gap:6px;">';
+      nuevosCampos.forEach(function(nc){
+        html += '<span class="jsp-res-chip">' + nc.kind + '{' + escHtml(nc.name) + '} <small style="opacity:.8;">(' + escHtml(nc.cls) + ' · ' + escHtml(nc.ds) + ')</small></span>';
+      });
+      html += '</div></div>';
+    }
+
+    if (sqlCambios.length) {
+      html += '<div class="jsp-res-sec"><h4>🗄️ Consulta SQL actualizada</h4>';
+      sqlCambios.forEach(function(sc){
+        html += '<div style="font-size:11.5px; font-weight:700; color:var(--text);">' + escHtml(sc.ds) + '</div>' +
+          '<div class="jsp-res-diff new">' + escHtml(sc.newSql) + '</div>';
+      });
+      html += '</div>';
+    }
+
+    if (!exprCambios.length && !nuevosCampos.length && !sqlCambios.length) {
+      html += '<div class="jsp-res-sec"><h4>ℹ️ Sin diferencias respecto al archivo original</h4>' +
+        '<div style="font-size:12px; color:var(--muted);">El archivo se compiló exactamente igual al original cargado. Si querías agregar un campo, usa <b>✨ Todo-en-Uno</b> o edita una columna en el Inspector antes de compilar.</div></div>';
+    }
+
+    $('jspResBody').innerHTML = html;
+    document.body.classList.add('jsp-modal-open');
+    document.body.style.overflow = 'hidden';
+    modalBg.classList.add('open');
+  }
+
   $('jspBtnCompile').addEventListener('click', async function(){
     if (!state.doc) return;
     showError('');
@@ -2272,11 +2552,13 @@
       }
       var blob = await res.blob();
       var base = state.nombre.replace(/\.(jasper|jrxml|xml)$/i, '');
+      var fileName = base + '.jasper';
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = base + '.jasper';
+      a.download = fileName;
       a.click();
-      toast('⚡ ¡Compilado sin errores! Descargado ' + base + '.jasper');
+      toast('⚡ ¡Compilado sin errores! Descargado ' + fileName);
+      mostrarResumenCompilacion(fileName, blob);
     } catch (err) {
       showError(err.message);
     } finally {
