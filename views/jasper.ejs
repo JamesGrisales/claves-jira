@@ -386,6 +386,13 @@
   }
   .jsp-wiz-paper-body .orig { color:#0f172a; font-weight:700; }
   .jsp-wiz-paper-body .added { color:#0369a1; }
+  .jsp-wiz-compare {
+    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  }
+  .jsp-wiz-newbox {
+    display:inline-block; padding:2px 6px; border-radius:4px;
+    background:#dbeafe; border:1px dashed #2563eb; color:#1d4ed8; font-weight:700;
+  }
 
   /* Modal Resumen y Validación Post-Compilación */
   .jsp-res-stats {
@@ -684,6 +691,7 @@
         <select id="jspWizBandPos">
           <option value="below_sel">⬇ Debajo del elemento seleccionado</option>
           <option value="right_sel">➡ Al lado derecho del elemento seleccionado</option>
+          <option value="above_sel">⬆ Arriba del elemento seleccionado</option>
           <option value="band_top">📌 Al inicio de la banda</option>
         </select>
       </div>
@@ -755,10 +763,16 @@
       <div class="jsp-wiz-queue" id="jspWizQueue"></div>
     </div>
 
-    <!-- Vista previa visual tipo factura -->
-    <div id="jspWizPaperWrap" class="jsp-wiz-paper">
-      <div class="jsp-wiz-paper-hdr" id="jspWizPaperHdr">Vista previa · Descripción</div>
-      <div class="jsp-wiz-paper-body" id="jspWizPaperBody"></div>
+    <!-- Vista previa visual comparativa: Cómo se ve hoy vs Así quedará -->
+    <div id="jspWizPaperWrap" class="jsp-wiz-compare">
+      <div class="jsp-wiz-paper">
+        <div class="jsp-wiz-paper-hdr" id="jspWizPaperBeforeHdr" style="background:#f1f5f9; color:#475569;">Cómo se ve hoy (Antes)</div>
+        <div class="jsp-wiz-paper-body" id="jspWizPaperBefore"></div>
+      </div>
+      <div class="jsp-wiz-paper" style="border-color:#38bdf8;">
+        <div class="jsp-wiz-paper-hdr" id="jspWizPaperHdr" style="background:#dbeafe; color:#0c4a6e;">✨ Así quedará (Después)</div>
+        <div class="jsp-wiz-paper-body" id="jspWizPaperBody"></div>
+      </div>
     </div>
 
       <div class="jsp-modal-preview" id="jspWizPreview">
@@ -2040,34 +2054,76 @@
     return items;
   }
 
+  function getSelectedNodePreviewText() {
+    if (!state.selectedNode) return 'Elemento seleccionado';
+    var tag = state.selectedNode.localName;
+    if (tag === 'staticText') {
+      var tn = firstChild(state.selectedNode, 'text');
+      return (tn ? tn.textContent : '').trim().slice(0, 42) || 'Texto fijo';
+    }
+    if (tag === 'textField') {
+      var en = firstChild(state.selectedNode, 'textFieldExpression');
+      return (en ? en.textContent : '').trim().slice(0, 42) || 'Campo';
+    }
+    return tag;
+  }
+
   function actualizarPreviewWizard() {
     var act = $('jspWizAction').value;
     $('jspWizTargetWrap').style.display = act === 'concat' ? 'flex' : 'none';
     if ($('jspWizBandWrap')) $('jspWizBandWrap').style.display = act === 'new' ? 'grid' : 'none';
     $('jspWizConcatBox').style.display = act === 'concat' ? 'grid' : 'none';
-    $('jspWizPaperWrap').style.display = act === 'concat' ? '' : 'none';
+    $('jspWizPaperWrap').style.display = (act === 'concat' || act === 'new') ? 'grid' : 'none';
 
     var items = getItemsEfectivosWizard();
     var box = $('jspWizPreview');
     var tObj = wizTargets[parseInt($('jspWizTarget').value || '0', 10)];
+    var beforeBox = $('jspWizPaperBefore');
+    var body = $('jspWizPaperBody');
 
     if (act === 'concat') {
-      $('jspWizPaperHdr').textContent = 'Vista previa · ' + (tObj ? tObj.hdr : 'Descripción');
-      var body = $('jspWizPaperBody');
-      var origSample = tObj ? ('[' + (tObj.expr.slice(0, 42) || 'Contenido actual') + ']') : '[Contenido actual]';
+      var titleHdr = tObj ? tObj.hdr : 'Campo seleccionado';
+      $('jspWizPaperBeforeHdr').textContent = 'Cómo se ve hoy · ' + titleHdr;
+      $('jspWizPaperHdr').textContent = '✨ Así quedará · ' + titleHdr;
+      var origSample = tObj ? (tObj.expr.slice(0, 48) || 'Contenido actual') : 'Contenido actual';
+      beforeBox.innerHTML = '<span class="orig">' + escHtml(origSample) + '</span>';
       var beforeHtml = '', afterHtml = '';
       items.forEach(function(it){
-        var lbl = (it.label || '').replace(/</g, '&lt;');
+        var lbl = escHtml(it.label || '');
+        var refTxt = (it.kind === 'P' ? '$P{' : '$F{') + it.nm + '}';
         var val = it.autoLines
-          ? '<span class="added">' + lbl + '<b>[' + it.nm + ']</b>\nMARCA: ...\nLINEA: ...\nCHASIS: ...\nCOLOR: ...</span>'
-          : '<span class="added">' + lbl + '<b>' + it.nm.toUpperCase() + '</b></span>';
+          ? '<span class="added">' + lbl + '<b>' + refTxt + '</b>\nMARCA: ...\nLINEA: ...\nCHASIS: ...\nCOLOR: ...</span>'
+          : '<span class="added">' + lbl + '<b>' + refTxt + '</b></span>';
         if (it.pos === 'above') beforeHtml += val + '\n';
         else if (it.pos === 'below_blank') afterHtml += '\n\n' + val;
         else if (it.pos === 'inline_dash') afterHtml += ' - ' + val;
         else if (it.pos === 'inline_space') afterHtml += ' ' + val;
         else afterHtml += '\n' + val;
       });
-      body.innerHTML = beforeHtml + '<span class="orig">' + origSample.replace(/</g, '&lt;') + '</span>' + afterHtml;
+      body.innerHTML = beforeHtml + '<span class="orig">' + escHtml(origSample) + '</span>' + afterHtml;
+    } else if (act === 'new') {
+      var bObj = wizBands[parseInt(($('jspWizBand') && $('jspWizBand').value) || '0', 10)];
+      var bName = bObj ? bObj.label : 'Banda activa';
+      var refLabel = getSelectedNodePreviewText();
+      var posMode = ($('jspWizBandPos') && $('jspWizBandPos').value) || 'below_sel';
+      $('jspWizPaperBeforeHdr').textContent = 'Cómo se ve hoy · ' + bName;
+      $('jspWizPaperHdr').textContent = '✨ Así quedará · ' + bName;
+      beforeBox.innerHTML = '<span class="orig">' + escHtml(refLabel) + '</span>';
+      var newBlocks = items.map(function(it){
+        var lbl = escHtml(it.label || '');
+        var refTxt = (it.kind === 'P' ? '$P{' : '$F{') + it.nm + '}';
+        return '<span class="jsp-wiz-newbox">' + lbl + refTxt + (it.autoLines ? ' (Auto TÍTULO: ↓)' : '') + '</span>';
+      }).join('\n');
+      if (!newBlocks) newBlocks = '<span style="color:#64748b; font-style:italic;">(elige un campo arriba para verlo aquí)</span>';
+      if (posMode === 'right_sel') {
+        body.innerHTML = '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span class="orig">' + escHtml(refLabel) + '</span>' + newBlocks + '</div>';
+      } else if (posMode === 'above_sel') {
+        body.innerHTML = newBlocks + '\n<span class="orig">' + escHtml(refLabel) + '</span>';
+      } else if (posMode === 'band_top') {
+        body.innerHTML = newBlocks + '\n<span style="color:#94a3b8; font-size:10px;">(al inicio de ' + escHtml(bName) + ')</span>';
+      } else {
+        body.innerHTML = '<span class="orig">' + escHtml(refLabel) + '</span>\n' + newBlocks;
+      }
     }
 
     if (!items.length) {
@@ -2295,6 +2351,7 @@
           var sw = parseInt(selRe.getAttribute('width') || '120', 10);
           var sh = parseInt(selRe.getAttribute('height') || '16', 10);
           if (posMode === 'right_sel') { baseX = sx + sw + 6; baseY = sy; }
+          else if (posMode === 'above_sel') { baseX = sx; baseY = Math.max(0, sy - 19); }
           else { baseX = sx; baseY = sy + sh + 3; }
         }
       }
