@@ -358,6 +358,12 @@
   .jsp-wiz-chip:hover, .jsp-wiz-chip.active {
     background:rgba(16,185,129,0.28); border-color:#34d399; color:#fff; transform:translateY(-1px);
   }
+  .jsp-wiz-chip.is-param {
+    background:rgba(167,139,250,0.12); border-color:rgba(167,139,250,0.42); color:#c4b5fd;
+  }
+  .jsp-wiz-chip.is-param:hover, .jsp-wiz-chip.is-param.active {
+    background:rgba(167,139,250,0.3); border-color:#c4b5fd; color:#fff;
+  }
   .jsp-wiz-queue {
     display:flex; flex-direction:column; gap:5px;
   }
@@ -552,6 +558,7 @@
         </div>
 
         <div id="jspInspForm" style="display:none; flex-direction:column; gap:10px;">
+          <button type="button" id="jspInspBtnWizard" style="width:100%; padding:7px 10px; font-size:11.5px; font-weight:800; background:linear-gradient(135deg,#10b981,#059669); color:#042014; border:none; border-radius:8px; cursor:pointer;" title="Abre el asistente Todo-en-Uno apuntando directo a este elemento o banda">✨ Agregar campo aquí (Todo-en-Uno)</button>
           <div class="jsp-field" id="jspWrapText">
             <label id="jspLblText">Texto / Expresión</label>
             <textarea id="jspPropText"></textarea>
@@ -667,10 +674,25 @@
       <select id="jspWizTarget"></select>
     </div>
 
+    <div id="jspWizBandWrap" class="jsp-grid2" style="display:none;">
+      <div class="jsp-field">
+        <label>3. ¿En qué banda / sección del reporte?</label>
+        <select id="jspWizBand"></select>
+      </div>
+      <div class="jsp-field">
+        <label>Posición al insertar</label>
+        <select id="jspWizBandPos">
+          <option value="below_sel">⬇ Debajo del elemento seleccionado</option>
+          <option value="right_sel">➡ Al lado derecho del elemento seleccionado</option>
+          <option value="band_top">📌 Al inicio de la banda</option>
+        </select>
+      </div>
+    </div>
+
     <!-- Campos disponibles del dataset seleccionado -->
     <div class="jsp-field">
       <label style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <span>4. Campos disponibles en este dataset (clic para seleccionar)</span>
+        <span>4. Campos ($F) y Parámetros ($P) disponibles (clic para seleccionar)</span>
         <input type="text" id="jspWizFieldFilter" placeholder="Filtrar campos…" style="width:160px; padding:3px 7px; font-size:11px;">
       </label>
       <div class="jsp-wiz-chips" id="jspWizChips"></div>
@@ -1781,7 +1803,9 @@
      ASISTENTE TODO-EN-UNO: SQL + CAMPO $F{} + CONCATENAR/INSERTAR + JRXML
      ====================================================================== */
   var wizTargets = [];
+  var wizBands = [];
   var wizQueue = [];
+  var wizSelectedKind = 'F';
 
   function extraerNombreCampoSql(sqlCol) {
     var s = (sqlCol || '').trim().replace(/,+$/, '').trim();
@@ -1831,6 +1855,7 @@
     if (!dsNode) return;
     var q = ($('jspWizFieldFilter').value || '').trim().toLowerCase();
     var fields = directChildren(dsNode, 'field');
+    var params = directChildren(dsNode, 'parameter');
     var curNm = extraerNombreCampoSql($('jspWizSqlCol').value);
     var shown = 0;
     fields.forEach(function(f){
@@ -1840,10 +1865,34 @@
       shown++;
       var chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'jsp-wiz-chip' + (curNm === nm ? ' active' : '');
+      chip.className = 'jsp-wiz-chip' + (curNm === nm && wizSelectedKind === 'F' ? ' active' : '');
       chip.textContent = nm;
       chip.title = '$F{' + nm + '} (' + cls.split('.').pop() + ') — Clic para seleccionar';
       chip.addEventListener('click', function(){
+        wizSelectedKind = 'F';
+        $('jspWizSqlCol').value = nm;
+        var selT = $('jspWizType');
+        for (var i = 0; i < selT.options.length; i++) {
+          if (selT.options[i].value === cls) { selT.value = cls; break; }
+        }
+        if ($('jspWizAutoLines')) $('jspWizAutoLines').checked = /detalle|descrip|observ|nota|serial/i.test(nm);
+        renderWizChips();
+        actualizarPreviewWizard();
+      });
+      cont.appendChild(chip);
+    });
+    params.forEach(function(p){
+      var nm = p.getAttribute('name') || '';
+      var cls = p.getAttribute('class') || 'java.lang.String';
+      if (q && nm.toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'jsp-wiz-chip is-param' + (curNm === nm && wizSelectedKind === 'P' ? ' active' : '');
+      chip.textContent = '$P{' + nm + '}';
+      chip.title = 'Parámetro $P{' + nm + '} (' + cls.split('.').pop() + ') — Clic para seleccionar';
+      chip.addEventListener('click', function(){
+        wizSelectedKind = 'P';
         $('jspWizSqlCol').value = nm;
         var selT = $('jspWizType');
         for (var i = 0; i < selT.options.length; i++) {
@@ -1856,8 +1905,24 @@
       cont.appendChild(chip);
     });
     if (!shown) {
-      cont.innerHTML = '<span style="font-size:11px; color:var(--muted);">No hay coincidencias. Puedes escribir abajo cualquier columna nueva de BD (ej: <code>itemfc.chasis</code>).</span>';
+      cont.innerHTML = '<span style="font-size:11px; color:var(--muted);">No hay coincidencias. Puedes escribir abajo cualquier columna nueva de BD (ej: <code>factura.observacion</code> o <code>itemfc.chasis</code>).</span>';
     }
+  }
+
+  function poblarBandasWizard() {
+    wizBands = collectBands(state.doc.documentElement);
+    var sel = $('jspWizBand');
+    if (!sel) return;
+    sel.innerHTML = '';
+    var selIdx = 0;
+    wizBands.forEach(function(b, i){
+      var opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = b.label + ' (alto ' + (b.node.getAttribute('height') || 0) + 'px)';
+      sel.appendChild(opt);
+      if (state.selectedBand && b.node === state.selectedBand) selIdx = i;
+    });
+    sel.value = String(selIdx);
   }
 
   function poblarObjetivosWizard() {
@@ -1899,14 +1964,20 @@
     if (!wizTargets.length) {
       sel.innerHTML = '<option value="">(No hay campos de texto en este dataset)</option>';
     } else {
-      var bestIdx = 0;
+      var bestIdx = -1;
       wizTargets.forEach(function(t, i){
         var opt = document.createElement('option');
         opt.value = String(i);
         opt.textContent = t.label;
         sel.appendChild(opt);
-        if (/descrip|nombre/i.test(t.hdr + ' ' + t.expr) && bestIdx === 0) bestIdx = i;
+        if (state.selectedNode && t.tf === state.selectedNode) bestIdx = i;
       });
+      if (bestIdx < 0) {
+        bestIdx = 0;
+        wizTargets.forEach(function(t, i){
+          if (/descrip|nombre/i.test(t.hdr + ' ' + t.expr) && bestIdx === 0) bestIdx = i;
+        });
+      }
       sel.value = String(bestIdx);
     }
     renderWizChips();
@@ -1958,6 +2029,7 @@
         items.push({
           sqlCol: col,
           nm: nm,
+          kind: wizSelectedKind || 'F',
           cls: $('jspWizType').value || 'java.lang.String',
           label: $('jspWizLabel').value || '',
           pos: $('jspWizSep').value || 'below',
@@ -1971,6 +2043,7 @@
   function actualizarPreviewWizard() {
     var act = $('jspWizAction').value;
     $('jspWizTargetWrap').style.display = act === 'concat' ? 'flex' : 'none';
+    if ($('jspWizBandWrap')) $('jspWizBandWrap').style.display = act === 'new' ? 'grid' : 'none';
     $('jspWizConcatBox').style.display = act === 'concat' ? 'grid' : 'none';
     $('jspWizPaperWrap').style.display = act === 'concat' ? '' : 'none';
 
@@ -2046,16 +2119,28 @@
     if (state.selectedNode && state.selectedNode.localName === 'componentElement') {
       var dr = state.selectedNode.getElementsByTagNameNS('*', 'datasetRun')[0];
       if (dr && dr.getAttribute('subDataset')) dsSel.value = dr.getAttribute('subDataset');
+      $('jspWizAction').value = 'concat';
+    } else if (state.selectedNode && state.selectedNode.localName === 'textField') {
+      dsSel.value = '__main__';
+      $('jspWizAction').value = 'concat';
+    } else if (state.selectedNode || state.selectedBand) {
+      dsSel.value = '__main__';
+      $('jspWizAction').value = 'new';
     } else if (firstSub) {
       dsSel.value = firstSub;
+      $('jspWizAction').value = 'concat';
+    } else {
+      dsSel.value = '__main__';
+      $('jspWizAction').value = 'concat';
     }
+    wizSelectedKind = 'F';
     $('jspWizSqlCol').value = '';
     $('jspWizLabel').value = '';
     $('jspWizFieldFilter').value = '';
-    $('jspWizAction').value = 'concat';
     $('jspWizSep').value = 'below';
     if ($('jspWizAutoLines')) $('jspWizAutoLines').checked = false;
     renderWizQueue();
+    poblarBandasWizard();
     poblarObjetivosWizard();
     document.body.classList.add('jsp-modal-open');
     document.body.style.overflow = 'hidden';
@@ -2064,6 +2149,7 @@
 
   $('jspBtnWizard').addEventListener('click', abrirWizardCampo);
   $('jspPalBtnWizard').addEventListener('click', abrirWizardCampo);
+  if ($('jspInspBtnWizard')) $('jspInspBtnWizard').addEventListener('click', abrirWizardCampo);
   $('jspWizClose').addEventListener('click', cerrarWizardCampo);
   $('jspWizCancel').addEventListener('click', cerrarWizardCampo);
   $('jspWizardModal').addEventListener('click', function(e){
@@ -2073,6 +2159,7 @@
   $('jspWizFieldFilter').addEventListener('input', renderWizChips);
   $('jspWizAction').addEventListener('change', actualizarPreviewWizard);
   $('jspWizSqlCol').addEventListener('input', function(){
+    wizSelectedKind = 'F';
     var nm = extraerNombreCampoSql(this.value);
     if ($('jspWizAutoLines') && /detalle|descrip|observ|nota|serial/i.test(nm)) {
       $('jspWizAutoLines').checked = true;
@@ -2084,6 +2171,8 @@
   $('jspWizType').addEventListener('change', actualizarPreviewWizard);
   $('jspWizTarget').addEventListener('change', actualizarPreviewWizard);
   $('jspWizSep').addEventListener('change', actualizarPreviewWizard);
+  if ($('jspWizBand')) $('jspWizBand').addEventListener('change', actualizarPreviewWizard);
+  if ($('jspWizBandPos')) $('jspWizBandPos').addEventListener('change', actualizarPreviewWizard);
   if ($('jspWizAutoLines')) $('jspWizAutoLines').addEventListener('change', actualizarPreviewWizard);
 
   $('jspWizAddQueue').addEventListener('click', function(){
@@ -2093,27 +2182,34 @@
     wizQueue.push({
       sqlCol: col,
       nm: nm,
+      kind: wizSelectedKind || 'F',
       cls: $('jspWizType').value || 'java.lang.String',
       label: $('jspWizLabel').value || '',
       pos: $('jspWizSep').value || 'below',
       autoLines: !!($('jspWizAutoLines') && $('jspWizAutoLines').checked)
     });
+    wizSelectedKind = 'F';
     $('jspWizSqlCol').value = '';
     $('jspWizLabel').value = '';
     if ($('jspWizAutoLines')) $('jspWizAutoLines').checked = false;
     renderWizQueue();
     renderWizChips();
     actualizarPreviewWizard();
-    toast('＋ Añadido $F{' + nm + '} a la lista');
+    toast('＋ Añadido $' + (wizQueue[wizQueue.length - 1].kind) + '{' + nm + '} a la lista');
   });
 
   function escJavaStr(s) {
     return String(s || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   }
 
+  function refJavaVar(it) {
+    return (it.kind === 'P' ? '$P{' : '$F{') + it.nm + '}';
+  }
+
   function buildFieldValJava(it) {
-    if (!it.autoLines) return '$F{' + it.nm + '}';
-    return 'String.valueOf($F{' + it.nm + '}).trim()' +
+    var ref = refJavaVar(it);
+    if (!it.autoLines) return ref;
+    return 'String.valueOf(' + ref + ').trim()' +
       '.replace("\\\\r\\\\n", "\\n").replace("\\\\n", "\\n")' +
       '.replaceAll("\\\\r\\\\n?", "\\n")' +
       '.replaceAll("[\\\\s\\\\u00A0,;|-]+([\\\\p{L}][\\\\p{L}0-9_/.]{0,24}:)(?!//)", "\\n$1")' +
@@ -2132,6 +2228,7 @@
     var qNode = firstChild(dsNode, 'queryString');
 
     items.forEach(function(it){
+      if (it.kind === 'P') return;
       if (qNode) {
         var resSql = agregarColumnaEnSql(qNode.textContent || '', it.sqlCol, it.nm);
         if (resSql.added) {
@@ -2165,8 +2262,9 @@
 
         items.forEach(function(it){
           var lbl = escJavaStr(it.label);
+          var ref = refJavaVar(it);
           var valExpr = buildFieldValJava(it);
-          var cond = '$F{' + it.nm + '} != null && !String.valueOf($F{' + it.nm + '}).trim().isEmpty()';
+          var cond = ref + ' != null && !String.valueOf(' + ref + ').trim().isEmpty()';
           if (it.pos === 'above') {
             var partAbove = '(' + cond + ' ? "' + lbl + '" + ' + valExpr + ' + "\\n" : "")';
             expr = partAbove + ' + ' + expr;
@@ -2185,10 +2283,28 @@
         editedNode = (tf.closest && tf.closest('componentElement')) || tf;
       }
     } else if (act === 'new') {
-      items.forEach(function(it){
+      var bObj = wizBands[parseInt(($('jspWizBand') && $('jspWizBand').value) || '0', 10)];
+      var targetBand = (bObj && bObj.node) ? bObj.node : state.selectedBand;
+      var posMode = ($('jspWizBandPos') && $('jspWizBandPos').value) || 'below_sel';
+      var baseX = 10, baseY = 4;
+      if (posMode !== 'band_top' && state.selectedNode) {
+        var selRe = firstChild(state.selectedNode, 'reportElement');
+        if (selRe) {
+          var sx = parseInt(selRe.getAttribute('x') || '10', 10);
+          var sy = parseInt(selRe.getAttribute('y') || '4', 10);
+          var sw = parseInt(selRe.getAttribute('width') || '120', 10);
+          var sh = parseInt(selRe.getAttribute('height') || '16', 10);
+          if (posMode === 'right_sel') { baseX = sx + sw + 6; baseY = sy; }
+          else { baseX = sx; baseY = sy + sh + 3; }
+        }
+      }
+      items.forEach(function(it, idx){
         var lbl = escJavaStr(it.label);
-        var eTxt = lbl ? ('"' + lbl + '" + $F{' + it.nm + '}') : ('$F{' + it.nm + '}');
-        insertarElementoEnBanda('textField', eTxt);
+        var ref = refJavaVar(it);
+        var valExpr = buildFieldValJava(it);
+        var cond = ref + ' != null && !String.valueOf(' + ref + ').trim().isEmpty()';
+        var eTxt = lbl ? ('(' + cond + ' ? "' + lbl + '" + ' + valExpr + ' : "")') : valExpr;
+        insertarElementoEnBanda('textField', eTxt, targetBand, baseX, baseY + (idx * 20));
         if (state.selectedNode && state.selectedNode.localName === 'textField') {
           state.selectedNode.removeAttribute('textAdjust');
           state.selectedNode.setAttribute('isStretchWithOverflow', 'true');
