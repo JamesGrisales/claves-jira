@@ -1507,9 +1507,9 @@
         <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" fill="none" stroke-width="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke-width="2"/></svg>
         <span>Copiar</span>
       </button>
-      <button type="button" id="btnLimpiar" title="Limpia el panel activo arriba (o el editor SQL abajo si el panel ya está vacío)">
+      <button type="button" id="btnLimpiar" title="Limpia todos los editores del módulo SQL (editor principal, Masivo Excel, Procesar querys, Lista, Envolver, Funciones y Buscar/Reemplazar)">
         <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6" fill="none" stroke-width="2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" fill="none" stroke-width="2"/></svg>
-        <span>Limpiar</span>
+        <span>Limpiar todo</span>
       </button>
       <button type="button" id="btnComentarios" title="Borra los comentarios (-- y /* */) y deja solo el SQL">
         <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18" stroke-width="2"/><line x1="6" y1="6" x2="18" y2="18" stroke-width="2"/></svg>
@@ -2119,7 +2119,7 @@
   </div>
   <div class="ctx-item danger" id="ctxLimpiar">
     <span class="ctx-icon">🗑️</span>
-    <span class="ctx-label">Limpiar Editor</span>
+    <span class="ctx-label">Limpiar todo</span>
   </div>
 </div>
 
@@ -2498,45 +2498,47 @@ function formatearEditor(mensajeToast) {
 /* ---------- eventos ---------- */
 entrada.addEventListener('input', programar);
 $('btnFormatear').addEventListener('click', function(){ formatearEditor(); });
-function limpiarEditorPrincipal() {
+function limpiarEditorPrincipal(silencioso) {
   entrada.value = '';
   localStorage.removeItem('boveda-sql-draft');
   procesar();
-  entrada.focus();
-  toast('Editor SQL limpiado');
+  if (!silencioso) {
+    entrada.focus();
+    toast('Editor SQL limpiado');
+  }
 }
 
-$('btnLimpiar').addEventListener('click', function(){
-  // Si hay una herramienta abierta con datos en el panel superior, limpiar primero ese panel
-  if ($('mx') && $('mx').classList.contains('on') && (($('mxEntrada') && $('mxEntrada').value.trim()) || ($('mxArchInfo') && $('mxArchInfo').textContent.trim()))) {
-    $('mxLimpiar').click();
-    toast('Datos de Masivo Excel limpiados');
-    return;
-  }
-  if ($('ls') && $('ls').classList.contains('on') && $('lsEntrada') && $('lsEntrada').value.trim()) {
-    $('lsLimpiar').click();
-    toast('Lista de datos limpiada');
-    return;
-  }
-  if ($('pq') && $('pq').classList.contains('on') && $('pqEntrada') && $('pqEntrada').value.trim()) {
-    $('pqLimpiar').click();
-    toast('Datos de Procesar querys limpiados');
-    return;
-  }
-  if ($('ew') && $('ew').classList.contains('on') && $('ewEntrada') && $('ewEntrada').value.trim()) {
-    $('ewLimpiar').click();
-    toast('Consulta de Envolver limpiada');
-    return;
-  }
-  if ($('fn') && $('fn').classList.contains('on') && $('fnEntrada') && $('fnEntrada').value.trim()) {
-    $('fnLimpiar').click();
-    toast('Código de Funciones y Triggers limpiado');
-    return;
-  }
-  limpiarEditorPrincipal();
-});
+function limpiarTodoSql() {
+  // 1. Limpiar editor SQL principal (abajo) y borrador guardado
+  limpiarEditorPrincipal(true);
+  // 2. Limpiar Masivo Excel (datos, columnas, archivo/hoja)
+  if ($('mxLimpiar')) $('mxLimpiar').click();
+  // 3. Limpiar Lista -> IN
+  if ($('lsLimpiar')) $('lsLimpiar').click();
+  // 4. Limpiar Procesar querys (datos + nuevos asesores)
+  if ($('pqLimpiar')) $('pqLimpiar').click();
+  if ($('pqNuevos')) $('pqNuevos').value = '';
+  // 5. Limpiar Envolver SQL (entrada y salida)
+  if ($('ewLimpiar')) $('ewLimpiar').click();
+  // 6. Limpiar Funciones y Triggers
+  if ($('fnLimpiar')) $('fnLimpiar').click();
+  // 7. Limpiar Buscar y Reemplazar
+  if ($('rpLimpiar')) $('rpLimpiar').click();
+
+  // Devolver el foco al editor visible actualmente
+  if ($('mx') && $('mx').classList.contains('on') && $('mxEntrada')) $('mxEntrada').focus();
+  else if ($('ls') && $('ls').classList.contains('on') && $('lsEntrada')) $('lsEntrada').focus();
+  else if ($('pq') && $('pq').classList.contains('on') && $('pqEntrada')) $('pqEntrada').focus();
+  else if ($('ew') && $('ew').classList.contains('on') && $('ewEntrada')) $('ewEntrada').focus();
+  else if ($('fn') && $('fn').classList.contains('on') && $('fnEntrada')) $('fnEntrada').focus();
+  else entrada.focus();
+
+  toast('🧹 Todos los editores limpiados');
+}
+
+$('btnLimpiar').addEventListener('click', limpiarTodoSql);
 if ($('mxLimpiarSql')) {
-  $('mxLimpiarSql').addEventListener('click', limpiarEditorPrincipal);
+  $('mxLimpiarSql').addEventListener('click', function(){ limpiarEditorPrincipal(false); });
 }
 
 // Al pegar: se preserva siempre la estructura original exacta tal como la pega el usuario
