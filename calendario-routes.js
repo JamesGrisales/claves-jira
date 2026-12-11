@@ -7,6 +7,10 @@
 
 const express = require("express");
 const crypto = require("crypto");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFile } = require("child_process");
 const { sincronizarReunionesOutlook } = require("./sincronizar-outlook");
 
 const TZ = process.env.TZ_APP || "America/Bogota";
@@ -244,6 +248,242 @@ module.exports = function (app, { pool, requireLogin }) {
     } catch (err) {
       console.error("Error eliminando turno de disponibilidad:", err.message);
       res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.post("/api/disponibilidad/analizar-imagen", requireLogin, express.json({ limit: "15mb" }), async (req, res) => {
+    const body = req.body || {};
+    const imgData = String(body.imagenBase64 || "");
+    const anioBase = parseInt(body.anio, 10) || new Date().getFullYear();
+
+    const m = /^data:image\/(png|jpe?g|webp|bmp|gif);base64,(.+)$/i.exec(imgData.trim());
+    if (!m) {
+      return res.status(400).json({ ok: false, error: "Imagen inválida. Sube o pega una captura PNG/JPG." });
+    }
+    const ext = m[1].toLowerCase() === "jpeg" ? "jpg" : m[1].toLowerCase();
+    const tmpPath = path.join(os.tmpdir(), "disp-ocr-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + "." + ext);
+    const psScript = path.join(__dirname, "tools", "ocr_imagen.ps1");
+
+    try {
+      fs.writeFileSync(tmpPath, Buffer.from(m[2], "base64"));
+
+      const ocrJson = await new Promise((resolve, reject) => {
+        execFile(
+          "powershell.exe",
+          ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", psScript, "-ImagePath", tmpPath],
+          { timeout: 45000, maxBuffer: 5 * 1024 * 1024, windowsHide: true },
+          (err, stdout, stderr) => {
+            if (err) return reject(new Error((stderr || stdout || err.message || "Error OCR").trim()));
+            try {
+              const idx = stdout.indexOf("{");
+              resolve(JSON.parse(idx >= 0 ? stdout.slice(idx) : stdout));
+            } catch (e) {
+              reject(new Error("Respuesta OCR inválida: " + stdout.slice(0, 200)));
+            }
+          }
+        );
+      });
+
+      // Buscar cédulas ya registradas en BD para autocompletarlas por celular o nombre
+      const { rows: conocidos } = await pool.query(
+        "SELECT DISTINCT ON (COALESCE(NULLIF(celular,''), usuario)) usuario, cedula, celular FROM turnos_disponibilidad WHERE COALESCE(cedula,'') <> '' ORDER BY COALESCE(NULLIF(celular,''), usuario), id DESC"
+      );
+
+      const MES_ABR = {
+        ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6,
+        JUL: 7, AGO: 8, SEP: 9, SET: 9, OCT: 10, NOV: 11, DIC: 12
+      };
+      function mesNumero(tok) {
+        if (!tok) return 0;
+        const k = tok.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().slice(0, 3);
+        return MES_ABR[k] || 0;
+      }
+      function pad2(n) { return n < 10 ? "0" + n : String(n); }
+      function fmtYmd(y, mNum, d) { return y + "-" + pad2(mNum) + "-" + pad2(d); }
+      function addDaysYmd(ymdStr, delta) {
+        const p = ymdStr.split("-").map(Number);
+        const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2] + delta));
+        return fmtYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+      }
+      function toTitleCase(str) {
+        return str.toLowerCase().replace(/(^|\s)([a-záéíóúñ])/g, (_, sp, ch) => sp + ch.toUpperCase());
+      }
+      function normTxt(s) {
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+      }
+
+      const lines = Array.isArray(ocrJson.lines) ? ocrJson.lines : [];
+
+      // Detectar mes general en columna MES (celda combinada)
+      let mesDefaultNum = 0;
+      let colValorX = 999999;
+      let colMesX = 999999;
+      for (const l of lines) {
+        const up = (l.text || "").toUpperCase().trim();
+        if (up === "VALOR" || up.startsWith("VALOR ")) colValorX = Math.min(colValorX, l.x - 90);
+        if (up === "MES") colMesX = Math.min(colMesX, l.x - 80);
+        if (/^(ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)$/.test(up)) {
+          mesDefaultNum = mesNumero(up);
+        }
+      }
+
+      // Agrupar líneas OCR en filas horizontales por coordenada Y
+      const sorted = lines.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x));
+      const rowGroups = [];
+      for (const l of sorted) {
+        const txt = (l.text || "").trim();
+        if (!txt) continue;
+        // Ignorar celda suelta del mes combinado (si está en columna MES y no tiene otros datos)
+        if (l.x >= colMesX && /^(ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)$/i.test(txt)) {
+          continue;
+        }
+        let g = rowGroups.find((rg) => Math.abs(rg.y - l.y) <= Math.max(14, (rg.h || 18) * 0.75));
+        if (!g) {
+          g = { y: l.y, h: l.h || 18, items: [] };
+          rowGroups.push(g);
+        }
+        g.items.push(l);
+      }
+
+      const turnos = [];
+      let prevFin = null;
+
+      for (const rg of rowGroups) {
+        rg.items.sort((a, b) => a.x - b.x);
+        const filteredItems = rg.items.filter((it) => it.x < colValorX);
+        const rowText = filteredItems.map((it) => it.text).join(" ").replace(/\s+/g, " ").trim();
+        if (!rowText) continue;
+        if (/^(CELULAR|TECNICO|TÉCNICO|FECHA|CEDULA|CÉDULA|VALOR|MES)\b/i.test(rowText) && /TECNICO|FECHA|CELULAR/i.test(rowText)) {
+          continue;
+        }
+
+        // 1. Extraer celular (10 dígitos que empieza por 3)
+        let celular = "";
+        let cedula = "";
+        let work = rowText;
+        const mCel = work.match(/\b(3\d{9})\b/);
+        if (mCel) {
+          celular = mCel[1];
+          work = work.replace(mCel[0], " ");
+        }
+        const mCed = work.match(/\b([1-9]\d{6,9})\b/);
+        if (mCed && mCed[1] !== "115000") {
+          cedula = mCed[1];
+          work = work.replace(mCed[0], " ");
+        }
+
+        // 2. Extraer rango de fechas
+        let inicio = "";
+        let fin = "";
+        let mesFinalNum = mesDefaultNum || (new Date().getMonth() + 1);
+        let textoFecha = "";
+
+        // Caso A: DD/MM/YYYY - DD/MM/YYYY
+        const mNum = work.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\s*(?:AL|A|-|–|→)\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/i);
+        // Caso B: 30 NOV AL 6 DIC (dos meses explícitos)
+        const mDosMes = work.match(/(\d{1,2})\s*(?:DE\s+)?(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-ZÁÉÍÓÚÑ]*\s*(?:AL|A|-|–)\s*(\d{1,2})\s*(?:DE\s+)?(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-ZÁÉÍÓÚÑ]*/i);
+        // Caso C: 30 AL 6 DE DIC | 7 AL13 DE DIC | 14 20 DE DIC | 28 AL 3 DE ENERO
+        const mUnMes = work.match(/(?:DEL?\s+)?(\d{1,2})\s*(?:AL\s*|A\s+|-|–|\s+)\s*(\d{1,2})\s*(?:DE\s+)?(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-ZÁÉÍÓÚÑ]*/i);
+        // Caso D: AL27 DE DIC (día inicial tapado por cursor -> inferir desde turno anterior + 1 día o fin - 6 días)
+        const mSoloFin = work.match(/(?:AL|A)\s*(\d{1,2})\s*(?:DE\s+)?(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-ZÁÉÍÓÚÑ]*/i);
+
+        if (mNum) {
+          textoFecha = mNum[0];
+          const y1 = mNum[3].length === 2 ? 2000 + parseInt(mNum[3], 10) : parseInt(mNum[3], 10);
+          const y2 = mNum[6].length === 2 ? 2000 + parseInt(mNum[6], 10) : parseInt(mNum[6], 10);
+          inicio = fmtYmd(y1, parseInt(mNum[2], 10), parseInt(mNum[1], 10));
+          fin = fmtYmd(y2, parseInt(mNum[5], 10), parseInt(mNum[4], 10));
+          mesFinalNum = parseInt(mNum[5], 10);
+          work = work.replace(mNum[0], " ");
+        } else if (mDosMes) {
+          textoFecha = mDosMes[0];
+          const d1 = parseInt(mDosMes[1], 10), m1 = mesNumero(mDosMes[2]);
+          const d2 = parseInt(mDosMes[3], 10), m2 = mesNumero(mDosMes[4]);
+          const y1 = anioBase;
+          const y2 = m2 < m1 ? anioBase + 1 : anioBase;
+          inicio = fmtYmd(y1, m1, d1);
+          fin = fmtYmd(y2, m2, d2);
+          mesFinalNum = m2;
+          work = work.replace(mDosMes[0], " ");
+        } else if (mUnMes) {
+          textoFecha = mUnMes[0];
+          const d1 = parseInt(mUnMes[1], 10);
+          const d2 = parseInt(mUnMes[2], 10);
+          const m2 = mesNumero(mUnMes[3]);
+          let y1 = anioBase, m1 = m2, y2 = anioBase;
+          if (d1 > d2) {
+            if (m2 === 1) {
+              // Ej: 28 AL 3 DE ENERO dentro de tabla de Diciembre
+              m1 = 12;
+              y1 = anioBase;
+              y2 = anioBase + 1;
+            } else {
+              // Ej: 30 AL 6 DE DIC -> 30 Nov al 6 Dic
+              m1 = m2 - 1;
+            }
+          }
+          inicio = fmtYmd(y1, m1, d1);
+          fin = fmtYmd(y2, m2, d2);
+          mesFinalNum = mesDefaultNum && m2 === 1 && d1 > d2 ? mesDefaultNum : m2;
+          work = work.replace(mUnMes[0], " ");
+        } else if (mSoloFin) {
+          textoFecha = mSoloFin[0];
+          const d2 = parseInt(mSoloFin[1], 10);
+          const m2 = mesNumero(mSoloFin[2]);
+          fin = fmtYmd(anioBase, m2, d2);
+          inicio = prevFin ? addDaysYmd(prevFin, 1) : addDaysYmd(fin, -6);
+          mesFinalNum = m2;
+          work = work.replace(mSoloFin[0], " ");
+        }
+
+        // 3. Limpiar nombre del técnico
+        let usuario = work
+          .replace(/\$[\s\d.,]+/g, " ")
+          .replace(/\b\d{1,3}(?:\.\d{3})+\b/g, " ")
+          .replace(/\b(?:ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)\b/gi, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        if (!usuario && !inicio) continue;
+        if (!inicio && !celular) continue;
+
+        usuario = toTitleCase(usuario);
+
+        // Autocompletar cédula desde registros existentes en BD si coincide celular o nombre
+        if (!cedula) {
+          const normU = normTxt(usuario);
+          const matchDb = conocidos.find((c) => {
+            if (celular && c.celular && c.celular.replace(/\D/g, "") === celular) return true;
+            const normC = normTxt(c.usuario);
+            return normU && normC && (normU === normC || normU.includes(normC) || normC.includes(normU));
+          });
+          if (matchDb) cedula = matchDb.cedula || "";
+        }
+
+        if (fin) prevFin = fin;
+
+        turnos.push({
+          cedula,
+          celular,
+          usuario,
+          inicio,
+          fin,
+          mes: MESES_ES_MAP[(mesFinalNum - 1 + 12) % 12] || calcularMesNombre(fin || inicio, "DICIEMBRE"),
+          textoFecha
+        });
+      }
+
+      return res.json({
+        ok: true,
+        turnos,
+        mesDetectado: mesDefaultNum ? MESES_ES_MAP[mesDefaultNum - 1] : "",
+        textoCrudo: ocrJson.text || ""
+      });
+    } catch (err) {
+      console.error("Error OCR disponibilidad:", err.message);
+      return res.status(500).json({ ok: false, error: "No se pudo leer la imagen: " + err.message });
+    } finally {
+      try { fs.unlinkSync(tmpPath); } catch (_) {}
     }
   });
 

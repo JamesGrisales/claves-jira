@@ -1805,9 +1805,63 @@
         <button type="button" id="btnLimpiarTurnosDummy" style="background:none; border:1px dashed var(--panel-edge); font-size:11.5px; font-weight:700; color:var(--muted); padding:4px 10px; border-radius:8px; cursor:pointer;" title="Eliminar registros que no tengan cédula ni celular registrado">
           🧹 Limpiar antiguos sin contacto
         </button>
+        <button type="button" id="btnToggleImportImg" style="background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.45); font-size:12px; font-weight:800; color:#34d399; padding:5px 12px; border-radius:8px; cursor:pointer;" title="Sube o pega (Ctrl+V) una captura de la tabla de disponibilidad para cargar todos los turnos automáticamente">
+          📷 Importar desde Imagen
+        </button>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
         <input type="text" id="filtroRolDisp" placeholder="🔍 Filtrar técnico o cédula..." style="padding:6px 12px; font-size:12.5px; border-radius:8px; background:var(--panel-alt); border:1px solid var(--panel-edge); color:var(--text); width:220px;" />
+      </div>
+    </div>
+
+    <!-- PANEL DE IMPORTACIÓN DESDE IMAGEN (OCR AUTOMÁTICO) -->
+    <div id="panelImportarImagenDisp" style="display:none; background:rgba(16,185,129,0.06); border:1.5px dashed rgba(16,185,129,0.45); border-radius:14px; padding:14px; flex-direction:column; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:13.5px; color:#34d399;">📷 Cargar Programación desde Imagen (Excel / Captura)</strong>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">
+            Sube una captura, arrástrala aquí o simplemente presiona <b>Ctrl + V</b> para pegarla. El sistema lee los técnicos, celulares y rangos de fechas automáticamente.
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label style="font-size:11.5px; color:var(--muted); font-weight:700;">Año:</label>
+          <input type="number" id="dispImgAnio" min="2020" max="2035" style="width:76px; padding:4px 8px; font-size:12px; border-radius:7px; background:var(--panel); border:1px solid var(--panel-edge); color:var(--text); font-weight:700;" />
+          <button type="button" id="btnCerrarImportImg" class="secondary" style="padding:4px 10px; font-size:11.5px;">Ocultar</button>
+        </div>
+      </div>
+
+      <div id="dispImgDrop" style="display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; padding:16px; border-radius:10px; background:var(--panel); border:1px dashed var(--panel-edge); cursor:pointer; text-align:center;">
+        <input type="file" id="dispImgInput" accept="image/*" style="display:none;" />
+        <img id="dispImgThumb" style="display:none; max-height:76px; max-width:220px; border-radius:7px; border:1px solid var(--panel-edge); object-fit:contain;" />
+        <div>
+          <div style="font-size:13px; font-weight:700; color:var(--text);">📂 Haz clic para elegir imagen, arrástrala aquí o pega con <kbd style="padding:1px 6px; border-radius:4px; background:var(--panel-alt); border:1px solid var(--panel-edge); font-size:11px;">Ctrl + V</kbd></div>
+          <div id="dispImgEstado" style="font-size:11.5px; color:var(--muted); margin-top:4px;">Soporta capturas de Excel con columnas Celular, Técnico, Fecha (ej: 7 AL 13 DE DIC, 28 AL 3 DE ENERO) y Mes.</div>
+        </div>
+      </div>
+
+      <div id="dispImgPreviewWrap" style="display:none; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="dispImgResumen" style="font-size:12px; font-weight:800; color:#34d399;"></span>
+          <button type="button" id="btnGuardarImportImg" class="primary" style="padding:7px 14px; font-size:12.5px; font-weight:800; border-radius:8px;">
+            ⚡ Guardar turnos detectados
+          </button>
+        </div>
+        <div style="overflow-x:auto; border:1px solid var(--panel-edge); border-radius:10px; background:var(--panel);">
+          <table style="width:100%; border-collapse:collapse; font-size:12px; min-width:780px;">
+            <thead>
+              <tr style="background:var(--panel-alt); color:var(--muted); font-size:10.5px; text-transform:uppercase;">
+                <th style="padding:7px 8px; width:34px; text-align:center;">✔</th>
+                <th style="padding:7px 8px; text-align:left; width:115px;">Cédula</th>
+                <th style="padding:7px 8px; text-align:left; width:125px;">Celular</th>
+                <th style="padding:7px 8px; text-align:left;">Técnico</th>
+                <th style="padding:7px 8px; text-align:left; width:135px;">Fecha Inicio</th>
+                <th style="padding:7px 8px; text-align:left; width:135px;">Fecha Fin</th>
+                <th style="padding:7px 8px; text-align:center; width:125px;">Estado hoy</th>
+              </tr>
+            </thead>
+            <tbody id="dispImgTbody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -3018,6 +3072,202 @@
         msgBox.textContent = 'Error: ' + err.message;
       });
     };
+  }
+
+  // =========================================================================
+  // IMPORTAR DISPONIBILIDAD DESDE IMAGEN (OCR AUTOMÁTICO + PEGAR CTRL+V)
+  // =========================================================================
+  var panelImportImg = $('panelImportarImagenDisp');
+  var dispImgAnio = $('dispImgAnio');
+  if (dispImgAnio) dispImgAnio.value = String(new Date().getFullYear());
+
+  function toggleImportImgPanel(force) {
+    if (!panelImportImg) return;
+    var show = typeof force === 'boolean' ? force : (panelImportImg.style.display === 'none');
+    panelImportImg.style.display = show ? 'flex' : 'none';
+  }
+  $('btnToggleImportImg') && ($('btnToggleImportImg').onclick = function(){ toggleImportImgPanel(); });
+  $('btnCerrarImportImg') && ($('btnCerrarImportImg').onclick = function(){ toggleImportImgPanel(false); });
+
+  function badgeEstadoFecha(inicio, fin) {
+    if (!inicio || !fin) return '<span style="color:#f59e0b; font-size:11px; font-weight:700;">⚠️ Revisar fecha</span>';
+    var hoy = new Date();
+    var ymdHoy = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+    if (ymdHoy >= inicio && ymdHoy <= fin) {
+      return '<span style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.5); padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800;">🔥 ACTIVO HOY</span>';
+    }
+    if (inicio > ymdHoy) {
+      return '<span style="background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.4); padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700;">📅 Próximo</span>';
+    }
+    return '<span style="background:rgba(148,163,184,0.15); color:#94a3b8; border:1px solid rgba(148,163,184,0.3); padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700;">✔ Cumplido</span>';
+  }
+
+  function renderPreviewImportImg(turnos, mesDetectado) {
+    var wrap = $('dispImgPreviewWrap');
+    var tbody = $('dispImgTbody');
+    var resumen = $('dispImgResumen');
+    if (!wrap || !tbody) return;
+    tbody.innerHTML = '';
+    if (!turnos || !turnos.length) {
+      wrap.style.display = 'none';
+      $('dispImgEstado').style.color = '#f59e0b';
+      $('dispImgEstado').textContent = '⚠️ No se detectaron filas de turnos en la imagen. Prueba con una captura más nítida de la tabla.';
+      return;
+    }
+    resumen.textContent = '✅ Se detectaron ' + turnos.length + ' turno(s)' + (mesDetectado ? (' · Mes: ' + mesDetectado) : '') + ' — Revisa o ajusta si hace falta y pulsa Guardar:';
+    turnos.forEach(function(t){
+      var tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid rgba(128,128,128,0.14)';
+      tr.innerHTML =
+        '<td style="padding:6px 8px; text-align:center;"><input type="checkbox" class="di-chk" checked></td>' +
+        '<td style="padding:6px 8px;"><input type="text" class="di-ced" value="' + (t.cedula || '').replace(/"/g,'&quot;') + '" placeholder="Opcional" style="width:100%; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--panel-alt); border:1px solid var(--panel-edge); color:var(--text);"></td>' +
+        '<td style="padding:6px 8px;"><input type="text" class="di-cel" value="' + (t.celular || '').replace(/"/g,'&quot;') + '" style="width:100%; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--panel-alt); border:1px solid var(--panel-edge); color:var(--text);"></td>' +
+        '<td style="padding:6px 8px;"><input type="text" class="di-usr" value="' + (t.usuario || '').replace(/"/g,'&quot;') + '" style="width:100%; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--panel-alt); border:1px solid var(--panel-edge); color:var(--text); font-weight:700;"></td>' +
+        '<td style="padding:6px 8px;"><input type="date" class="di-ini" value="' + (t.inicio || '') + '" style="width:100%; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--panel-alt); border:1px solid var(--panel-edge); color:var(--text);"></td>' +
+        '<td style="padding:6px 8px;"><input type="date" class="di-fin" value="' + (t.fin || '') + '" style="width:100%; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--panel-alt); border:1px solid var(--panel-edge); color:var(--text);"></td>' +
+        '<td class="di-est" style="padding:6px 8px; text-align:center;">' + badgeEstadoFecha(t.inicio, t.fin) + '</td>';
+      tr.dataset.mes = t.mes || mesDetectado || '';
+      var updBadge = function(){
+        tr.querySelector('.di-est').innerHTML = badgeEstadoFecha(tr.querySelector('.di-ini').value, tr.querySelector('.di-fin').value);
+      };
+      tr.querySelector('.di-ini').addEventListener('change', updBadge);
+      tr.querySelector('.di-fin').addEventListener('change', updBadge);
+      tbody.appendChild(tr);
+    });
+    wrap.style.display = 'flex';
+  }
+
+  function procesarArchivoImagenDisp(file) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) return;
+    toggleImportImgPanel(true);
+    var est = $('dispImgEstado');
+    var thumb = $('dispImgThumb');
+    est.style.color = '#38bdf8';
+    est.textContent = '⏳ Leyendo tabla de disponibilidad con OCR…';
+    $('dispImgPreviewWrap').style.display = 'none';
+
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var dataUrl = ev.target.result;
+      if (thumb) { thumb.src = dataUrl; thumb.style.display = 'block'; }
+      var anio = parseInt((dispImgAnio && dispImgAnio.value) || String(new Date().getFullYear()), 10);
+      fetch('/api/disponibilidad/analizar-imagen', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imagenBase64: dataUrl, anio: anio })
+      }).then(function(r){ return r.json(); }).then(function(res){
+        if (!res || !res.ok) {
+          est.style.color = '#ef4444';
+          est.textContent = '❌ ' + ((res && res.error) || 'No se pudo analizar la imagen');
+          return;
+        }
+        est.style.color = '#34d399';
+        est.textContent = '✅ Imagen leída correctamente. Verifica las fechas y pulsa «Guardar turnos detectados».';
+        renderPreviewImportImg(res.turnos || [], res.mesDetectado || '');
+      }).catch(function(err){
+        est.style.color = '#ef4444';
+        est.textContent = '❌ Error analizando imagen: ' + err.message;
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  if ($('dispImgDrop') && $('dispImgInput')) {
+    $('dispImgDrop').addEventListener('click', function(){ $('dispImgInput').click(); });
+    $('dispImgInput').addEventListener('change', function(){
+      if (this.files && this.files[0]) procesarArchivoImagenDisp(this.files[0]);
+      this.value = '';
+    });
+    ['dragover', 'dragenter'].forEach(function(ev){
+      $('dispImgDrop').addEventListener(ev, function(e){
+        e.preventDefault();
+        $('dispImgDrop').style.borderColor = '#34d399';
+      });
+    });
+    ['dragleave', 'drop'].forEach(function(ev){
+      $('dispImgDrop').addEventListener(ev, function(e){
+        e.preventDefault();
+        $('dispImgDrop').style.borderColor = '';
+      });
+    });
+    $('dispImgDrop').addEventListener('drop', function(e){
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        procesarArchivoImagenDisp(e.dataTransfer.files[0]);
+      }
+    });
+  }
+
+  // Permitir pegar captura con Ctrl+V cuando el modal de Rol de Disponibilidad está abierto
+  document.addEventListener('paste', function(e){
+    var back = $('modalRolDisponibilidadBack');
+    if (!back || back.style.display === 'none') return;
+    var items = (e.clipboardData && e.clipboardData.items) ? e.clipboardData.items : [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf('image/') === 0) {
+        var f = items[i].getAsFile();
+        if (f) {
+          e.preventDefault();
+          procesarArchivoImagenDisp(f);
+          break;
+        }
+      }
+    }
+  });
+
+  if ($('btnGuardarImportImg')) {
+    $('btnGuardarImportImg').addEventListener('click', function(){
+      var rows = document.querySelectorAll('#dispImgTbody tr');
+      var MESES_NOMBRES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+      var rol = [];
+      rows.forEach(function(tr){
+        if (!tr.querySelector('.di-chk').checked) return;
+        var usuario = (tr.querySelector('.di-usr').value || '').trim();
+        var inicio = (tr.querySelector('.di-ini').value || '').trim();
+        var fin = (tr.querySelector('.di-fin').value || '').trim();
+        if (!usuario || !inicio || !fin) return;
+        var cedula = (tr.querySelector('.di-ced').value || '').trim();
+        var celular = (tr.querySelector('.di-cel').value || '').trim();
+        var mes = tr.dataset.mes || '';
+        if (!mes) {
+          var pf = fin.split('-');
+          var mi = parseInt(pf[1], 10);
+          mes = (mi >= 1 && mi <= 12) ? MESES_NOMBRES[mi - 1] : 'DICIEMBRE';
+        }
+        rol.push({ cedula: cedula, celular: celular, usuario: usuario, inicio: inicio, fin: fin, mes: mes, notas: 'Importado desde Imagen' });
+      });
+      if (!rol.length) {
+        $('dispImgEstado').style.color = '#f59e0b';
+        $('dispImgEstado').textContent = '⚠️ Selecciona al menos un turno con nombre y fechas válidas.';
+        return;
+      }
+      var btn = $('btnGuardarImportImg');
+      btn.disabled = true;
+      btn.textContent = '⏳ Guardando ' + rol.length + ' turno(s)…';
+      api('/api/disponibilidad/guardar-rol', {
+        method: 'POST',
+        body: { rol: rol }
+      }).then(function(res){
+        if (res && res.ok) {
+          $('dispImgPreviewWrap').style.display = 'none';
+          $('dispImgEstado').style.color = '#34d399';
+          $('dispImgEstado').textContent = '✅ ¡' + rol.length + ' turno(s) guardados correctamente!';
+          cargarDisponibilidad(function(){
+            renderTablaRol();
+            renderGrid();
+          });
+          setTimeout(function(){ toggleImportImgPanel(false); }, 1800);
+        } else {
+          $('dispImgEstado').style.color = '#ef4444';
+          $('dispImgEstado').textContent = '❌ Error guardando: ' + ((res && res.error) || 'Desconocido');
+        }
+      }).catch(function(err){
+        $('dispImgEstado').style.color = '#ef4444';
+        $('dispImgEstado').textContent = '❌ Error: ' + err.message;
+      }).finally(function(){
+        btn.disabled = false;
+        btn.textContent = '⚡ Guardar turnos detectados';
+      });
+    });
   }
 
   // Si la URL viene con ?verRol=1 abrir modal automáticamente
