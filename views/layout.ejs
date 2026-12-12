@@ -34,6 +34,8 @@
 
       var themePreset = localStorage.getItem('boveda-theme-preset') || 'cyber-hud';
       d.setAttribute('data-theme-preset', themePreset);
+      var uiDensity = localStorage.getItem('boveda-density') || 'comfortable';
+      d.setAttribute('data-density', uiDensity);
 
       var dbEng = localStorage.getItem('boveda_db_engine') || 'postgres';
       d.setAttribute('data-db-engine', dbEng);
@@ -371,6 +373,180 @@
 :root[data-theme-preset="cyber-hud"],
 :root:not([data-theme-preset]) {
   /* No sobreescribe nada, mantiene la configuración nativa actual */
+}
+
+/* 6. CYBER GLASS REFINADO (OLED + Cristal Esmerilado + Brillo Cian Suave) */
+:root[data-theme-preset="cyber-glass-pro"] {
+  --bg: #050914 !important;
+  --panel: rgba(11, 18, 34, 0.78) !important;
+  --panel-alt: rgba(15, 23, 42, 0.65) !important;
+  --panel-edge: rgba(56, 189, 248, 0.22) !important;
+  --accent: #38bdf8 !important;
+  --accent-rgb: 56, 189, 248 !important;
+  color-scheme: dark;
+}
+:root[data-theme-preset="cyber-glass-pro"] body {
+  background-color: #050914 !important;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(56, 189, 248, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(99, 102, 241, 0.14), transparent 65%) !important;
+  background-attachment: fixed !important;
+}
+:root[data-theme-preset="cyber-glass-pro"] .card,
+:root[data-theme-preset="cyber-glass-pro"] .row {
+  background: rgba(12, 20, 38, 0.76) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(56, 189, 248, 0.2) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+:root[data-theme-preset="cyber-glass-pro"] .row:hover {
+  border-color: rgba(56, 189, 248, 0.48) !important;
+  transform: translateY(-1px);
+}
+
+/* 7. LINEAR MINIMAL PRO (Dark Slate Elegante · Descanso Visual) */
+:root[data-theme-preset="linear-minimal-pro"] {
+  --bg: #0b0e14 !important;
+  --panel: #11151f !important;
+  --panel-alt: #0e121b !important;
+  --panel-edge: #1e2636 !important;
+  --text: #e6edf3 !important;
+  --muted: #8b949e !important;
+  --accent: #38bdf8 !important;
+  --accent-rgb: 56, 189, 248 !important;
+  color-scheme: dark;
+}
+:root[data-theme-preset="linear-minimal-pro"] body {
+  background-color: #0b0e14 !important;
+  background-image: none !important;
+}
+:root[data-theme-preset="linear-minimal-pro"] .card,
+:root[data-theme-preset="linear-minimal-pro"] .row {
+  background: #11151f !important;
+  border: 1px solid #1e2636 !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+}
+:root[data-theme-preset="linear-minimal-pro"] .row:hover {
+  background: #151b28 !important;
+  border-color: #2f3c56 !important;
+}
+
+/* 8. AURORA SPATIAL BENTO (Degradado Aurora + Tarjetas Bento Elevadas) */
+:root[data-theme-preset="aurora-bento"] {
+  --bg: #070b18 !important;
+  --panel: rgba(17, 24, 44, 0.72) !important;
+  --panel-alt: rgba(13, 19, 36, 0.68) !important;
+  --panel-edge: rgba(148, 163, 184, 0.2) !important;
+  --accent: #2dd4bf !important;
+  --accent-rgb: 45, 212, 191 !important;
+  color-scheme: dark;
+}
+:root[data-theme-preset="aurora-bento"] body {
+  background-color: #070b18 !important;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 10% 5%, rgba(45, 212, 191, 0.16), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 90% 10%, rgba(139, 92, 246, 0.18), transparent 65%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(14, 165, 233, 0.12), transparent 65%) !important;
+  background-attachment: fixed !important;
+}
+:root[data-theme-preset="aurora-bento"] .card,
+:root[data-theme-preset="aurora-bento"] .row {
+  background: rgba(17, 25, 48, 0.72) !important;
+  backdrop-filter: blur(16px) !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-top-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.5) !important;
+}
+:root[data-theme-preset="aurora-bento"] .row:hover {
+  border-color: rgba(45, 212, 191, 0.45) !important;
+  transform: translateY(-2px);
+}
+
+/* 9. NORDIC GRAPHITE (Grafito Nórdico · Azul Hielo Sobrio) */
+:root[data-theme-preset="nordic-graphite"] {
+  --bg: #111622 !important;
+  --panel: #171d2c !important;
+  --panel-alt: #141926 !important;
+  --panel-edge: #263044 !important;
+  --text: #e5ecf4 !important;
+  --muted: #93a1b5 !important;
+  --accent: #60a5fa !important;
+  --accent-rgb: 96, 165, 250 !important;
+  color-scheme: dark;
+}
+:root[data-theme-preset="nordic-graphite"] body {
+  background-color: #111622 !important;
+  background-image: linear-gradient(180deg, #131927 0%, #0f141f 100%) !important;
+}
+:root[data-theme-preset="nordic-graphite"] .card,
+:root[data-theme-preset="nordic-graphite"] .row {
+  background: #171d2c !important;
+  border: 1px solid #263044 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* 10. EMERALD EXECUTIVE (Carbón Corporativo + Esmeralda Financiero) */
+:root[data-theme-preset="emerald-exec"] {
+  --bg: #070d0c !important;
+  --panel: #0d1614 !important;
+  --panel-alt: #0a1210 !important;
+  --panel-edge: rgba(16, 185, 129, 0.24) !important;
+  --accent: #10b981 !important;
+  --accent-rgb: 16, 185, 129 !important;
+  color-scheme: dark;
+}
+:root[data-theme-preset="emerald-exec"] body {
+  background-color: #070d0c !important;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 20% 0%, rgba(16, 185, 129, 0.13), transparent 65%),
+    radial-gradient(ellipse 45% 35% at 85% 15%, rgba(245, 158, 11, 0.08), transparent 65%) !important;
+  background-attachment: fixed !important;
+}
+:root[data-theme-preset="emerald-exec"] .card,
+:root[data-theme-preset="emerald-exec"] .row {
+  background: rgba(13, 22, 20, 0.88) !important;
+  border: 1px solid rgba(16, 185, 129, 0.22) !important;
+}
+
+/* 11. MIDNIGHT INDIGO STUDIO (Azul Noche IDE Profesional) */
+:root[data-theme-preset="midnight-indigo"] {
+  --bg: #090d1f !important;
+  --panel: #101631 !important;
+  --panel-alt: #0c1127 !important;
+  --panel-edge: rgba(129, 140, 248, 0.24) !important;
+  --accent: #818cf8 !important;
+  --accent-rgb: 129, 140, 248 !important;
+  color-scheme: dark;
+}
+:root[data-theme-preset="midnight-indigo"] body {
+  background-color: #090d1f !important;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 80% 0%, rgba(129, 140, 248, 0.16), transparent 65%),
+    radial-gradient(ellipse 50% 40% at 15% 20%, rgba(56, 189, 248, 0.1), transparent 65%) !important;
+  background-attachment: fixed !important;
+}
+:root[data-theme-preset="midnight-indigo"] .card,
+:root[data-theme-preset="midnight-indigo"] .row {
+  background: rgba(16, 22, 49, 0.84) !important;
+  border: 1px solid rgba(129, 140, 248, 0.22) !important;
+}
+
+/* DENSIDAD VISUAL COMPACTA (más filas visibles sin scroll) */
+:root[data-density="compact"] .row {
+  padding: 7px 12px !important;
+  margin-bottom: 6px !important;
+}
+:root[data-density="compact"] .card {
+  padding: 12px 14px !important;
+}
+:root[data-density="compact"] .vault-health-wrap {
+  padding: 7px 12px !important;
+  margin: 6px 0 8px !important;
+}
+:root[data-density="compact"] .wrap {
+  padding-top: 8px !important;
 }
 
 /* ---------- 3) BASE ---------- */
@@ -6877,6 +7053,42 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
         <b>OLED Pure</b>
         <small>Negro Absoluto</small>
       </button>
+      <button type="button" class="plain theme-preset-btn" data-preset="cyber-glass-pro">
+        <span class="tp-icon">💎</span>
+        <b>Cyber Glass Pro</b>
+        <small>OLED + Cristal</small>
+      </button>
+      <button type="button" class="plain theme-preset-btn" data-preset="linear-minimal-pro">
+        <span class="tp-icon">📐</span>
+        <b>Linear Pro</b>
+        <small>Minimal Descanso</small>
+      </button>
+      <button type="button" class="plain theme-preset-btn" data-preset="aurora-bento">
+        <span class="tp-icon">🌌</span>
+        <b>Aurora Bento</b>
+        <small>Tarjetas 3D</small>
+      </button>
+      <button type="button" class="plain theme-preset-btn" data-preset="nordic-graphite">
+        <span class="tp-icon">❄️</span>
+        <b>Nordic Graphite</b>
+        <small>Grafito Sobrio</small>
+      </button>
+      <button type="button" class="plain theme-preset-btn" data-preset="emerald-exec">
+        <span class="tp-icon">🏛️</span>
+        <b>Emerald Exec</b>
+        <small>Corporativo Pro</small>
+      </button>
+      <button type="button" class="plain theme-preset-btn" data-preset="midnight-indigo">
+        <span class="tp-icon">🌙</span>
+        <b>Midnight Studio</b>
+        <small>IDE Índigo</small>
+      </button>
+    </div>
+
+    <div class="pal-sec">Densidad Visual</div>
+    <div class="seg" id="densitySeg" style="grid-template-columns:repeat(2,1fr);">
+      <button type="button" class="plain" data-density="comfortable">🛋️ Cómodo</button>
+      <button type="button" class="plain" data-density="compact">⚡ Compacto</button>
     </div>
 
     <div class="pal-sec">Modo Luminoso</div>
@@ -7036,10 +7248,10 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     <div class="topbar-left">
       <div class="topbar-ver-update-group" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <!-- Insignia Holográfica de Versión del Sistema (Visible en todo el programa) -->
-        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.0') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.0') %>">
+        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.1') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.1') %>">
           <span class="cvp-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
           <span class="cvp-lbl">BUILD</span>
-          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.11.0' %></strong>
+          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.11.1' %></strong>
           <% if (typeof gitCommit !== 'undefined' && gitCommit) { %><span class="cvp-commit" style="font-size:10px; opacity:0.75; font-family:var(--mono); margin-left:3px;">(<%= gitCommit %>)</span><% } %>
           <span class="cvp-pulse"></span>
         </div>
@@ -8782,7 +8994,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
             </div>
             <div class="gub-info">
               <div class="gub-branch" style="color:#10b981;">✅ Sistema Sincronizado y Estable</div>
-              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.0" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
+              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.1" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
             </div>
           </div>
           <div style="padding: 12px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45;">
@@ -9023,7 +9235,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
                 // Estado: Al día (0 cambios)
                 if (bguBadge) bguBadge.style.display = 'none';
                 if (modalIcon) modalIcon.textContent = '✨';
-                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.0" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
+                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.1" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
                 if (modalSubtitle) modalSubtitle.textContent = 'No existen versiones o cambios nuevos disponibles';
                 if (viewPending) viewPending.style.display = 'none';
                 if (viewUpToDate) viewUpToDate.style.display = 'block';
@@ -10160,6 +10372,23 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
   if (btnPriv) {
     btnPriv.addEventListener('click', function(){
       aplicarPrivacidad(!document.body.classList.contains('privacy-mode'));
+    });
+  }
+
+  /* 1b. DENSIDAD VISUAL (Cómodo / Compacto) */
+  var densSeg = document.getElementById('densitySeg');
+  if (densSeg) {
+    function syncDens(val) {
+      document.documentElement.setAttribute('data-density', val);
+      try { localStorage.setItem('boveda-density', val); } catch (_) {}
+      densSeg.querySelectorAll('[data-density]').forEach(function(b){
+        b.classList.toggle('on', b.getAttribute('data-density') === val);
+        b.classList.toggle('active', b.getAttribute('data-density') === val);
+      });
+    }
+    syncDens(document.documentElement.getAttribute('data-density') || 'comfortable');
+    densSeg.querySelectorAll('[data-density]').forEach(function(b){
+      b.addEventListener('click', function(){ syncDens(this.getAttribute('data-density')); });
     });
   }
 
