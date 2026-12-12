@@ -52,7 +52,7 @@
 
   function highlightSqlHtml(text) {
     if (!text) return '';
-    var re = /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|\$[PFV]\{[^}]+\}|\$[A-Za-z0-9_]*\$|\$\d+|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|[()=<>!+\-*/,;]+)/g;
+    var re = /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|\$[PFV]\{[^}]+\}|\$[A-Za-z0-9_]*\$|\$\d+|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|[()=<>!+\-*/,;]+)/g;
     var out = '';
     var last = 0;
     var m;
@@ -62,7 +62,7 @@
       last = m.index + tok.length;
       if (tok.startsWith('--') || tok.startsWith('/*')) {
         out += '<span class="sqlhl-com">' + escHtml(tok) + '</span>';
-      } else if (tok.startsWith("'")) {
+      } else if (tok.startsWith("'") || tok.startsWith('"')) {
         out += '<span class="sqlhl-str">' + escHtml(tok) + '</span>';
       } else if (tok.startsWith('$')) {
         out += '<span class="sqlhl-var">' + escHtml(tok) + '</span>';
@@ -121,6 +121,26 @@
     wrap.appendChild(layer);
     wrap.appendChild(ta);
     ta.classList.add('sqlhl-ta');
+    // Forzar transparencia con !important inline para vencer cualquier regla #id o tema
+    ta.style.setProperty('background', 'transparent', 'important');
+    ta.style.setProperty('background-color', 'transparent', 'important');
+    ta.style.setProperty('background-image', 'none', 'important');
+    ta.style.setProperty('color', 'transparent', 'important');
+    ta.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+    ta.style.setProperty('caret-color', '#38bdf8', 'important');
+    ta.style.setProperty('border', 'none', 'important');
+    ta.style.setProperty('box-shadow', 'none', 'important');
+    ta.style.setProperty('outline', 'none', 'important');
+    ta.style.setProperty('position', 'relative', 'important');
+    ta.style.setProperty('z-index', '2', 'important');
+    if (ta.getAttribute('wrap') !== 'off') {
+      layer.style.whiteSpace = 'pre-wrap';
+      layer.style.overflowWrap = 'break-word';
+      layer.style.wordBreak = 'break-word';
+      ta.style.whiteSpace = 'pre-wrap';
+      ta.style.overflowWrap = 'break-word';
+      ta.style.wordBreak = 'break-word';
+    }
 
     var lastVal = null;
     function syncText() {
@@ -153,6 +173,11 @@
     if (!ta || !layer || ta.dataset.sqlhlAttached === '1') return;
     ta.dataset.sqlhlAttached = '1';
     ta.classList.add('sqlhl-ta');
+    ta.style.setProperty('background', 'transparent', 'important');
+    ta.style.setProperty('background-color', 'transparent', 'important');
+    ta.style.setProperty('color', 'transparent', 'important');
+    ta.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+    ta.style.setProperty('caret-color', '#38bdf8', 'important');
     var lastVal = null;
     function syncText() {
       var v = ta.value || '';
