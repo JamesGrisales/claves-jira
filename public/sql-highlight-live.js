@@ -1,0 +1,182 @@
+/* ============================================================================
+   Resaltador de Sintaxis SQL Universal en Vivo (public/sql-highlight-live.js)
+   Aplica colores de sintaxis SQL/PLpgSQL/Jasper a cualquier <textarea> sin
+   alterar su ID, eventos, focus, selección ni comportamiento nativo.
+   ============================================================================ */
+(function () {
+  if (window.attachSqlHighlight) return;
+
+  var STYLE_ID = 'sqlhl-global-style';
+  if (!document.getElementById(STYLE_ID)) {
+    var st = document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent =
+      '.sqlhl-wrap{position:relative;display:block;width:100%;min-width:0;box-sizing:border-box;border-radius:10px;overflow:hidden;background:var(--ed-bg,#070d1d);border:1px solid var(--panel-edge,rgba(148,163,184,0.22));}' +
+      '.sqlhl-wrap:focus-within{border-color:var(--accent,#38bdf8);box-shadow:0 0 0 2px rgba(var(--accent-rgb,56,189,248),0.16);}' +
+      '.sqlhl-layer{position:absolute;inset:0;margin:0;pointer-events:none;overflow:hidden;white-space:pre;word-wrap:normal;tab-size:2;box-sizing:border-box;color:var(--ed-fg,#e2e8f0);z-index:1;}' +
+      '.sqlhl-wrap.wrap-on .sqlhl-layer{white-space:pre-wrap;word-break:break-word;}' +
+      '.sqlhl-ta{position:relative;z-index:2;width:100%!important;height:100%!important;margin:0!important;background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:var(--accent,#38bdf8)!important;border:none!important;outline:none!important;box-shadow:none!important;resize:none!important;tab-size:2;}' +
+      '.sqlhl-ta::placeholder{-webkit-text-fill-color:var(--muted,#64748b)!important;color:var(--muted,#64748b)!important;opacity:0.75;}' +
+      '.sqlhl-kw{color:#38bdf8;font-weight:700;}' +
+      '.sqlhl-fn{color:#c084fc;font-weight:600;}' +
+      '.sqlhl-str{color:#34d399;}' +
+      '.sqlhl-num{color:#fbbf24;}' +
+      '.sqlhl-com{color:#64748b;font-style:italic;}' +
+      '.sqlhl-var{color:#f472b6;font-weight:700;}' +
+      '.sqlhl-op{color:#93c5fd;}';
+    document.head.appendChild(st);
+  }
+
+  var KW_SET = new Set([
+    'SELECT','FROM','WHERE','INSERT','INTO','VALUES','UPDATE','SET','DELETE','JOIN','INNER','LEFT','RIGHT','FULL','OUTER','CROSS','ON',
+    'GROUP','BY','ORDER','ASC','DESC','HAVING','LIMIT','OFFSET','AS','AND','OR','NOT','IN','IS','NULL','CASE','WHEN','THEN','ELSE','END',
+    'CREATE','REPLACE','FUNCTION','TRIGGER','PROCEDURE','RETURNS','RETURN','BEGIN','DECLARE','IF','ELSIF','ELSEIF','LOOP','WHILE','FOR',
+    'EACH','ROW','STATEMENT','EXECUTE','LANGUAGE','PLPGSQL','BEFORE','AFTER','INSTEAD','OF','ALTER','TABLE','ADD','COLUMN','DROP','INDEX',
+    'VIEW','SCHEMA','DATABASE','CONSTRAINT','PRIMARY','FOREIGN','KEY','REFERENCES','UNIQUE','CHECK','DEFAULT','DISTINCT','UNION','ALL',
+    'EXCEPT','INTERSECT','WITH','RECURSIVE','RETURNING','EXISTS','BETWEEN','LIKE','ILIKE','SIMILAR','TO','TRUE','FALSE','CAST','OVER',
+    'PARTITION','RAISE','NOTICE','EXCEPTION','PERFORM','NEW','OLD','COMMIT','ROLLBACK','TRANSACTION','BEGIN','TRUNCATE','EXPLAIN','ANALYZE',
+    'VARCHAR','INTEGER','INT','BIGINT','SMALLINT','NUMERIC','DECIMAL','TEXT','BOOLEAN','DATE','TIMESTAMP','TIMESTAMPTZ','JSON','JSONB','BYTEA','VOID'
+  ]);
+
+  var FN_SET = new Set([
+    'COUNT','SUM','AVG','MIN','MAX','COALESCE','NULLIF','GREATEST','LEAST','CONCAT','CONCAT_WS','TRIM','LTRIM','RTRIM','UPPER','LOWER',
+    'INITCAP','SUBSTRING','SUBSTR','REPLACE','REGEXP_REPLACE','LENGTH','CHAR_LENGTH','POSITION','STRPOS','SPLIT_PART','LPAD','RPAD',
+    'NOW','CURRENT_DATE','CURRENT_TIMESTAMP','CLOCK_TIMESTAMP','TO_CHAR','TO_DATE','TO_TIMESTAMP','TO_NUMBER','EXTRACT','DATE_TRUNC',
+    'DATE_PART','AGE','ROUND','FLOOR','CEIL','CEILING','ABS','MOD','POWER','SQRT','STRING_AGG','ARRAY_AGG','JSON_AGG','JSONB_BUILD_OBJECT',
+    'ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD','FIRST_VALUE','LAST_VALUE'
+  ]);
+
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightSqlHtml(text) {
+    if (!text) return '';
+    var re = /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|\$[PFV]\{[^}]+\}|\$[A-Za-z0-9_]*\$|\$\d+|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|[()=<>!+\-*/,;]+)/g;
+    var out = '';
+    var last = 0;
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) out += escHtml(text.slice(last, m.index));
+      var tok = m[0];
+      last = m.index + tok.length;
+      if (tok.startsWith('--') || tok.startsWith('/*')) {
+        out += '<span class="sqlhl-com">' + escHtml(tok) + '</span>';
+      } else if (tok.startsWith("'")) {
+        out += '<span class="sqlhl-str">' + escHtml(tok) + '</span>';
+      } else if (tok.startsWith('$')) {
+        out += '<span class="sqlhl-var">' + escHtml(tok) + '</span>';
+      } else if (/^\d/.test(tok)) {
+        out += '<span class="sqlhl-num">' + escHtml(tok) + '</span>';
+      } else if (/^[A-Za-z_]/.test(tok)) {
+        var up = tok.toUpperCase();
+        if (KW_SET.has(up)) {
+          out += '<span class="sqlhl-kw">' + escHtml(tok) + '</span>';
+        } else if (FN_SET.has(up) && text[last] === '(') {
+          out += '<span class="sqlhl-fn">' + escHtml(tok) + '</span>';
+        } else {
+          out += escHtml(tok);
+        }
+      } else {
+        out += '<span class="sqlhl-op">' + escHtml(tok) + '</span>';
+      }
+    }
+    if (last < text.length) out += escHtml(text.slice(last));
+    if (text.endsWith('\n')) out += ' ';
+    return out;
+  }
+
+  function attachSqlHighlight(ta, opts) {
+    if (!ta || ta.tagName !== 'TEXTAREA' || ta.dataset.sqlhlAttached === '1') return;
+    ta.dataset.sqlhlAttached = '1';
+    opts = opts || {};
+
+    var cs = window.getComputedStyle(ta);
+    var wrap = document.createElement('div');
+    wrap.className = 'sqlhl-wrap' + (ta.getAttribute('wrap') !== 'off' ? ' wrap-on' : '');
+
+    // Copiar dimensiones del textarea al contenedor para no alterar el layout
+    var inlineH = ta.style.height || cs.height;
+    var inlineMinH = ta.style.minHeight || cs.minHeight;
+    var inlineMaxH = ta.style.maxHeight || cs.maxHeight;
+    if (inlineH && inlineH !== 'auto' && inlineH !== '0px') wrap.style.height = inlineH;
+    else wrap.style.height = opts.height || '240px';
+    if (inlineMinH && inlineMinH !== '0px' && inlineMinH !== 'auto') wrap.style.minHeight = inlineMinH;
+    if (inlineMaxH && inlineMaxH !== 'none') wrap.style.maxHeight = inlineMaxH;
+    if (ta.style.flex) wrap.style.flex = ta.style.flex;
+    if (opts.resize !== false) wrap.style.resize = 'vertical';
+
+    var layer = document.createElement('pre');
+    layer.className = 'sqlhl-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.fontFamily = cs.fontFamily || 'var(--mono), monospace';
+    layer.style.fontSize = cs.fontSize || '12.5px';
+    layer.style.lineHeight = cs.lineHeight || '1.55';
+    layer.style.paddingTop = cs.paddingTop;
+    layer.style.paddingRight = cs.paddingRight;
+    layer.style.paddingBottom = cs.paddingBottom;
+    layer.style.paddingLeft = cs.paddingLeft;
+
+    ta.parentNode.insertBefore(wrap, ta);
+    wrap.appendChild(layer);
+    wrap.appendChild(ta);
+    ta.classList.add('sqlhl-ta');
+
+    var lastVal = null;
+    function syncText() {
+      var v = ta.value || '';
+      if (v === lastVal) return;
+      lastVal = v;
+      layer.innerHTML = highlightSqlHtml(v);
+      syncScroll();
+    }
+    function syncScroll() {
+      layer.scrollTop = ta.scrollTop;
+      layer.scrollLeft = ta.scrollLeft;
+    }
+
+    ta.addEventListener('input', syncText);
+    ta.addEventListener('change', syncText);
+    ta.addEventListener('scroll', syncScroll);
+    ta.addEventListener('keyup', syncScroll);
+
+    // Detectar cambios programáticos (ej. botones Cargar / Limpiar / Plantilla)
+    var iv = setInterval(function () {
+      if (!document.body.contains(ta)) { clearInterval(iv); return; }
+      if (ta.value !== lastVal) syncText();
+    }, 280);
+
+    syncText();
+  }
+
+  function attachSqlHighlightInPlace(ta, layer) {
+    if (!ta || !layer || ta.dataset.sqlhlAttached === '1') return;
+    ta.dataset.sqlhlAttached = '1';
+    ta.classList.add('sqlhl-ta');
+    var lastVal = null;
+    function syncText() {
+      var v = ta.value || '';
+      if (v === lastVal) return;
+      lastVal = v;
+      layer.innerHTML = highlightSqlHtml(v);
+      syncScroll();
+    }
+    function syncScroll() {
+      layer.scrollTop = ta.scrollTop;
+      layer.scrollLeft = ta.scrollLeft;
+    }
+    ta.addEventListener('input', syncText);
+    ta.addEventListener('change', syncText);
+    ta.addEventListener('scroll', syncScroll);
+    ta.addEventListener('keyup', syncScroll);
+    var iv = setInterval(function () {
+      if (!document.body.contains(ta)) { clearInterval(iv); return; }
+      if (ta.value !== lastVal) syncText();
+    }, 300);
+    syncText();
+  }
+
+  window.highlightSqlHtml = highlightSqlHtml;
+  window.attachSqlHighlight = attachSqlHighlight;
+  window.attachSqlHighlightInPlace = attachSqlHighlightInPlace;
+})();

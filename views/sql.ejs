@@ -940,10 +940,12 @@
     flex-direction: column !important;
   }
   .ed-wrap.fullscreen #fnEntrada,
+  .ed-wrap.fullscreen #fn .sqlhl-wrap,
   .ed-wrap.fullscreen #fnCodigo,
   .ed-wrap.fullscreen #fnResumen,
   .ed-wrap.fullscreen #fnAvisos,
   .ed-wrap.fullscreen #ewEntrada,
+  .ed-wrap.fullscreen #ew .sqlhl-wrap,
   .ed-wrap.fullscreen #ewCodigo {
     flex: 1 1 0 !important;
     height: 100% !important;
@@ -7485,6 +7487,14 @@ document.addEventListener('keydown', function(e){
   }
 
   renderTabs();
+
+  // Activar resaltado de sintaxis SQL en Funciones/Triggers (#fnEntrada) y Envolver SQL (#ewEntrada)
+  if (window.attachSqlHighlight) {
+    setTimeout(function(){
+      if ($('fnEntrada')) window.attachSqlHighlight($('fnEntrada'), { height: 'calc(100vh - 290px)' });
+      if ($('ewEntrada')) window.attachSqlHighlight($('ewEntrada'), { height: 'calc(100vh - 290px)' });
+    }, 60);
+  }
 })();
 
 // Inicialización de revisión
