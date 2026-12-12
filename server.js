@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.10.85";
+    return require("./package.json").version || "2.11.0";
   } catch(e) {
-    return "2.10.85";
+    return "2.11.0";
   }
 }
 
@@ -2792,6 +2792,130 @@ app.use((err, req, res, next) => {
 // ---------------------------------------------------------------------------
 // Rutas de Actualización Automática desde GitHub
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// APIs Globales: Buscador Universal (Ctrl+K), Centro de Alertas y Backup 1-clic
+// ---------------------------------------------------------------------------
+
+app.get("/api/buscar-global", requireLogin, async (req, res) => {
+  const q = String(req.query.q || "").trim();
+  const like = "%" + q + "%";
+  try {
+    const [empRes, notRes, jaiRes] = await Promise.all([
+      pool.query(
+        q
+          ? "SELECT id, empresa, updated_at FROM companies WHERE empresa ILIKE $1 ORDER BY empresa ASC LIMIT 12"
+          : "SELECT id, empresa, updated_at FROM companies ORDER BY updated_at DESC LIMIT 8",
+        q ? [like] : []
+      ),
+      pool.query(
+        q
+          ? "SELECT id, categoria, titulo FROM notas WHERE eliminado_en IS NULL AND (titulo ILIKE $1 OR categoria ILIKE $1) ORDER BY updated_at DESC LIMIT 8"
+          : "SELECT id, categoria, titulo FROM notas WHERE eliminado_en IS NULL ORDER BY updated_at DESC LIMIT 5",
+        q ? [like] : []
+      ),
+      pool.query(
+        q
+          ? "SELECT id, categoria, titulo FROM jaivana_notas WHERE eliminado_en IS NULL AND (titulo ILIKE $1 OR categoria ILIKE $1) ORDER BY updated_at DESC LIMIT 8"
+          : "SELECT id, categoria, titulo FROM jaivana_notas WHERE eliminado_en IS NULL ORDER BY updated_at DESC LIMIT 5",
+        q ? [like] : []
+      ),
+    ]);
+    res.json({
+      ok: true,
+      empresas: empRes.rows,
+      notas: notRes.rows,
+      jaivana: jaiRes.rows,
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/alertas-resumen", requireLogin, async (req, res) => {
+  try {
+    const [empRes, guardHoy, guardProx] = await Promise.all([
+      pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE NOW() - updated_at > INTERVAL '30 days')::int AS vencidas,
+          COUNT(*) FILTER (WHERE NOW() - updated_at > INTERVAL '20 days' AND NOW() - updated_at <= INTERVAL '30 days')::int AS por_vencer,
+          COUNT(*)::int AS total
+        FROM companies
+      `),
+      pool.query(`
+        SELECT usuario, celular, TO_CHAR(fecha_inicio,'YYYY-MM-DD') AS inicio, TO_CHAR(fecha_fin,'YYYY-MM-DD') AS fin
+        FROM turnos_disponibilidad
+        WHERE activo = TRUE AND CURRENT_DATE BETWEEN fecha_inicio AND fecha_fin
+        ORDER BY fecha_inicio ASC LIMIT 1
+      `).catch(() => ({ rows: [] })),
+      pool.query(`
+        SELECT usuario, celular, TO_CHAR(fecha_inicio,'YYYY-MM-DD') AS inicio, TO_CHAR(fecha_fin,'YYYY-MM-DD') AS fin
+        FROM turnos_disponibilidad
+        WHERE activo = TRUE AND fecha_inicio > CURRENT_DATE
+        ORDER BY fecha_inicio ASC LIMIT 1
+      `).catch(() => ({ rows: [] })),
+    ]);
+    const st = empRes.rows[0] || { vencidas: 0, por_vencer: 0, total: 0 };
+    res.json({
+      ok: true,
+      vencidas: st.vencidas || 0,
+      porVencer: st.por_vencer || 0,
+      totalEmpresas: st.total || 0,
+      guardiaHoy: guardHoy.rows[0] || null,
+      guardiaProxima: guardProx.rows[0] || null,
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/sistema/backup-bd", requireLogin, async (req, res) => {
+  const candidates = [
+    "C:\\Program Files\\PostgreSQL\\18\\bin\\pg_dump.exe",
+    "C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe",
+    "C:\\Program Files\\PostgreSQL\\16\\bin\\pg_dump.exe",
+    "C:\\Program Files\\PostgreSQL\\15\\bin\\pg_dump.exe",
+    "C:\\Program Files\\PostgreSQL\\14\\bin\\pg_dump.exe",
+    "pg_dump",
+  ];
+  const pgDumpBin = candidates.find((p) => p === "pg_dump" || fs.existsSync(p));
+  const now = new Date();
+  const stamp =
+    now.getFullYear() +
+    "-" +
+    String(now.getMonth() + 1).padStart(2, "0") +
+    "-" +
+    String(now.getDate()).padStart(2, "0") +
+    "_" +
+    String(now.getHours()).padStart(2, "0") +
+    String(now.getMinutes()).padStart(2, "0");
+  const backupDir = path.join(__dirname, "backups");
+  try { fs.mkdirSync(backupDir, { recursive: true }); } catch (_) {}
+  const fileName = `boveda_jira_${stamp}.backup`;
+  const outPath = path.join(backupDir, fileName);
+
+  const env = Object.assign({}, process.env, {
+    PGPASSWORD: process.env.PGPASSWORD || "1593",
+  });
+  execFile(
+    pgDumpBin,
+    [
+      "-h", process.env.PGHOST || "127.0.0.1",
+      "-p", String(process.env.PGPORT || 5432),
+      "-U", process.env.PGUSER || "postgres",
+      "-F", "c",
+      "-f", outPath,
+      process.env.PGDATABASE || "boveda_jira",
+    ],
+    { env, timeout: 120000, windowsHide: true },
+    (err, stdout, stderr) => {
+      if (err) {
+        return res.status(500).json({ ok: false, error: "Error ejecutando pg_dump: " + (stderr || err.message) });
+      }
+      res.download(outPath, fileName);
+    }
+  );
+});
 
 app.get("/api/health", (req, res) => {
   res.json({ ok: true, version: getAppVersion(), commit: getGitCommit(), timestamp: Date.now() });

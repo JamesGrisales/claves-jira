@@ -4805,3 +4805,61 @@ window.__diff = { ejecutar: ejecutarComparacion, state: diffState, preparar: pre
 window.__visor = { analizar: analizar, procesar: procesar, fijarModo: fijarModo, mostrarVista: mostrarVista, get estado(){ return estado; } };
 })();
 </script>
+
+<!-- Minimapa lateral de diferencias en Visor Diff -->
+<style>
+  #visorDiffMinimap {
+    position:fixed; right:10px; top:140px; bottom:70px; width:14px; z-index:900;
+    background:rgba(15,23,42,0.78); border:1px solid rgba(var(--accent-rgb,56,189,248),0.35);
+    border-radius:999px; display:none; overflow:hidden; cursor:pointer;
+    box-shadow:0 4px 18px rgba(0,0,0,0.45);
+  }
+  #visorDiffMinimap.show { display:block; }
+  .vdm-tick {
+    position:absolute; left:2px; right:2px; min-height:3px; border-radius:2px;
+    transition:transform .1s;
+  }
+  .vdm-tick:hover { transform:scaleX(1.35); }
+  .vdm-add { background:#10b981; }
+  .vdm-del { background:#ef4444; }
+  .vdm-mod { background:#f59e0b; }
+</style>
+<div id="visorDiffMinimap" title="Minimapa de diferencias · Clic en una marca para saltar a ese cambio"></div>
+<script>
+(function(){
+  var mm = document.getElementById('visorDiffMinimap');
+  var sec = document.getElementById('seccionComparador');
+  if (!mm || !sec) return;
+  function rebuildMinimap() {
+    var visible = sec.style.display !== 'none';
+    if (!visible) { mm.classList.remove('show'); return; }
+    var rows = sec.querySelectorAll('tr, .diff-row, .diff-line');
+    var total = rows.length;
+    if (total < 4) { mm.classList.remove('show'); return; }
+    mm.innerHTML = '';
+    var marks = 0;
+    rows.forEach(function(r, idx){
+      var cls = (r.className || '').toLowerCase();
+      var kind = '';
+      if (cls.indexOf('add') >= 0 || cls.indexOf('ins') >= 0) kind = 'vdm-add';
+      else if (cls.indexOf('del') >= 0 || cls.indexOf('rem') >= 0) kind = 'vdm-del';
+      else if (cls.indexOf('mod') >= 0 || cls.indexOf('chg') >= 0 || cls.indexOf('diff') >= 0 && r.querySelector('.diff-word-del, .diff-word-add, mark')) kind = 'vdm-mod';
+      if (!kind) return;
+      marks++;
+      var tick = document.createElement('div');
+      tick.className = 'vdm-tick ' + kind;
+      tick.style.top = ((idx / total) * 100).toFixed(2) + '%';
+      tick.style.height = Math.max(3, Math.min(10, (1 / total) * 100)).toFixed(2) + '%';
+      tick.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      mm.appendChild(tick);
+    });
+    mm.classList.toggle('show', marks > 0);
+  }
+  var obs = new MutationObserver(function(){ setTimeout(rebuildMinimap, 80); });
+  obs.observe(sec, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  setTimeout(rebuildMinimap, 400);
+})();
+</script>

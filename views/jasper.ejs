@@ -214,6 +214,8 @@
   .jsp-el.el-line-h { border-top:1px solid #111827; min-height:2px; }
   .jsp-el.el-line-v { border-left:1px solid #111827; min-width:2px; }
   .jsp-el.el-rect { border:1px solid #334155; }
+  .jsp-snap-v { position:absolute; top:0; bottom:0; width:1px; background:#06b6d4; box-shadow:0 0 6px #06b6d4; z-index:99; pointer-events:none; }
+  .jsp-snap-h { position:absolute; left:0; right:0; height:1px; background:#06b6d4; box-shadow:0 0 6px #06b6d4; z-index:99; pointer-events:none; }
 
   /* Modo Ampliado y Modal (sin barra superior ni dock estorbando) */
   body.jsp-fullscreen .navbar,
@@ -459,6 +461,7 @@
   <div class="jsp-tb-group">
     <button type="button" class="secondary" id="jspBtnWizard" disabled style="border-color:#10b981; color:#34d399; font-weight:800;" title="Agrega campos al SQL, a Parámetros/Campos y los concatena en Descripción o el diseño en 1 paso">✨ Todo-en-Uno</button>
     <button type="button" class="secondary" id="jspBtnExpand" disabled title="Expandir el editor y todos sus módulos a pantalla completa (Esc para salir)">⤢ Ampliar</button>
+    <button type="button" class="secondary" id="jspBtnPreviewPdf" disabled title="Abre una vista previa limpia tipo PDF lista para imprimir o validar el diseño">📄 Vista PDF</button>
     <button type="button" class="secondary" id="jspBtnRevert" disabled title="Deshace todos los cambios y vuelve al archivo original">↩ Revertir</button>
     <button type="button" class="secondary" id="jspBtnDownloadJrxml" disabled>⬇ .JRXML</button>
     <button type="button" class="jsp-btn-compile" id="jspBtnCompile" disabled>⚡ Compilar y Descargar .JASPER</button>
@@ -1262,6 +1265,17 @@
       var origY = parseInt(re.getAttribute('y') || '0', 10);
       var scale = parseInt($('jspZoom').value || '110', 10) / 100;
       var moved = false;
+      var bandBody = div.parentNode;
+      var snapV = null, snapH = null;
+      var siblings = bandBody ? Array.from(bandBody.querySelectorAll(':scope > .jsp-el')).filter(function(s){ return s !== div; }).map(function(s){
+        return { x: parseInt(s.style.left || '0', 10), y: parseInt(s.style.top || '0', 10) };
+      }) : [];
+
+      function clearSnaps() {
+        if (snapV && snapV.parentNode) snapV.parentNode.removeChild(snapV);
+        if (snapH && snapH.parentNode) snapH.parentNode.removeChild(snapH);
+        snapV = null; snapH = null;
+      }
 
       function onMove(ev) {
         var dx = Math.round((ev.clientX - startX) / scale);
@@ -1270,6 +1284,20 @@
         if (!moved) return;
         var nx = Math.max(0, origX + dx);
         var ny = Math.max(0, origY + dy);
+        clearSnaps();
+        var bestX = null, bestY = null;
+        for (var si = 0; si < siblings.length; si++) {
+          if (bestX === null && Math.abs(siblings[si].x - nx) <= 4) bestX = siblings[si].x;
+          if (bestY === null && Math.abs(siblings[si].y - ny) <= 4) bestY = siblings[si].y;
+        }
+        if (bestX !== null) {
+          nx = bestX;
+          if (bandBody) { snapV = document.createElement('div'); snapV.className = 'jsp-snap-v'; snapV.style.left = nx + 'px'; bandBody.appendChild(snapV); }
+        }
+        if (bestY !== null) {
+          ny = bestY;
+          if (bandBody) { snapH = document.createElement('div'); snapH.className = 'jsp-snap-h'; snapH.style.top = ny + 'px'; bandBody.appendChild(snapH); }
+        }
         re.setAttribute('x', String(nx));
         re.setAttribute('y', String(ny));
         div.style.left = nx + 'px';
@@ -1278,6 +1306,7 @@
         $('jspPropY').value = ny;
       }
       function onUp() {
+        clearSnaps();
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
         if (moved) syncXmlTextarea();
@@ -1806,6 +1835,7 @@
     $('jspBtnWizard').disabled = false;
     $('jspBtnExpand').disabled = false;
     $('jspBtnDownloadJrxml').disabled = false;
+    if ($('jspBtnPreviewPdf')) $('jspBtnPreviewPdf').disabled = false;
     $('jspBtnCompile').disabled = false;
     renderPalette();
     renderVisual();
@@ -2528,6 +2558,43 @@
   $('jspDropzone').addEventListener('drop', function(e){
     if (e.dataTransfer && e.dataTransfer.files[0]) cargarArchivo(e.dataTransfer.files[0]);
   });
+
+  if ($('jspBtnPreviewPdf')) {
+    $('jspBtnPreviewPdf').addEventListener('click', function(){
+      if (!state.doc) return;
+      var root = state.doc.documentElement;
+      var pw = parseInt(root.getAttribute('pageWidth') || '595', 10);
+      var lm = parseInt(root.getAttribute('leftMargin') || '20', 10);
+      var rm = parseInt(root.getAttribute('rightMargin') || '20', 10);
+      var tm = parseInt(root.getAttribute('topMargin') || '20', 10);
+      var paper = $('jspPaper').cloneNode(true);
+      paper.classList.remove('show-grid', 'show-outlines');
+      paper.querySelectorAll('.jsp-band-hdr').forEach(function(h){ h.remove(); });
+      paper.querySelectorAll('.jsp-el').forEach(function(el){
+        el.classList.remove('selected', 'match', 'el-field');
+        el.style.outline = 'none';
+        el.style.cursor = 'default';
+      });
+      var w = window.open('', '_blank', 'width=860,height=920');
+      if (!w) { toast('Permite ventanas emergentes para abrir la Vista PDF'); return; }
+      w.document.write(
+        '<!doctype html><html><head><meta charset="utf-8"><title>Vista PDF · ' + escHtml(state.nombre) + '</title>' +
+        '<style>body{margin:0;padding:24px;background:#1e293b;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;}' +
+        '.bar{display:flex;gap:10px;align-items:center;color:#e2e8f0;font-size:13px;}' +
+        '.bar button{padding:7px 14px;border-radius:8px;border:none;background:#0ea5e9;color:#041a2b;font-weight:800;cursor:pointer;}' +
+        '.page{background:#fff;color:#111;width:' + pw + 'px;padding:' + tm + 'px ' + rm + 'px ' + tm + 'px ' + lm + 'px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,0.6);}' +
+        '.jsp-band{margin:0!important;border:none!important;}.jsp-band-body{position:relative;width:100%;}' +
+        '.jsp-el{position:absolute;box-sizing:border-box;overflow:hidden;line-height:1.15;}' +
+        '.jsp-el.el-line-h{border-top:1px solid #111;}.jsp-el.el-line-v{border-left:1px solid #111;}.jsp-el.el-rect{border:1px solid #334155;}' +
+        '.jsp-el.el-table{border:1px solid #334155;display:flex;flex-direction:column;font-size:9px;}.t-cols{display:flex;flex:1;}.t-col{flex:1;border-right:1px solid #94a3b8;padding:2px 4px;}' +
+        '@media print{body{background:#fff;padding:0;}.bar{display:none;}.page{box-shadow:none;}}' +
+        '</style></head><body>' +
+        '<div class="bar"><span>📄 Vista previa de impresión · <b>' + escHtml(state.nombre) + '</b></span><button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>' +
+        '<div class="page">' + paper.innerHTML + '</div></body></html>'
+      );
+      w.document.close();
+    });
+  }
 
   $('jspBtnDownloadJrxml').addEventListener('click', function(){
     if (!state.doc) return;

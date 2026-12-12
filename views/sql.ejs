@@ -1999,6 +1999,58 @@
     </div>
   </div>
 
+  <!-- Barra de Pestañas de Consultas (Tabs) e Historial Reciente -->
+  <style>
+    .sql-tabs-bar {
+      display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+      padding:6px 10px 0; margin-bottom:-1px; position:relative; z-index:4;
+    }
+    .sql-tabs-list { display:flex; align-items:center; gap:4px; flex-wrap:wrap; flex:1; min-width:0; }
+    .sql-tab-btn {
+      display:inline-flex; align-items:center; gap:6px; padding:5px 10px;
+      border-radius:8px 8px 0 0; border:1px solid var(--panel-edge); border-bottom:none;
+      background:var(--panel-alt); color:var(--muted); font-size:11.5px; font-weight:700;
+      cursor:pointer; transition:all .14s; max-width:170px;
+    }
+    .sql-tab-btn.active {
+      background:var(--ed-bg, #070d1d); color:var(--accent); border-color:rgba(var(--accent-rgb,56,189,248),0.55);
+    }
+    .sql-tab-btn .st-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sql-tab-btn .st-x { font-size:10px; opacity:.65; padding:0 3px; border-radius:4px; }
+    .sql-tab-btn .st-x:hover { opacity:1; background:rgba(239,68,68,0.25); color:#f87171; }
+    .sql-tab-add {
+      padding:4px 9px; border-radius:7px; border:1px dashed var(--panel-edge);
+      background:transparent; color:var(--muted); font-size:12px; font-weight:800; cursor:pointer;
+    }
+    .sql-tab-add:hover { border-color:var(--accent); color:var(--accent); }
+    .sql-hist-pop {
+      display:none; position:absolute; right:10px; top:36px; z-index:90; width:min(420px, 92vw);
+      max-height:360px; overflow-y:auto; background:var(--panel); border:1.5px solid var(--accent);
+      border-radius:12px; box-shadow:0 18px 50px rgba(0,0,0,0.7); padding:10px;
+    }
+    .sql-hist-pop.open { display:flex; flex-direction:column; gap:6px; }
+    .sql-hist-item {
+      padding:7px 9px; border-radius:8px; background:var(--panel-alt); border:1px solid var(--panel-edge);
+      cursor:pointer; display:flex; flex-direction:column; gap:3px; text-align:left;
+    }
+    .sql-hist-item:hover { border-color:var(--accent); }
+    .sql-hist-item code { font-family:var(--mono); font-size:11px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  </style>
+  <div class="sql-tabs-bar" id="sqlTabsBar">
+    <div class="sql-tabs-list" id="sqlTabsList"></div>
+    <div style="display:flex; align-items:center; gap:6px; padding-bottom:4px;">
+      <button type="button" class="sql-tab-add" id="btnSqlAddTab" title="Abrir nueva pestaña de consulta">＋ Pestaña</button>
+      <button type="button" class="sql-tab-add" id="btnSqlHistToggle" title="Ver historial reciente de scripts SQL">🕘 Historial</button>
+    </div>
+    <div class="sql-hist-pop" id="sqlHistPop">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:var(--accent); padding-bottom:4px; border-bottom:1px solid var(--panel-edge);">
+        <span>🕘 Historial reciente de SQL</span>
+        <button type="button" id="btnSqlHistClear" style="background:none; border:none; color:#f87171; font-size:11px; cursor:pointer; font-weight:700;">Vaciar</button>
+      </div>
+      <div id="sqlHistList" style="display:flex; flex-direction:column; gap:5px;"></div>
+    </div>
+  </div>
+
   <div class="ed-frame" id="edFrame">
     <div class="ed-box" id="edBox">
       <div class="gut" id="gut" aria-hidden="true"><div class="gut-in" id="gutIn"></div></div>
@@ -7251,6 +7303,189 @@ document.addEventListener('keydown', function(e){
   else if ((e.ctrlKey || e.metaKey) && e.shiftKey && k === 'r' && e.target !== entrada) { e.preventDefault(); $('btnRV').click(); }
   else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && k === 'm' && e.target !== entrada) { e.preventDefault(); if ($('btnToggleOpciones')) $('btnToggleOpciones').click(); }
 });
+
+// =========================================================================
+// PESTAÑAS DE CONSULTAS (TABS) E HISTORIAL RECIENTE DE SQL
+// =========================================================================
+(function(){
+  var tabsList = $('sqlTabsList');
+  var btnAddTab = $('btnSqlAddTab');
+  var btnHist = $('btnSqlHistToggle');
+  var popHist = $('sqlHistPop');
+  var listHist = $('sqlHistList');
+  var btnHistClear = $('btnSqlHistClear');
+  if (!tabsList || !entrada) return;
+
+  var TABS_KEY = 'boveda-sql-tabs-v1';
+  var HIST_KEY = 'boveda-sql-hist-v1';
+
+  var tabsState = { active: 0, tabs: [{ name: 'Consulta 1', sql: entrada.value || '' }] };
+  try {
+    var saved = JSON.parse(localStorage.getItem(TABS_KEY) || 'null');
+    if (saved && Array.isArray(saved.tabs) && saved.tabs.length) {
+      tabsState = saved;
+      if (tabsState.active >= tabsState.tabs.length) tabsState.active = 0;
+      if (entrada.value && !tabsState.tabs[tabsState.active].sql) {
+        tabsState.tabs[tabsState.active].sql = entrada.value;
+      } else if (!entrada.value && tabsState.tabs[tabsState.active].sql) {
+        entrada.value = tabsState.tabs[tabsState.active].sql;
+        procesar();
+      }
+    }
+  } catch (_) {}
+
+  function saveTabs() {
+    if (tabsState.tabs[tabsState.active]) {
+      tabsState.tabs[tabsState.active].sql = entrada.value || '';
+    }
+    try { localStorage.setItem(TABS_KEY, JSON.stringify(tabsState)); } catch (_) {}
+  }
+
+  function renderTabs() {
+    tabsList.innerHTML = '';
+    tabsState.tabs.forEach(function(t, idx){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sql-tab-btn' + (idx === tabsState.active ? ' active' : '');
+      b.title = 'Clic para cambiar · Doble clic para renombrar';
+      var sp = document.createElement('span');
+      sp.className = 'st-name';
+      sp.textContent = t.name || ('Consulta ' + (idx + 1));
+      b.appendChild(sp);
+      if (tabsState.tabs.length > 1) {
+        var x = document.createElement('span');
+        x.className = 'st-x';
+        x.textContent = '✕';
+        x.title = 'Cerrar pestaña';
+        x.addEventListener('click', function(ev){
+          ev.stopPropagation();
+          saveTabs();
+          tabsState.tabs.splice(idx, 1);
+          if (tabsState.active >= tabsState.tabs.length) tabsState.active = tabsState.tabs.length - 1;
+          entrada.value = tabsState.tabs[tabsState.active].sql || '';
+          procesar();
+          saveTabs();
+          renderTabs();
+        });
+        b.appendChild(x);
+      }
+      b.addEventListener('click', function(){
+        if (idx === tabsState.active) return;
+        saveTabs();
+        tabsState.active = idx;
+        entrada.value = tabsState.tabs[idx].sql || '';
+        procesar();
+        renderTabs();
+        entrada.focus();
+      });
+      b.addEventListener('dblclick', function(){
+        var nn = prompt('Nombre de la pestaña:', t.name || ('Consulta ' + (idx + 1)));
+        if (nn && nn.trim()) {
+          t.name = nn.trim().slice(0, 28);
+          saveTabs();
+          renderTabs();
+        }
+      });
+      tabsList.appendChild(b);
+    });
+  }
+
+  if (btnAddTab) {
+    btnAddTab.addEventListener('click', function(){
+      saveTabs();
+      tabsState.tabs.push({ name: 'Consulta ' + (tabsState.tabs.length + 1), sql: '' });
+      tabsState.active = tabsState.tabs.length - 1;
+      entrada.value = '';
+      procesar();
+      saveTabs();
+      renderTabs();
+      entrada.focus();
+    });
+  }
+
+  var tabSaveT;
+  entrada.addEventListener('input', function(){
+    clearTimeout(tabSaveT);
+    tabSaveT = setTimeout(saveTabs, 300);
+  });
+
+  // Historial reciente de scripts
+  function loadHist() {
+    try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (_) { return []; }
+  }
+  function pushHist(sqlTxt, origen) {
+    var clean = (sqlTxt || '').trim();
+    if (clean.length < 8) return;
+    var arr = loadHist().filter(function(h){ return h.sql !== clean; });
+    arr.unshift({
+      sql: clean.slice(0, 12000),
+      origen: origen || 'SQL',
+      fecha: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+    });
+    if (arr.length > 20) arr = arr.slice(0, 20);
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(arr)); } catch (_) {}
+  }
+  function renderHist() {
+    if (!listHist) return;
+    var arr = loadHist();
+    listHist.innerHTML = '';
+    if (!arr.length) {
+      listHist.innerHTML = '<div style="font-size:11.5px; color:var(--muted); padding:8px; text-align:center;">Aún no hay scripts guardados en el historial.</div>';
+      return;
+    }
+    arr.forEach(function(h){
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'sql-hist-item';
+      item.innerHTML =
+        '<div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted);"><b>' + h.origen + '</b><span>' + h.fecha + '</span></div>' +
+        '<code>' + h.sql.replace(/\s+/g, ' ').slice(0, 90).replace(/</g, '&lt;') + '</code>';
+      item.addEventListener('click', function(){
+        entrada.value = h.sql;
+        procesar();
+        saveTabs();
+        popHist.classList.remove('open');
+        toast('🕘 Script recuperado del historial');
+      });
+      listHist.appendChild(item);
+    });
+  }
+
+  if (btnHist && popHist) {
+    btnHist.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = !popHist.classList.contains('open');
+      popHist.classList.toggle('open', open);
+      if (open) renderHist();
+    });
+    document.addEventListener('click', function(e){
+      if (popHist.classList.contains('open') && !popHist.contains(e.target) && e.target !== btnHist) {
+        popHist.classList.remove('open');
+      }
+    });
+  }
+  if (btnHistClear) {
+    btnHistClear.addEventListener('click', function(){
+      try { localStorage.removeItem(HIST_KEY); } catch (_) {}
+      renderHist();
+      toast('Historial de SQL vaciado');
+    });
+  }
+
+  // Guardar en historial al formatear o generar SQL masivo
+  if ($('btnFormatear')) {
+    $('btnFormatear').addEventListener('click', function(){
+      setTimeout(function(){ pushHist(entrada.value, 'Formateado'); saveTabs(); }, 80);
+    });
+  }
+  if ($('mxGenerar')) {
+    $('mxGenerar').addEventListener('click', function(){
+      setTimeout(function(){ pushHist(entrada.value, 'Masivo Excel'); saveTabs(); }, 120);
+    });
+  }
+
+  renderTabs();
+})();
 
 // Inicialización de revisión
 revisarSqlEnVivo();

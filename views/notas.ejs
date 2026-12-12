@@ -3675,3 +3675,37 @@ document.getElementById('formSubir').addEventListener('submit', function(e){
   b.textContent = 'Subiendo… (los archivos grandes pueden tardar; no cierres la página)';
 });
 </script>
+
+<!-- Toggle Vista Galería / Lista en Notas -->
+<style>
+  .notas-gallery-toggle {
+    position:fixed; bottom:24px; left:24px; z-index:950;
+    display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:999px;
+    background:var(--panel); border:1.5px solid var(--accent); color:var(--text);
+    font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 8px 28px rgba(0,0,0,0.45);
+  }
+  .notas-gallery-toggle:hover { background:rgba(var(--accent-rgb,56,189,248),0.18); }
+  body.notas-gallery .notas-grid,
+  body.notas-gallery .notes-list,
+  body.notas-gallery #listaNotas {
+    display:grid !important; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)) !important; gap:14px !important;
+  }
+  body.notas-gallery .nota,
+  body.notas-gallery .note-card {
+    margin-bottom:0 !important; border-top:3px solid var(--accent) !important;
+  }
+</style>
+<button type="button" class="notas-gallery-toggle" id="btnNotasGallery" title="Alternar entre vista de lista y vista de galería de tarjetas">🖼️ Vista Galería</button>
+<script>
+(function(){
+  var btn = document.getElementById('btnNotasGallery');
+  if (!btn) return;
+  function apply(on) {
+    document.body.classList.toggle('notas-gallery', !!on);
+    btn.textContent = on ? '☰ Vista Lista' : '🖼️ Vista Galería';
+    try { localStorage.setItem('boveda-notas-gallery', on ? '1' : '0'); } catch (_) {}
+  }
+  try { if (localStorage.getItem('boveda-notas-gallery') === '1') apply(true); } catch (_) {}
+  btn.addEventListener('click', function(){ apply(!document.body.classList.contains('notas-gallery')); });
+})();
+</script>

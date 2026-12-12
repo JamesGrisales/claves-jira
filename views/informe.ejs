@@ -2743,5 +2743,27 @@ if (errorLista || !EMPRESAS.length) refrescarEmpresas(true);
 vistaPrevia();
 initAceptadosEngine();
 
+/* Mini resumen visual en barras del Informe */
+(function(){
+  var anchor = document.querySelector('h1');
+  if (!anchor || !anchor.parentNode) return;
+  var bar = document.createElement('div');
+  bar.id = 'informeVisualStats';
+  bar.style.cssText = 'margin:10px 0 14px; padding:10px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--panel-edge); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:12px;';
+  bar.innerHTML = '<span style="font-weight:800; color:var(--accent);">📊 Resumen en vivo del Informe</span><div id="ivsPills" style="display:flex; gap:8px; flex-wrap:wrap;"></div>';
+  anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+  function upd() {
+    var filas = document.querySelectorAll('#tbody tr, table tbody tr').length;
+    var pills = document.getElementById('ivsPills');
+    if (!pills) return;
+    pills.innerHTML =
+      '<span style="padding:3px 10px; border-radius:999px; background:rgba(56,189,248,0.14); color:#38bdf8; border:1px solid rgba(56,189,248,0.35); font-weight:700;">📋 ' + filas + ' registro(s) en tabla</span>' +
+      '<span style="padding:3px 10px; border-radius:999px; background:rgba(16,185,129,0.14); color:#34d399; border:1px solid rgba(16,185,129,0.35); font-weight:700;">🏢 ' + (typeof EMPRESAS !== 'undefined' ? EMPRESAS.length : 0) + ' empresas sincronizadas</span>';
+  }
+  document.addEventListener('input', function(){ setTimeout(upd, 80); });
+  document.addEventListener('click', function(){ setTimeout(upd, 120); });
+  setTimeout(upd, 300);
+})();
+
 })();
 </script>

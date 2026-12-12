@@ -7036,10 +7036,10 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     <div class="topbar-left">
       <div class="topbar-ver-update-group" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <!-- Insignia Holográfica de Versión del Sistema (Visible en todo el programa) -->
-        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.10.85') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.10.85') %>">
+        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.0') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.0') %>">
           <span class="cvp-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
           <span class="cvp-lbl">BUILD</span>
-          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.10.85' %></strong>
+          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.11.0' %></strong>
           <% if (typeof gitCommit !== 'undefined' && gitCommit) { %><span class="cvp-commit" style="font-size:10px; opacity:0.75; font-family:var(--mono); margin-left:3px;">(<%= gitCommit %>)</span><% } %>
           <span class="cvp-pulse"></span>
         </div>
@@ -7064,6 +7064,18 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
           </span>
           <span class="brs-txt" id="brsTxt">Recargar</span>
           <span class="brs-dot brs-online" id="brsDot" title="Sistema en línea y activo"></span>
+        </button>
+
+        <!-- Botones Rápidos Globales: Buscador Ctrl+K, Modo Privacidad Alt+P y Centro de Alertas -->
+        <button type="button" class="btn-topbar-util" id="btnOpenSpotlight" title="Buscador Universal de Empresas, Notas y Módulos (Ctrl + K)">
+          <span>🔍</span><span class="btu-lbl">Buscar</span><kbd>Ctrl+K</kbd>
+        </button>
+        <button type="button" class="btn-topbar-util" id="btnTogglePrivacy" title="Modo Privacidad: difumina claves, cédulas y celulares al compartir pantalla (Alt + P)">
+          <span id="icoPrivacy">👁️</span>
+        </button>
+        <button type="button" class="btn-topbar-util" id="btnToggleAlertas" title="Centro de Alertas, Guardia Activa y Backup 1-clic" style="position:relative;">
+          <span>🔔</span>
+          <span id="alertasBadgeDot" style="display:none; position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#ef4444; color:#fff; font-size:9.5px; font-weight:900; align-items:center; justify-content:center; box-shadow:0 0 8px rgba(239,68,68,0.7);">0</span>
         </button>
       </div>
     </div>
@@ -8770,7 +8782,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
             </div>
             <div class="gub-info">
               <div class="gub-branch" style="color:#10b981;">✅ Sistema Sincronizado y Estable</div>
-              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.10.85" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
+              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.0" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
             </div>
           </div>
           <div style="padding: 12px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45;">
@@ -9011,7 +9023,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
                 // Estado: Al día (0 cambios)
                 if (bguBadge) bguBadge.style.display = 'none';
                 if (modalIcon) modalIcon.textContent = '✨';
-                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.10.85" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
+                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.0" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
                 if (modalSubtitle) modalSubtitle.textContent = 'No existen versiones o cambios nuevos disponibles';
                 if (viewPending) viewPending.style.display = 'none';
                 if (viewUpToDate) viewUpToDate.style.display = 'block';
@@ -9986,6 +9998,390 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
   reiniciarTimerInactividad();
 })();
 </script>
+
+<% if (currentUser) { %>
+<style>
+  .btn-topbar-util {
+    display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:999px;
+    background:rgba(15,23,42,0.72); border:1px solid rgba(var(--accent-rgb,56,189,248),0.28);
+    color:var(--text); font-size:11.5px; font-weight:700; cursor:pointer; transition:all .16s ease;
+    line-height:1.2;
+  }
+  .btn-topbar-util:hover {
+    border-color:var(--accent); background:rgba(var(--accent-rgb,56,189,248),0.16);
+    transform:translateY(-1px);
+  }
+  .btn-topbar-util.active {
+    background:rgba(245,158,11,0.22); border-color:#f59e0b; color:#fbbf24;
+    box-shadow:0 0 12px rgba(245,158,11,0.35);
+  }
+  .btn-topbar-util kbd {
+    font-family:var(--mono); font-size:9.5px; padding:1px 5px; border-radius:4px;
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); color:var(--muted);
+  }
+  /* Separadores visuales sutiles por categoría en el Dock superior */
+  .topbar-dock-wrap a:nth-of-type(4),
+  .topbar-dock-wrap a:nth-of-type(8) {
+    position:relative; margin-right:8px !important;
+  }
+  .topbar-dock-wrap a:nth-of-type(4)::after,
+  .topbar-dock-wrap a:nth-of-type(8)::after {
+    content:''; position:absolute; right:-6px; top:22%; height:56%; width:1px;
+    background:rgba(var(--accent-rgb,56,189,248),0.32); pointer-events:none;
+  }
+
+  /* Modo Privacidad (Alt + P): difumina información sensible hasta pasar el mouse */
+  body.privacy-mode .pass-value,
+  body.privacy-mode .clave-revelada,
+  body.privacy-mode .clave-txt,
+  body.privacy-mode .pwd-text,
+  body.privacy-mode [data-sensitive],
+  body.privacy-mode #tbodyRolDisponibilidad td:nth-child(1),
+  body.privacy-mode #tbodyRolDisponibilidad td:nth-child(2),
+  body.privacy-mode .card-pwd,
+  body.privacy-mode .emp-clave {
+    filter:blur(7px) !important; transition:filter .18s ease !important; user-select:none;
+  }
+  body.privacy-mode .pass-value:hover,
+  body.privacy-mode .clave-revelada:hover,
+  body.privacy-mode .clave-txt:hover,
+  body.privacy-mode .pwd-text:hover,
+  body.privacy-mode [data-sensitive]:hover,
+  body.privacy-mode #tbodyRolDisponibilidad td:nth-child(1):hover,
+  body.privacy-mode #tbodyRolDisponibilidad td:nth-child(2):hover {
+    filter:none !important;
+  }
+
+  /* Spotlight Buscador Universal (Ctrl + K) */
+  #spotlightBack {
+    position:fixed; inset:0; z-index:2147483600; display:none; align-items:flex-start; justify-content:center;
+    padding-top:10vh; background:rgba(3,7,18,0.78); backdrop-filter:blur(8px);
+  }
+  #spotlightBack.open { display:flex; }
+  .sp-card {
+    width:min(640px, 94vw); background:var(--panel); border:1.5px solid var(--accent);
+    border-radius:16px; box-shadow:0 26px 80px rgba(0,0,0,0.8); overflow:hidden;
+    display:flex; flex-direction:column; max-height:76vh;
+  }
+  .sp-input-row {
+    display:flex; align-items:center; gap:10px; padding:12px 16px;
+    border-bottom:1px solid var(--panel-edge); background:var(--panel-alt);
+  }
+  .sp-input-row input {
+    flex:1; background:transparent; border:none; outline:none; color:var(--text);
+    font-size:15px; font-weight:600; font-family:inherit;
+  }
+  .sp-list { overflow-y:auto; padding:8px; display:flex; flex-direction:column; gap:3px; }
+  .sp-group {
+    font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--muted); padding:8px 10px 4px;
+  }
+  .sp-item {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 12px; border-radius:10px; cursor:pointer; color:var(--text);
+    text-decoration:none; border:1px solid transparent; transition:all .12s;
+  }
+  .sp-item:hover, .sp-item.sel {
+    background:rgba(var(--accent-rgb,56,189,248),0.14);
+    border-color:rgba(var(--accent-rgb,56,189,248),0.38);
+  }
+  .sp-item-left { display:flex; align-items:center; gap:10px; min-width:0; }
+  .sp-item-title { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sp-item-sub { font-size:11px; color:var(--muted); }
+  .sp-item-act {
+    font-size:11px; font-weight:800; padding:3px 9px; border-radius:7px; flex-shrink:0;
+    background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.38);
+  }
+  .sp-foot {
+    padding:8px 14px; border-top:1px solid var(--panel-edge); background:var(--panel-alt);
+    display:flex; justify-content:space-between; font-size:11px; color:var(--muted);
+  }
+
+  /* Centro de Alertas + Backup 1-clic */
+  #alertasPopover {
+    position:fixed; top:56px; left:18px; z-index:2147483550; display:none;
+    width:min(360px, 92vw); background:var(--panel); border:1.5px solid var(--accent);
+    border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,0.75); overflow:hidden;
+  }
+  #alertasPopover.open { display:block; }
+  .al-head {
+    padding:11px 14px; background:var(--panel-alt); border-bottom:1px solid var(--panel-edge);
+    display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:13px;
+  }
+  .al-body { padding:12px 14px; display:flex; flex-direction:column; gap:10px; font-size:12.5px; }
+  .al-row {
+    padding:9px 11px; border-radius:10px; background:var(--panel-alt); border:1px solid var(--panel-edge);
+    display:flex; align-items:center; justify-content:space-between; gap:8px; text-decoration:none; color:var(--text);
+  }
+  .al-row:hover { border-color:var(--accent); }
+</style>
+
+<!-- Modal Buscador Universal Ctrl+K -->
+<div id="spotlightBack" role="dialog" aria-modal="true" aria-label="Buscador universal">
+  <div class="sp-card">
+    <div class="sp-input-row">
+      <span style="font-size:17px;">🔍</span>
+      <input type="text" id="spInput" placeholder="Buscar empresa (Enter copia clave), nota, Jaivaná o módulo…" autocomplete="off" />
+      <kbd style="font-size:10px; padding:2px 6px; border-radius:5px; background:var(--panel); border:1px solid var(--panel-edge); color:var(--muted);">ESC</kbd>
+    </div>
+    <div class="sp-list" id="spList"></div>
+    <div class="sp-foot">
+      <span>↑↓ navegar · Enter ejecutar / copiar clave</span>
+      <span id="spStatus">Ctrl + K</span>
+    </div>
+  </div>
+</div>
+
+<!-- Popover Centro de Alertas y Backup 1-clic -->
+<div id="alertasPopover">
+  <div class="al-head">
+    <span>🔔 Centro de Alertas y Utilidades</span>
+    <button type="button" id="btnCloseAlertas" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px;">✕</button>
+  </div>
+  <div class="al-body" id="alertasBody">
+    <div style="color:var(--muted); font-size:12px;">Cargando estado…</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* 1. MODO PRIVACIDAD (Alt + P) */
+  var btnPriv = document.getElementById('btnTogglePrivacy');
+  var icoPriv = document.getElementById('icoPrivacy');
+  function aplicarPrivacidad(on) {
+    document.body.classList.toggle('privacy-mode', !!on);
+    if (btnPriv) btnPriv.classList.toggle('active', !!on);
+    if (icoPriv) icoPriv.textContent = on ? '🙈' : '👁️';
+    try { localStorage.setItem('boveda-privacy-mode', on ? '1' : '0'); } catch (_) {}
+  }
+  try {
+    if (localStorage.getItem('boveda-privacy-mode') === '1') aplicarPrivacidad(true);
+  } catch (_) {}
+  if (btnPriv) {
+    btnPriv.addEventListener('click', function(){
+      aplicarPrivacidad(!document.body.classList.contains('privacy-mode'));
+    });
+  }
+
+  /* 2. CENTRO DE ALERTAS + BACKUP 1-CLIC */
+  var btnAl = document.getElementById('btnToggleAlertas');
+  var popAl = document.getElementById('alertasPopover');
+  var bodyAl = document.getElementById('alertasBody');
+  var dotAl = document.getElementById('alertasBadgeDot');
+
+  function cargarAlertasResumen(pintarDetalle) {
+    fetch('/api/alertas-resumen').then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.ok) return;
+      var totalWarn = (d.vencidas || 0) + (d.porVencer || 0);
+      if (dotAl) {
+        if (totalWarn > 0) {
+          dotAl.textContent = String(totalWarn);
+          dotAl.style.display = 'inline-flex';
+        } else {
+          dotAl.style.display = 'none';
+        }
+      }
+      if (!pintarDetalle || !bodyAl) return;
+      var html = '';
+      if (d.guardiaHoy) {
+        html += '<a href="/calendario?verRol=1" class="al-row" style="border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.09);">' +
+          '<div><div style="font-weight:800; color:#fbbf24;">🚨 De Guardia Hoy</div>' +
+          '<div style="font-size:11.5px; color:var(--text);">' + d.guardiaHoy.usuario + ' · ' + (d.guardiaHoy.celular || '') + '</div></div>' +
+          '<span style="font-size:11px; color:#fbbf24;">Ver rol →</span></a>';
+      }
+      if (d.guardiaProxima) {
+        html += '<a href="/calendario?verRol=1" class="al-row">' +
+          '<div><div style="font-weight:700; color:#38bdf8;">📅 Próximo Turno</div>' +
+          '<div style="font-size:11.5px; color:var(--muted);">' + d.guardiaProxima.usuario + ' (' + d.guardiaProxima.inicio + ')</div></div>' +
+          '<span style="font-size:11px; color:var(--muted);">→</span></a>';
+      }
+      html += '<a href="/" class="al-row">' +
+        '<div><div style="font-weight:700;">🔐 Salud de Bóveda (' + d.totalEmpresas + ' empresas)</div>' +
+        '<div style="font-size:11.5px; color:var(--muted);"><span style="color:#ef4444; font-weight:700;">' + d.vencidas + ' vencidas</span> · <span style="color:#f59e0b; font-weight:700;">' + d.porVencer + ' por vencer</span></div></div>' +
+        '<span style="font-size:11px; color:var(--accent);">Ir →</span></a>';
+      html += '<button type="button" id="btnBackupBdRapido" style="width:100%; padding:9px 12px; border-radius:10px; border:1px solid rgba(16,185,129,0.5); background:rgba(16,185,129,0.14); color:#34d399; font-weight:800; font-size:12.5px; cursor:pointer;">💾 Generar y Descargar Backup BD ahora</button>';
+      bodyAl.innerHTML = html;
+      var btnBk = document.getElementById('btnBackupBdRapido');
+      if (btnBk) {
+        btnBk.addEventListener('click', async function(){
+          btnBk.disabled = true;
+          btnBk.textContent = '⏳ Generando backup PostgreSQL…';
+          try {
+            var res = await fetch('/api/sistema/backup-bd', { method: 'POST' });
+            if (!res.ok) throw new Error('Error HTTP ' + res.status);
+            var blob = await res.blob();
+            var cd = res.headers.get('content-disposition') || '';
+            var m = /filename="?([^"]+)"?/i.exec(cd);
+            var fname = m ? m[1] : ('boveda_jira_backup.backup');
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = fname;
+            a.click();
+            btnBk.textContent = '✅ ¡Backup descargado (' + (blob.size / 1048576).toFixed(1) + ' MB)!';
+          } catch (e) {
+            btnBk.textContent = '❌ Error: ' + e.message;
+          } finally {
+            setTimeout(function(){ btnBk.disabled = false; btnBk.textContent = '💾 Generar y Descargar Backup BD ahora'; }, 3500);
+          }
+        });
+      }
+    }).catch(function(){});
+  }
+  cargarAlertasResumen(false);
+
+  if (btnAl && popAl) {
+    btnAl.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = !popAl.classList.contains('open');
+      popAl.classList.toggle('open', open);
+      if (open) cargarAlertasResumen(true);
+    });
+    document.getElementById('btnCloseAlertas').addEventListener('click', function(){ popAl.classList.remove('open'); });
+    document.addEventListener('click', function(e){
+      if (popAl.classList.contains('open') && !popAl.contains(e.target) && e.target !== btnAl) popAl.classList.remove('open');
+    });
+  }
+
+  /* 3. BUSCADOR UNIVERSAL SPOTLIGHT (Ctrl + K) */
+  var spBack = document.getElementById('spotlightBack');
+  var spInput = document.getElementById('spInput');
+  var spList = document.getElementById('spList');
+  var spStatus = document.getElementById('spStatus');
+  var spItems = [];
+  var spIdx = 0;
+  var spTimer = null;
+
+  var MODULOS = [
+    { ico:'🔑', titulo:'Claves Jira por Empresa', sub:'Bóveda principal de contraseñas', url:'/' },
+    { ico:'🐘', titulo:'Formateador y Revisor SQL', sub:'Masivo Excel, Funciones, Triggers, Validador', url:'/sql' },
+    { ico:'📄', titulo:'Jasper Studio (.jasper / .jrxml)', sub:'Editor visual, Todo-en-Uno y compilador', url:'/jasper' },
+    { ico:'📅', titulo:'Calendario y Disponibilidad', sub:'Guardias 24/7, OCR de turnos y reuniones', url:'/calendario' },
+    { ico:'🔍', titulo:'Visor Diff / Comparador', sub:'Comparar SQL, texto y archivos', url:'/visor' },
+    { ico:'📝', titulo:'Apuntes y Notas', sub:'Documentación, comandos y capturas', url:'/notas' },
+    { ico:'🚀', titulo:'Jaivaná', sub:'Notas técnicas y respaldos Jaivaná', url:'/jaivana' },
+    { ico:'📊', titulo:'Informe Mensual', sub:'Consolidado y exportación', url:'/informe' },
+    { ico:'💼', titulo:'Viáticos y Legalización', sub:'Solicitud y legalización de gastos PDF', url:'/viaticos' },
+    { ico:'🔗', titulo:'Enlaces Rápidos', sub:'Accesos directos guardados', url:'/enlaces' },
+    { ico:'🗑️', titulo:'Papelera', sub:'Elementos eliminados recuperables', url:'/papelera' }
+  ];
+
+  function abrirSpotlight() {
+    if (!spBack) return;
+    spBack.classList.add('open');
+    spInput.value = '';
+    buscarSpotlight('');
+    setTimeout(function(){ spInput.focus(); }, 30);
+  }
+  function cerrarSpotlight() {
+    if (spBack) spBack.classList.remove('open');
+  }
+  function renderSpItems() {
+    spList.innerHTML = '';
+    var lastGrp = '';
+    spItems.forEach(function(it, idx){
+      if (it.grp !== lastGrp) {
+        lastGrp = it.grp;
+        var g = document.createElement('div');
+        g.className = 'sp-group';
+        g.textContent = lastGrp;
+        spList.appendChild(g);
+      }
+      var row = document.createElement('div');
+      row.className = 'sp-item' + (idx === spIdx ? ' sel' : '');
+      row.innerHTML =
+        '<div class="sp-item-left"><span style="font-size:16px;">' + it.ico + '</span><div style="min-width:0;">' +
+        '<div class="sp-item-title">' + it.titulo.replace(/</g,'&lt;') + '</div>' +
+        '<div class="sp-item-sub">' + (it.sub || '').replace(/</g,'&lt;') + '</div></div></div>' +
+        '<span class="sp-item-act">' + it.act + '</span>';
+      row.addEventListener('mouseenter', function(){ spIdx = idx; actualizarSelSp(); });
+      row.addEventListener('click', function(){ ejecutarSpItem(it); });
+      spList.appendChild(row);
+    });
+    if (!spItems.length) {
+      spList.innerHTML = '<div style="padding:18px; text-align:center; color:var(--muted); font-size:13px;">Sin resultados para esa búsqueda</div>';
+    }
+  }
+  function actualizarSelSp() {
+    var nodes = spList.querySelectorAll('.sp-item');
+    nodes.forEach(function(n, i){ n.classList.toggle('sel', i === spIdx); });
+    if (nodes[spIdx]) nodes[spIdx].scrollIntoView({ block: 'nearest' });
+  }
+  async function ejecutarSpItem(it) {
+    if (!it) return;
+    if (it.tipo === 'empresa') {
+      spStatus.textContent = '⏳ Copiando clave…';
+      try {
+        var res = await fetch('/empresa/' + it.id + '/clave');
+        var data = await res.json();
+        if (data && data.clave) {
+          await navigator.clipboard.writeText(data.clave);
+          fetch('/empresa/' + it.id + '/registrar-copia', { method: 'POST' }).catch(function(){});
+          spStatus.textContent = '✅ Clave de ' + it.titulo + ' copiada';
+          setTimeout(cerrarSpotlight, 550);
+          return;
+        }
+      } catch (_) {}
+      window.location.href = '/?q=' + encodeURIComponent(it.titulo);
+    } else if (it.url) {
+      window.location.href = it.url;
+    }
+  }
+  function buscarSpotlight(q) {
+    var ql = (q || '').trim().toLowerCase();
+    fetch('/api/buscar-global?q=' + encodeURIComponent(q || '')).then(function(r){ return r.json(); }).then(function(d){
+      spItems = [];
+      if (d && d.ok) {
+        (d.empresas || []).forEach(function(e){
+          spItems.push({ grp:'🔑 Empresas (Enter copia la clave)', ico:'🏢', tipo:'empresa', id:e.id, titulo:e.empresa, sub:'Clic o Enter para copiar contraseña al portapapeles', act:'📋 Copiar clave' });
+        });
+        (d.notas || []).forEach(function(n){
+          spItems.push({ grp:'📝 Notas', ico:'📄', titulo:n.titulo, sub:n.categoria, url:'/notas?q=' + encodeURIComponent(n.titulo), act:'Abrir →' });
+        });
+        (d.jaivana || []).forEach(function(j){
+          spItems.push({ grp:'🚀 Jaivaná', ico:'🚀', titulo:j.titulo, sub:j.categoria, url:'/jaivana?q=' + encodeURIComponent(j.titulo), act:'Abrir →' });
+        });
+      }
+      MODULOS.forEach(function(m){
+        if (!ql || (m.titulo + ' ' + m.sub).toLowerCase().indexOf(ql) >= 0) {
+          spItems.push({ grp:'🧭 Módulos', ico:m.ico, titulo:m.titulo, sub:m.sub, url:m.url, act:'Ir →' });
+        }
+      });
+      spIdx = 0;
+      spStatus.textContent = spItems.length + ' resultado(s)';
+      renderSpItems();
+    }).catch(function(){});
+  }
+
+  var btnSp = document.getElementById('btnOpenSpotlight');
+  if (btnSp) btnSp.addEventListener('click', abrirSpotlight);
+  if (spBack) spBack.addEventListener('click', function(e){ if (e.target === spBack) cerrarSpotlight(); });
+  if (spInput) {
+    spInput.addEventListener('input', function(){
+      clearTimeout(spTimer);
+      var v = this.value;
+      spTimer = setTimeout(function(){ buscarSpotlight(v); }, 140);
+    });
+    spInput.addEventListener('keydown', function(e){
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (spItems.length) { spIdx = (spIdx + 1) % spItems.length; actualizarSelSp(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (spItems.length) { spIdx = (spIdx - 1 + spItems.length) % spItems.length; actualizarSelSp(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); ejecutarSpItem(spItems[spIdx]); }
+      else if (e.key === 'Escape') { e.preventDefault(); cerrarSpotlight(); }
+    });
+  }
+
+  document.addEventListener('keydown', function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (spBack && spBack.classList.contains('open')) cerrarSpotlight();
+      else abrirSpotlight();
+    } else if (e.altKey && e.key.toLowerCase() === 'p') {
+      e.preventDefault();
+      aplicarPrivacidad(!document.body.classList.contains('privacy-mode'));
+    }
+  });
+})();
+</script>
+<% } %>
 
 </body>
 </html>

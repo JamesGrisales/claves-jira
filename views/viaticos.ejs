@@ -923,5 +923,59 @@ $('btnFirmaJaivanaA').addEventListener('click', cargarFirmaJaivana);
 $('btnFirmaJaivanaL').addEventListener('click', cargarFirmaJaivana);
 actualizarVistaFirma();
 
+/* Mini gráfica visual en vivo de distribución de viáticos */
+(function(){
+  var wrap = document.querySelector('.wrap') || document.body;
+  var box = document.createElement('div');
+  box.id = 'viaticosMiniChart';
+  box.style.cssText = 'margin:14px 0; padding:12px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--panel-edge); display:flex; flex-direction:column; gap:8px;';
+  box.innerHTML =
+    '<div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:var(--accent);">' +
+      '<span>📈 Distribución visual de gastos (en vivo)</span>' +
+      '<span id="vmcTotal" style="color:#34d399; font-family:var(--mono);">$0</span>' +
+    '</div>' +
+    '<div id="vmcBars" style="display:flex; flex-direction:column; gap:6px;"></div>';
+  var anchor = document.querySelector('.vt-tabs') || document.querySelector('h1');
+  if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor.nextSibling);
+  else wrap.prepend(box);
+
+  var palette = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa', '#f472b6', '#fb923c'];
+  function updateChart() {
+    var items = [];
+    document.querySelectorAll('table tr').forEach(function(tr){
+      if (tr.offsetParent === null) return;
+      var inps = tr.querySelectorAll('input[type="number"], input[inputmode="numeric"]');
+      if (!inps.length) return;
+      var sum = 0;
+      inps.forEach(function(i){ var v = parseFloat(String(i.value || '0').replace(/[^\d.-]/g, '')); if (!isNaN(v) && v > 0) sum += v; });
+      if (sum <= 0) return;
+      var lblInp = tr.querySelector('input[type="text"]');
+      var lbl = (lblInp && lblInp.value.trim()) || (tr.cells[0] && tr.cells[0].textContent.trim()) || 'Concepto';
+      lbl = lbl.slice(0, 32);
+      items.push({ lbl: lbl, val: sum });
+    });
+    var total = items.reduce(function(acc, x){ return acc + x.val; }, 0);
+    var totEl = document.getElementById('vmcTotal');
+    var barsEl = document.getElementById('vmcBars');
+    if (totEl) totEl.textContent = '$' + total.toLocaleString('es-CO');
+    if (!barsEl) return;
+    if (!items.length) {
+      barsEl.innerHTML = '<div style="font-size:11.5px; color:var(--muted);">Ingresa valores en los conceptos para ver la distribución gráfica.</div>';
+      return;
+    }
+    barsEl.innerHTML = items.slice(0, 6).map(function(it, idx){
+      var pct = total ? Math.max(4, Math.round((it.val / total) * 100)) : 0;
+      var col = palette[idx % palette.length];
+      return '<div style="display:flex; flex-direction:column; gap:2px;">' +
+        '<div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text);"><span>' + it.lbl.replace(/</g,'&lt;') + '</span><span style="font-family:var(--mono); color:var(--muted);">$' + it.val.toLocaleString('es-CO') + ' (' + pct + '%)</span></div>' +
+        '<div style="height:6px; border-radius:999px; background:rgba(148,163,184,0.16); overflow:hidden;"><div style="height:100%; width:' + pct + '%; background:' + col + '; border-radius:999px; transition:width .3s ease;"></div></div>' +
+      '</div>';
+    }).join('');
+  }
+  document.addEventListener('input', function(){ setTimeout(updateChart, 50); });
+  document.addEventListener('click', function(){ setTimeout(updateChart, 120); });
+  setTimeout(updateChart, 200);
+})();
+
 })();
 </script>

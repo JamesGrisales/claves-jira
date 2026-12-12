@@ -1636,6 +1636,12 @@
     </div>
   </div>
 
+  <!-- TARJETA RÁPIDA: DE GUARDIA HOY Y PRÓXIMO TURNO -->
+  <div id="guardiaResumenCard" style="display:none; margin:0 0 14px; padding:12px 16px; border-radius:14px; background:var(--panel); border:1px solid var(--panel-edge); grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+    <div id="guardiaHoyBox" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.32);"></div>
+    <div id="guardiaProxBox" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:10px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.32);"></div>
+  </div>
+
   <!-- DISTRIBUCIÓN DEL CALENDARIO -->
   <div class="cal-layout">
     <div>
@@ -2046,9 +2052,71 @@
             banner.style.display = 'none';
           }
         }
+        renderGuardiaResumenCard();
       }
       if (cb) cb();
     }).catch(function(e) { if (cb) cb(); });
+  }
+
+  function renderGuardiaResumenCard() {
+    var card = $('guardiaResumenCard');
+    var boxHoy = $('guardiaHoyBox');
+    var boxProx = $('guardiaProxBox');
+    if (!card || !boxHoy || !boxProx) return;
+    if (!turnosDisponibilidad || !turnosDisponibilidad.length) {
+      card.style.display = 'none';
+      return;
+    }
+    var now = new Date();
+    var ymdHoy = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    var actual = turnosDisponibilidad.find(function(t){ return ymdHoy >= t.inicio && ymdHoy <= t.fin; });
+    var proximos = turnosDisponibilidad.filter(function(t){ return t.inicio > ymdHoy; }).sort(function(a, b){ return a.inicio.localeCompare(b.inicio); });
+    var prox = proximos[0] || null;
+    if (!actual && !prox) { card.style.display = 'none'; return; }
+
+    function fmtRango(t) {
+      if (!t) return '';
+      var i = t.inicio.split('-'), f = t.fin.split('-');
+      return i[2] + '/' + i[1] + ' → ' + f[2] + '/' + f[1] + '/' + f[0];
+    }
+    function buildActions(t) {
+      if (!t || !t.celular) return '';
+      var clean = String(t.celular).replace(/\D/g, '');
+      var wa = clean.length === 10 ? ('57' + clean) : clean;
+      return '<div style="display:flex; gap:6px; flex-shrink:0;">' +
+        '<button type="button" class="secondary btn-copy-cel" data-cel="' + clean + '" style="padding:4px 8px; font-size:11px; border-radius:7px;" title="Copiar celular">📋 ' + clean + '</button>' +
+        '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener" style="padding:4px 8px; font-size:11px; border-radius:7px; background:rgba(37,211,102,0.18); color:#4ade80; border:1px solid rgba(37,211,102,0.45); text-decoration:none; font-weight:700;" title="Abrir WhatsApp">💬 WA</a>' +
+      '</div>';
+    }
+
+    if (actual) {
+      boxHoy.innerHTML =
+        '<div style="min-width:0;"><div style="font-size:10.5px; font-weight:800; color:#34d399; text-transform:uppercase;">🟢 De Guardia Hoy</div>' +
+        '<div style="font-size:13.5px; font-weight:800; color:var(--text);">' + actual.usuario + '</div>' +
+        '<div style="font-size:11.5px; color:var(--muted);">' + fmtRango(actual) + '</div></div>' + buildActions(actual);
+    } else {
+      boxHoy.innerHTML = '<div><div style="font-size:10.5px; font-weight:800; color:var(--muted); text-transform:uppercase;">🟢 De Guardia Hoy</div><div style="font-size:12.5px; color:var(--muted);">Sin turno asignado para hoy</div></div>';
+    }
+
+    if (prox) {
+      boxProx.innerHTML =
+        '<div style="min-width:0;"><div style="font-size:10.5px; font-weight:800; color:#38bdf8; text-transform:uppercase;">📅 Próximo Turno</div>' +
+        '<div style="font-size:13.5px; font-weight:800; color:var(--text);">' + prox.usuario + '</div>' +
+        '<div style="font-size:11.5px; color:var(--muted);">' + fmtRango(prox) + '</div></div>' + buildActions(prox);
+    } else {
+      boxProx.innerHTML = '<div><div style="font-size:10.5px; font-weight:800; color:var(--muted); text-transform:uppercase;">📅 Próximo Turno</div><div style="font-size:12.5px; color:var(--muted);">No hay turnos futuros programados</div></div>';
+    }
+
+    card.querySelectorAll('.btn-copy-cel').forEach(function(b){
+      b.addEventListener('click', function(){
+        var c = this.getAttribute('data-cel');
+        navigator.clipboard.writeText(c).then(function(){
+          b.textContent = '✅ Copiado';
+          setTimeout(function(){ b.textContent = '📋 ' + c; }, 1400);
+        });
+      });
+    });
+    card.style.display = 'grid';
   }
 
 
