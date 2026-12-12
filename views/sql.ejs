@@ -7488,11 +7488,12 @@ document.addEventListener('keydown', function(e){
 
   renderTabs();
 
-  // Activar resaltado de sintaxis SQL en Funciones/Triggers (#fnEntrada) y Envolver SQL (#ewEntrada)
+  // Activar resaltado de sintaxis SQL en Funciones/Triggers (#fnEntrada), Envolver SQL (#ewEntrada) y Lista (#lsEntrada)
   if (window.attachSqlHighlight) {
     setTimeout(function(){
       if ($('fnEntrada')) window.attachSqlHighlight($('fnEntrada'), { height: 'calc(100vh - 290px)' });
       if ($('ewEntrada')) window.attachSqlHighlight($('ewEntrada'), { height: 'calc(100vh - 290px)' });
+      if ($('lsEntrada')) window.attachSqlHighlight($('lsEntrada'), { height: '180px' });
     }, 60);
   }
 })();

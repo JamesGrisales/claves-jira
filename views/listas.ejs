@@ -278,5 +278,9 @@ window.listasAlpineApp = function() {
   $('bLimpiar').addEventListener('click', function(){ entrada.value = ''; generar(); entrada.focus(); });
 
   generar();
+  if (window.attachSqlHighlight) {
+    window.attachSqlHighlight(entrada);
+    window.attachSqlHighlight(salida);
+  }
 })();
 </script>
