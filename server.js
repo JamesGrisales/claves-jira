@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.11.5";
+    return require("./package.json").version || "2.11.6";
   } catch(e) {
-    return "2.11.5";
+    return "2.11.6";
   }
 }
 
@@ -2367,7 +2367,7 @@ app.get("/informe/empresas", requireLogin, async (req, res) => {
   }
 });
 
-app.post("/informe/pdf", requireLogin, express.json({ limit: "512kb" }), async (req, res) => {
+app.post("/informe/pdf", requireLogin, express.json({ limit: "20mb" }), async (req, res) => {
   try {
     const { generarInformePdf } = require("./informe-pdf");
     const { buffer, filename } = await generarInformePdf(req.body || {});
@@ -2448,7 +2448,7 @@ app.post("/informe/probar-smtp", requireLogin, express.json(), async (req, res) 
   }
 });
 
-app.post("/informe/enviar-email", requireLogin, express.json({ limit: "1mb" }), async (req, res) => {
+app.post("/informe/enviar-email", requireLogin, express.json({ limit: "20mb" }), async (req, res) => {
   try {
     const { to, cc, asunto, mensaje, reporte, tecnico, cargo, smtp: clientSmtp } = req.body || {};
 
@@ -2563,7 +2563,7 @@ app.post("/informe/abrir-enviados", requireLogin, (req, res) => {
   return res.json({ ok: true, mensaje: "Abriendo Elementos Enviados en Outlook..." });
 });
 
-app.post("/informe/abrir-outlook", requireLogin, express.json({ limit: "1mb" }), async (req, res) => {
+app.post("/informe/abrir-outlook", requireLogin, express.json({ limit: "20mb" }), async (req, res) => {
   try {
     const { to, cc, asunto, mensaje, reporte, tecnico, cargo } = req.body || {};
     // Persistir destinatarios en segundo plano para futuros informes

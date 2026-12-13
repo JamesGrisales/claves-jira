@@ -414,8 +414,22 @@
     <div class="card bloque">
       <h2>Observaciones</h2>
       <div class="campo">
-        <textarea id="observaciones" maxlength="3000" placeholder="Escribe aquí cualquier observación adicional del día…"></textarea>
+        <textarea id="observaciones" maxlength="3000" placeholder="Escribe aquí cualquier observación adicional del día… (también puedes pegar capturas con Ctrl + V)"></textarea>
         <div class="obs-pie"><span>Sale en el PDF debajo de la tabla. Si lo dejas vacío, no aparece.</span><span id="obsCnt">0 / 3000</span></div>
+
+        <!-- Zona de imágenes centradas para Observaciones -->
+        <div id="obsImgZone" style="margin-top:8px; padding:10px; border-radius:10px; background:var(--panel-alt); border:1px dashed var(--panel-edge); display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11.5px; color:var(--muted);">📷 <b>Evidencia / Imágenes en Observaciones</b> (salen centradas en el PDF)</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="file" id="obsImgInput" accept="image/*" multiple style="display:none;">
+              <button type="button" class="secondary" id="btnObsAddImg" style="padding:4px 10px; font-size:11.5px; font-weight:700;">＋ Agregar imagen</button>
+              <button type="button" class="secondary" id="btnObsClearImgs" style="display:none; padding:4px 8px; font-size:11px; color:#f87171;">Limpiar</button>
+            </div>
+          </div>
+          <div id="obsImgHint" style="font-size:11px; color:var(--muted);">Puedes pegar una captura directo con <code>Ctrl + V</code> dentro de Observaciones, arrastrar una imagen aquí o pulsar «＋ Agregar imagen» (máx. 6).</div>
+          <div id="obsImgList" style="display:none; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:8px;"></div>
+        </div>
       </div>
     </div>
 
@@ -1275,6 +1289,7 @@ function leer(){
     fecha: $('fecha').value, hora: $('hora').value, horaFormato: $('horaFormato').value,
     filas: filas,
     observaciones: $('observaciones').value,
+    observacionesImagenes: obsImagenes.slice(),
     ticket: $('ticket').value, numeroTicket: $('numeroTicket').value,
     resumen: {
       empresas: $('r_empresas').value, aceptados: $('r_aceptados').value, pendientes: $('r_pendientes').value,
@@ -1288,6 +1303,8 @@ function pintar(d){
   $('fecha').value = d.fecha; $('hora').value = d.hora; $('horaFormato').value = d.horaFormato || 'word';
   pintarFilas(d.filas);
   $('observaciones').value = d.observaciones || ''; contarObs();
+  obsImagenes = Array.isArray(d.observacionesImagenes) ? d.observacionesImagenes.slice(0, 6) : [];
+  renderObsImagenes();
   $('ticket').value = d.ticket === 'No' ? 'No' : 'Si';
   actualizarBotonesTicket($('ticket').value);
   $('numeroTicket').value = d.numeroTicket || '';
@@ -1331,6 +1348,107 @@ function elegirTicket(val){
 }
 window.elegirTicket = elegirTicket;
 window.actualizarBotonesTicket = actualizarBotonesTicket;
+var obsImagenes = [];
+
+function renderObsImagenes() {
+  var list = $('obsImgList');
+  var btnClr = $('btnObsClearImgs');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!obsImagenes.length) {
+    list.style.display = 'none';
+    if (btnClr) btnClr.style.display = 'none';
+    return;
+  }
+  list.style.display = 'grid';
+  if (btnClr) btnClr.style.display = '';
+  obsImagenes.forEach(function(im, idx){
+    var card = document.createElement('div');
+    card.style.cssText = 'position:relative; border-radius:8px; overflow:hidden; border:1px solid var(--panel-edge); background:var(--panel); display:flex; flex-direction:column;';
+    card.innerHTML =
+      '<img src="' + im.dataUrl + '" style="width:100%; height:72px; object-fit:contain; background:#0b1120; display:block;">' +
+      '<div style="padding:3px 6px; font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (im.nombre || ('Captura ' + (idx + 1))).replace(/</g,'&lt;') + '</div>' +
+      '<button type="button" title="Quitar imagen" style="position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; border:none; background:rgba(239,68,68,0.9); color:#fff; font-size:11px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;">✕</button>';
+    card.querySelector('button').addEventListener('click', function(){
+      obsImagenes.splice(idx, 1);
+      renderObsImagenes();
+      if (typeof programar === 'function') programar();
+      else if (typeof vistaPrevia === 'function') vistaPrevia();
+    });
+    list.appendChild(card);
+  });
+}
+
+function agregarArchivoImagenObs(file) {
+  if (!file || !file.type || file.type.indexOf('image/') !== 0) return;
+  if (obsImagenes.length >= 6) {
+    alert('Máximo 6 imágenes en Observaciones.');
+    return;
+  }
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      var maxW = 1400;
+      var w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      var dataUrl = c.toDataURL('image/jpeg', 0.88);
+      obsImagenes.push({ dataUrl: dataUrl, nombre: file.name || ('Captura_' + (obsImagenes.length + 1) + '.jpg') });
+      renderObsImagenes();
+      if (typeof programar === 'function') programar();
+      else if (typeof vistaPrevia === 'function') vistaPrevia();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+if ($('btnObsAddImg') && $('obsImgInput')) {
+  $('btnObsAddImg').addEventListener('click', function(){ $('obsImgInput').click(); });
+  $('obsImgInput').addEventListener('change', function(){
+    Array.from(this.files || []).forEach(agregarArchivoImagenObs);
+    this.value = '';
+  });
+}
+if ($('btnObsClearImgs')) {
+  $('btnObsClearImgs').addEventListener('click', function(){
+    obsImagenes = [];
+    renderObsImagenes();
+    if (typeof programar === 'function') programar();
+    else if (typeof vistaPrevia === 'function') vistaPrevia();
+  });
+}
+if ($('obsImgZone')) {
+  ['dragover', 'dragenter'].forEach(function(ev){
+    $('obsImgZone').addEventListener(ev, function(e){ e.preventDefault(); $('obsImgZone').style.borderColor = 'var(--accent)'; });
+  });
+  ['dragleave', 'drop'].forEach(function(ev){
+    $('obsImgZone').addEventListener(ev, function(e){ e.preventDefault(); $('obsImgZone').style.borderColor = ''; });
+  });
+  $('obsImgZone').addEventListener('drop', function(e){
+    if (e.dataTransfer && e.dataTransfer.files) Array.from(e.dataTransfer.files).forEach(agregarArchivoImagenObs);
+  });
+}
+function manejarPegadoObs(e) {
+  var items = (e.clipboardData && e.clipboardData.items) ? e.clipboardData.items : [];
+  var encontro = false;
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].type && items[i].type.indexOf('image/') === 0) {
+      var f = items[i].getAsFile();
+      if (f) { agregarArchivoImagenObs(f); encontro = true; }
+    }
+  }
+  if (encontro) e.preventDefault();
+}
+if ($('observaciones')) $('observaciones').addEventListener('paste', manejarPegadoObs);
+if ($('obsImgZone')) $('obsImgZone').addEventListener('paste', manejarPegadoObs);
+
 function contarObs(){ $('obsCnt').textContent = $('observaciones').value.length + ' / 3000'; }
 function guardar(){ try { localStorage.setItem(KEY, JSON.stringify(leer())); } catch (e) {} }
 

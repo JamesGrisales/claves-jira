@@ -93,6 +93,12 @@ function normalizar(d) {
     horaFormato: ["word", "12h", "24h"].includes(d.horaFormato) ? d.horaFormato : "word",
     filas,
     observaciones: limpiarMultilinea(d.observaciones, 3000),
+    observacionesImagenes: Array.isArray(d.observacionesImagenes)
+      ? d.observacionesImagenes
+          .filter((im) => im && typeof im.dataUrl === "string" && /^data:image\/(png|jpe?g);base64,/i.test(im.dataUrl))
+          .slice(0, 6)
+          .map((im) => ({ dataUrl: im.dataUrl, nombre: limpiar(im.nombre || "", 80) }))
+      : [],
     ticket: String(d.ticket || "").toLowerCase() === "no" ? "No" : "Si",
     numeroTicket: limpiar(d.numeroTicket, 60),
     resumen: {
@@ -240,24 +246,56 @@ function generarInformePdf(datos) {
         y += alto;
       });
 
-      // Observaciones (opcional): va debajo de la tabla y solo sale si tiene texto,
+      // Observaciones (opcional): va debajo de la tabla (texto y/o imágenes centradas),
       // así el informe sin observaciones queda idéntico al formato original.
       let referencia = y; // borde inferior de la tabla
-      if (d.observaciones) {
+      const tieneImgsObs = Array.isArray(d.observacionesImagenes) && d.observacionesImagenes.length > 0;
+      if (d.observaciones || tieneImgsObs) {
         let b = y + 26;
         if (b > LIMITE - 40) { nuevaPagina(); b = BASE_TITULO_PAG_NUEVA; }
         texto(doc, "Observaciones:", 85.2, b, SANS_B, 12);
         let cur = b + 18;
         let ultima = b;
-        d.observaciones.split("\n").forEach((parrafo) => {
-          if (parrafo === "") { cur += 13.8; return; }
-          partir(doc, parrafo, 468, SANS, 12).forEach((l) => {
-            if (cur > LIMITE - 4) { nuevaPagina(); cur = BASE_TITULO_PAG_NUEVA; }
-            texto(doc, l, 85.2, cur, SANS, 12);
-            ultima = cur;
-            cur += 13.8;
+        if (d.observaciones) {
+          d.observaciones.split("\n").forEach((parrafo) => {
+            if (parrafo === "") { cur += 13.8; return; }
+            partir(doc, parrafo, 468, SANS, 12).forEach((l) => {
+              if (cur > LIMITE - 4) { nuevaPagina(); cur = BASE_TITULO_PAG_NUEVA; }
+              texto(doc, l, 85.2, cur, SANS, 12);
+              ultima = cur;
+              cur += 13.8;
+            });
           });
-        });
+        }
+        if (tieneImgsObs) {
+          const maxW = 430;
+          const maxH = 230;
+          let imgY = d.observaciones ? (ultima + 14) : (b + 14);
+          for (const im of d.observacionesImagenes) {
+            try {
+              const m = /^data:image\/(png|jpe?g);base64,(.+)$/i.exec(im.dataUrl);
+              if (!m) continue;
+              const buf = Buffer.from(m[2], "base64");
+              const imgObj = doc.openImage(buf);
+              const scale = Math.min(maxW / imgObj.width, maxH / imgObj.height, 1);
+              const drawW = imgObj.width * scale;
+              const drawH = imgObj.height * scale;
+              if (imgY + drawH > LIMITE - 8) {
+                nuevaPagina();
+                imgY = BASE_TITULO_PAG_NUEVA;
+              }
+              const imgX = (W - drawW) / 2;
+              doc.save();
+              doc.rect(imgX - 1, imgY - 1, drawW + 2, drawH + 2).lineWidth(0.6).strokeColor("#cbd5e1").stroke();
+              doc.restore();
+              doc.image(imgObj, imgX, imgY, { width: drawW, height: drawH });
+              imgY += drawH + 14;
+              ultima = imgY;
+            } catch (eImg) {
+              console.error("Error incrustando imagen en observaciones del PDF:", eImg.message);
+            }
+          }
+        }
         referencia = ultima - 5; // el siguiente bloque conserva la separación normal
       }
 
