@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.11.31";
+    return require("./package.json").version || "2.11.32";
   } catch(e) {
-    return "2.11.31";
+    return "2.11.32";
   }
 }
 
@@ -3231,8 +3231,8 @@ app.get("/api/alertas-resumen", requireLogin, async (req, res) => {
     const [empRes, guardHoy, guardProx] = await Promise.all([
       pool.query(`
         SELECT
-          COUNT(*) FILTER (WHERE NOW() - updated_at > INTERVAL '30 days')::int AS vencidas,
-          COUNT(*) FILTER (WHERE NOW() - updated_at > INTERVAL '20 days' AND NOW() - updated_at <= INTERVAL '30 days')::int AS por_vencer,
+          COUNT(*) FILTER (WHERE updated_at IS NOT NULL AND (CURRENT_DATE - updated_at::date) > 30)::int AS vencidas,
+          COUNT(*) FILTER (WHERE updated_at IS NOT NULL AND (CURRENT_DATE - updated_at::date) >= 25 AND (CURRENT_DATE - updated_at::date) <= 30)::int AS por_vencer,
           COUNT(*)::int AS total
         FROM companies
       `),
