@@ -977,5 +977,216 @@ actualizarVistaFirma();
   setTimeout(updateChart, 200);
 })();
 
+/* =========================================================================
+   FACTURAS Y SOPORTES DE VIÁTICOS (PostgreSQL) + DESCARGA CARPETA .ZIP
+   ========================================================================= */
+(function(){
+  var wrap = document.querySelector('.wrap') || document.body;
+  var sec = document.createElement('div');
+  sec.id = 'viaticosSoportesCard';
+  sec.className = 'card';
+  sec.style.cssText = 'margin:16px 0 24px; padding:16px 18px; border-radius:14px; background:var(--panel); border:1.5px solid rgba(var(--accent-rgb,56,189,248),0.32); display:flex; flex-direction:column; gap:12px;';
+  sec.innerHTML =
+    '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">' +
+      '<div>' +
+        '<h3 style="margin:0; font-size:15px; font-weight:800; color:var(--text); display:flex; align-items:center; gap:8px;">📎 Facturas y Soportes del Viaje <span id="vtSopCnt" style="font-size:11px; padding:2px 9px; border-radius:999px; background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.35);">0 archivos</span></h3>' +
+        '<div style="font-size:12px; color:var(--muted); margin-top:3px;">Sube aquí todas las facturas, recibos de hotel, peajes o fotos (guardados en PostgreSQL) y descarga todo junto en una carpeta <code>.ZIP</code> con los PDFs de Anticipo y Legalización.</div>' +
+      '</div>' +
+      '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+        '<label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text); cursor:pointer;"><input type="checkbox" id="vtZipIncA" checked> Anticipo PDF</label>' +
+        '<label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text); cursor:pointer;"><input type="checkbox" id="vtZipIncL" checked> Legalización PDF</label>' +
+        '<button type="button" id="btnVtDescargarZip" style="padding:8px 15px; border-radius:9px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#042014; font-weight:800; font-size:12.5px; cursor:pointer; box-shadow:0 4px 16px rgba(16,185,129,0.3);">📦 Descargar Carpeta Completa (.ZIP)</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div id="vtSopDrop" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 14px; border-radius:10px; background:var(--panel-alt); border:1.5px dashed var(--panel-edge); cursor:pointer;">' +
+      '<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">' +
+        '<input type="file" id="vtSopInput" multiple accept="image/*,.pdf,.xlsx,.xls,.doc,.docx,.txt" style="display:none;">' +
+        '<span style="font-size:20px;">📂</span>' +
+        '<div>' +
+          '<div style="font-size:12.5px; font-weight:700; color:var(--text);">Haz clic para subir facturas/soportes, arrástralos aquí o pega una foto con <kbd style="padding:1px 5px; border-radius:4px; background:var(--panel); border:1px solid var(--panel-edge); font-size:10.5px;">Ctrl + V</kbd></div>' +
+          '<div id="vtSopStatus" style="font-size:11px; color:var(--muted); margin-top:2px;">Soporta PDF, JPG, PNG, Excel y Word (hasta 25 MB por archivo).</div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex; align-items:center; gap:8px;" onclick="event.stopPropagation();">' +
+        '<select id="vtSopCatDefault" style="padding:5px 8px; font-size:12px; border-radius:7px; background:var(--panel); border:1px solid var(--panel-edge); color:var(--text);" title="Categoría para los archivos que subas">' +
+          '<option value="Factura">🧾 Factura</option>' +
+          '<option value="Hotel">🏨 Hotel</option>' +
+          '<option value="Transporte">🚌 Transporte</option>' +
+          '<option value="Alimentacion">🍽️ Alimentación</option>' +
+          '<option value="Peaje">🛣️ Peaje</option>' +
+          '<option value="Otro">📎 Otro soporte</option>' +
+        '</select>' +
+        '<button type="button" class="secondary" id="btnVtLimpiarSoportes" style="display:none; padding:5px 10px; font-size:11.5px; color:#f87171;">🧹 Limpiar todos</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div id="vtSopGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px;"></div>';
+
+  var anchor = document.getElementById('viaticosMiniChart');
+  if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sec, anchor.nextSibling);
+  else wrap.appendChild(sec);
+
+  var CATS = ['Factura', 'Hotel', 'Transporte', 'Alimentacion', 'Peaje', 'Otro'];
+  var drop = document.getElementById('vtSopDrop');
+  var inp = document.getElementById('vtSopInput');
+  var grid = document.getElementById('vtSopGrid');
+  var cnt = document.getElementById('vtSopCnt');
+  var stTxt = document.getElementById('vtSopStatus');
+  var btnClr = document.getElementById('btnVtLimpiarSoportes');
+  var btnZip = document.getElementById('btnVtDescargarZip');
+
+  function fmtSize(b) {
+    if (!b) return '0 KB';
+    return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  }
+
+  function cargarSoportes() {
+    fetch('/api/viaticos/soportes').then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.ok) return;
+      var list = d.soportes || [];
+      cnt.textContent = list.length + (list.length === 1 ? ' archivo' : ' archivos');
+      btnClr.style.display = list.length ? '' : 'none';
+      grid.innerHTML = '';
+      if (!list.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1; font-size:12px; color:var(--muted); text-align:center; padding:8px;">Aún no has cargado facturas ni soportes para este viaje.</div>';
+        return;
+      }
+      list.forEach(function(s, idx){
+        var isImg = (s.mime || '').indexOf('image/') === 0;
+        var isPdf = (s.mime || '').indexOf('pdf') >= 0 || /\.pdf$/i.test(s.nombre_archivo || '');
+        var card = document.createElement('div');
+        card.style.cssText = 'border-radius:10px; overflow:hidden; border:1px solid var(--panel-edge); background:var(--panel-alt); display:flex; flex-direction:column;';
+        var previewHtml = isImg
+          ? '<a href="/api/viaticos/soportes/' + s.id + '" target="_blank" style="display:block; height:96px; background:#090d16; overflow:hidden;"><img src="/api/viaticos/soportes/' + s.id + '" style="width:100%; height:100%; object-fit:contain;"></a>'
+          : '<a href="/api/viaticos/soportes/' + s.id + '" target="_blank" style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:96px; background:#090d16; text-decoration:none; color:var(--accent); gap:4px;"><span style="font-size:28px;">' + (isPdf ? '📄' : '📎') + '</span><span style="font-size:10.5px; font-weight:700;">' + (isPdf ? 'Abrir PDF' : 'Abrir archivo') + '</span></a>';
+        var optsHtml = CATS.map(function(c){
+          return '<option value="' + c + '"' + (c === s.categoria ? ' selected' : '') + '>' + c + '</option>';
+        }).join('');
+        card.innerHTML =
+          previewHtml +
+          '<div style="padding:8px 9px; display:flex; flex-direction:column; gap:5px;">' +
+            '<div style="font-size:11.5px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + (s.nombre_archivo || '').replace(/"/g,'&quot;') + '">' + (idx + 1) + '. ' + (s.nombre_archivo || '').replace(/</g,'&lt;') + '</div>' +
+            '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">' +
+              '<select class="vt-sop-cat" style="flex:1; padding:3px 6px; font-size:11px; border-radius:6px; background:var(--panel); border:1px solid var(--panel-edge); color:var(--text);">' + optsHtml + '</select>' +
+              '<span style="font-size:10px; color:var(--muted); font-family:var(--mono);">' + fmtSize(s.tamano) + '</span>' +
+              '<button type="button" class="vt-sop-del" title="Eliminar soporte" style="border:none; background:rgba(239,68,68,0.18); color:#f87171; border-radius:6px; padding:3px 7px; font-size:11px; font-weight:800; cursor:pointer;">✕</button>' +
+            '</div>' +
+          '</div>';
+        card.querySelector('.vt-sop-cat').addEventListener('change', function(){
+          fetch('/api/viaticos/soportes/' + s.id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ categoria: this.value })
+          }).then(function(){ toast('Etiqueta actualizada'); });
+        });
+        card.querySelector('.vt-sop-del').addEventListener('click', function(){
+          fetch('/api/viaticos/soportes/' + s.id, { method: 'DELETE' }).then(function(){
+            toast('Soporte eliminado');
+            cargarSoportes();
+          });
+        });
+        grid.appendChild(card);
+      });
+    }).catch(function(){});
+  }
+
+  function subirArchivos(fileList) {
+    var files = Array.from(fileList || []);
+    if (!files.length) return;
+    var fd = new FormData();
+    fd.append('categoria', document.getElementById('vtSopCatDefault').value || 'Factura');
+    files.forEach(function(f){ fd.append('archivos', f, f.name || ('soporte_' + Date.now() + '.png')); });
+    stTxt.style.color = '#38bdf8';
+    stTxt.textContent = '⏳ Subiendo ' + files.length + ' archivo(s)…';
+    fetch('/api/viaticos/soportes', { method: 'POST', body: fd })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!d || !d.ok) throw new Error((d && d.error) || 'Error al subir');
+        stTxt.style.color = '#34d399';
+        stTxt.textContent = '✅ ' + files.length + ' archivo(s) guardado(s) en PostgreSQL.';
+        toast('📎 Soportes agregados');
+        cargarSoportes();
+      })
+      .catch(function(e){
+        stTxt.style.color = '#f87171';
+        stTxt.textContent = '❌ ' + e.message;
+      });
+  }
+
+  drop.addEventListener('click', function(){ inp.click(); });
+  inp.addEventListener('change', function(){ subirArchivos(this.files); this.value = ''; });
+  ['dragover', 'dragenter'].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.style.borderColor = '#34d399'; });
+  });
+  ['dragleave', 'drop'].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.style.borderColor = ''; });
+  });
+  drop.addEventListener('drop', function(e){
+    if (e.dataTransfer && e.dataTransfer.files) subirArchivos(e.dataTransfer.files);
+  });
+
+  document.addEventListener('paste', function(e){
+    var tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var items = (e.clipboardData && e.clipboardData.items) ? e.clipboardData.items : [];
+    var imgs = [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf('image/') === 0) {
+        var f = items[i].getAsFile();
+        if (f) imgs.push(f);
+      }
+    }
+    if (imgs.length) { e.preventDefault(); subirArchivos(imgs); }
+  });
+
+  btnClr.addEventListener('click', function(){
+    if (!confirm('¿Eliminar todas las facturas y soportes cargados para iniciar un viaje nuevo?')) return;
+    fetch('/api/viaticos/soportes', { method: 'DELETE' }).then(function(){
+      toast('🧹 Soportes limpiados');
+      cargarSoportes();
+    });
+  });
+
+  btnZip.addEventListener('click', async function(){
+    var prev = btnZip.textContent;
+    btnZip.disabled = true;
+    btnZip.textContent = '⏳ Empaquetando carpeta .ZIP…';
+    try {
+      var res = await fetch('/api/viaticos/paquete-zip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          anticipo: leerA(),
+          legalizacion: leerL(),
+          incluirAnticipo: document.getElementById('vtZipIncA').checked,
+          incluirLegalizacion: document.getElementById('vtZipIncL').checked
+        })
+      });
+      if (!res.ok) {
+        var errJ = await res.json().catch(function(){ return { error: 'Error HTTP ' + res.status }; });
+        throw new Error(errJ.error || 'No se pudo generar el ZIP');
+      }
+      var blob = await res.blob();
+      var cd = res.headers.get('content-disposition') || '';
+      var m = /filename="?([^"]+)"?/i.exec(cd);
+      var fname = m ? m[1] : 'Paquete_Viaticos.zip';
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      a.click();
+      toast('📦 Descargado ' + fname);
+    } catch (e) {
+      alert('Error generando carpeta ZIP: ' + e.message);
+    } finally {
+      btnZip.disabled = false;
+      btnZip.textContent = prev;
+    }
+  });
+
+  cargarSoportes();
+  /* fin soportes */
+})();
+
 })();
 </script>

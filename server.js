@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.11.6";
+    return require("./package.json").version || "2.11.7";
   } catch(e) {
-    return "2.11.6";
+    return "2.11.7";
   }
 }
 
@@ -2743,6 +2743,182 @@ function crearRutaPdfViaticos(ruta, nombreFuncion, etiqueta) {
 
 crearRutaPdfViaticos("/viaticos/anticipo/pdf", "generarSolicitudPdf", "la solicitud de anticipo");
 crearRutaPdfViaticos("/viaticos/legalizacion/pdf", "generarLegalizacionPdf", "la legalización de gastos");
+
+// ---------------------------------------------------------------------------
+// Soportes / Facturas de Viáticos (persistidos en PostgreSQL) + Paquete .ZIP
+// ---------------------------------------------------------------------------
+
+pool
+  .query(`
+    CREATE TABLE IF NOT EXISTS viaticos_soportes (
+      id SERIAL PRIMARY KEY,
+      categoria TEXT NOT NULL DEFAULT 'Otro',
+      nombre_archivo TEXT NOT NULL,
+      mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+      tamano INTEGER NOT NULL DEFAULT 0,
+      datos BYTEA NOT NULL,
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `)
+  .catch((e) => console.error("Error creando tabla viaticos_soportes:", e.message));
+
+const uploadViaticosSoporte = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024, files: 30 },
+});
+
+app.get("/api/viaticos/soportes", requireLogin, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      "SELECT id, categoria, nombre_archivo, mime, tamano, creado_en FROM viaticos_soportes ORDER BY id ASC"
+    );
+    res.json({ ok: true, soportes: rows });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/viaticos/soportes", requireLogin, uploadViaticosSoporte.array("archivos", 30), async (req, res) => {
+  try {
+    const files = req.files || [];
+    if (!files.length) return res.status(400).json({ ok: false, error: "No se recibieron archivos." });
+    const cat = String((req.body && req.body.categoria) || "Factura").trim().slice(0, 40) || "Factura";
+    const insertados = [];
+    for (const f of files) {
+      const nombre = nombreArchivoLimpio(f.originalname || "soporte");
+      const { rows } = await pool.query(
+        `INSERT INTO viaticos_soportes (categoria, nombre_archivo, mime, tamano, datos)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id, categoria, nombre_archivo, mime, tamano, creado_en`,
+        [cat, nombre, f.mimetype || "application/octet-stream", f.size || f.buffer.length, f.buffer]
+      );
+      insertados.push(rows[0]);
+    }
+    res.json({ ok: true, insertados });
+  } catch (err) {
+    console.error("Error subiendo soportes de viáticos:", err.message);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/viaticos/soportes/:id", requireLogin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).send("ID inválido");
+    const { rows } = await pool.query(
+      "SELECT nombre_archivo, mime, datos FROM viaticos_soportes WHERE id = $1",
+      [id]
+    );
+    if (!rows.length) return res.status(404).send("No encontrado");
+    res.set({
+      "Content-Type": rows[0].mime || "application/octet-stream",
+      "Content-Disposition": `inline; filename="${rows[0].nombre_archivo.replace(/"/g, "")}"`,
+      "Cache-Control": "private, max-age=300",
+    });
+    res.send(rows[0].datos);
+  } catch (err) {
+    res.status(500).send("Error leyendo soporte");
+  }
+});
+
+app.patch("/api/viaticos/soportes/:id", requireLogin, express.json({ limit: "32kb" }), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const cat = String((req.body && req.body.categoria) || "Otro").trim().slice(0, 40) || "Otro";
+    if (!id) return res.status(400).json({ ok: false, error: "ID inválido" });
+    await pool.query("UPDATE viaticos_soportes SET categoria = $1 WHERE id = $2", [cat, id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.delete("/api/viaticos/soportes/:id", requireLogin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ ok: false, error: "ID inválido" });
+    await pool.query("DELETE FROM viaticos_soportes WHERE id = $1", [id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.delete("/api/viaticos/soportes", requireLogin, async (req, res) => {
+  try {
+    await pool.query("DELETE FROM viaticos_soportes");
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/viaticos/paquete-zip", requireLogin, express.json({ limit: "15mb" }), async (req, res) => {
+  const stamp = Date.now() + "-" + crypto.randomBytes(4).toString("hex");
+  const baseDir = path.join(os.tmpdir(), "viaticos-pkg-" + stamp);
+  const sopDir = path.join(baseDir, "Soportes_y_Facturas");
+  const zipPath = path.join(os.tmpdir(), "viaticos-pkg-" + stamp + ".zip");
+
+  try {
+    fs.mkdirSync(sopDir, { recursive: true });
+    const body = req.body || {};
+    const generador = require("./viaticos-pdf");
+
+    if (body.incluirAnticipo !== false && body.anticipo) {
+      const pdfA = await generador.generarSolicitudPdf(body.anticipo);
+      fs.writeFileSync(path.join(baseDir, "01_Solicitud_Anticipo_Viaticos.pdf"), pdfA.buffer);
+    }
+    if (body.incluirLegalizacion !== false && body.legalizacion) {
+      const pdfL = await generador.generarLegalizacionPdf(body.legalizacion);
+      fs.writeFileSync(path.join(baseDir, "02_Legalizacion_Gastos.pdf"), pdfL.buffer);
+    }
+
+    const { rows: soportes } = await pool.query(
+      "SELECT id, categoria, nombre_archivo, datos FROM viaticos_soportes ORDER BY id ASC"
+    );
+    soportes.forEach((s, idx) => {
+      const num = String(idx + 1).padStart(2, "0");
+      const catClean = String(s.categoria || "Soporte").replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g, "_");
+      const nomClean = String(s.nombre_archivo || "archivo").replace(/[<>:"/\\|?*]+/g, "_");
+      const finalName = `${num}_${catClean}_${nomClean}`;
+      fs.writeFileSync(path.join(sopDir, finalName), s.datos);
+    });
+
+    await new Promise((resolve, reject) => {
+      const psCmd = `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('${baseDir.replace(/'/g, "''")}', '${zipPath.replace(/'/g, "''")}', [System.IO.Compression.CompressionLevel]::Optimal, $false)`;
+      execFile(
+        "powershell.exe",
+        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psCmd],
+        { timeout: 60000, windowsHide: true },
+        (err, stdout, stderr) => {
+          if (err) return reject(new Error((stderr || stdout || err.message || "Error creando ZIP").trim()));
+          resolve();
+        }
+      );
+    });
+
+    const hoy = new Date();
+    const fechaTxt =
+      hoy.getFullYear() +
+      "-" +
+      String(hoy.getMonth() + 1).padStart(2, "0") +
+      "-" +
+      String(hoy.getDate()).padStart(2, "0");
+    const zipBuf = fs.readFileSync(zipPath);
+    res.set({
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="Paquete_Viaticos_${fechaTxt}.zip"`,
+      "Cache-Control": "no-store",
+    });
+    res.send(zipBuf);
+  } catch (err) {
+    console.error("Error generando paquete ZIP de viáticos:", err);
+    res.status(500).json({ ok: false, error: "No se pudo generar el paquete ZIP: " + err.message });
+  } finally {
+    try { fs.rmSync(baseDir, { recursive: true, force: true }); } catch (_) {}
+    try { fs.unlinkSync(zipPath); } catch (_) {}
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Manejo de errores de subida de archivos (multer y validaciones propias)
