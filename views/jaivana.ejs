@@ -2628,7 +2628,7 @@ function toggleRow(id){
 // ---------------------------------------------------------------------------
 // Editor interactivo en vivo (resaltado SQL + números de línea sincronizados)
 // ---------------------------------------------------------------------------
-const LIMITE_RESALTADO_NOTA = 600000;
+const LIMITE_RESALTADO_NOTA = 5000000;
 
 function contarLineas(val){
   if (!val) return 0;
@@ -2723,16 +2723,23 @@ function actualizarEditorNota(ta, diferido){
       box.classList.remove('plain');
       ta.style.setProperty('color', 'transparent', 'important');
       ta.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-      var renderHl = function(txt) {
-        return (typeof window.highlightSqlHtml === 'function') ? window.highlightSqlHtml(txt) : resaltarTextoNota(txt);
-      };
-      if (diferido) {
-        clearTimeout(timerEditorHighlight);
-        timerEditorHighlight = setTimeout(function(){
-          if (ta && capa) capa.innerHTML = renderHl(ta.value || '');
-        }, val.length > 40000 ? 220 : 100);
+      if (ta.dataset.sqlhlAttached === '1') {
+        // Delegar a attachSqlHighlightInPlace (virtualizado ultra-rápido hasta 5 MB)
+        if (val.length > 80000 && statusEl && !statusEl.textContent.includes('virtual')) {
+          statusEl.textContent += ' · resaltado virtual';
+        }
       } else {
-        capa.innerHTML = renderHl(val);
+        var renderHl = function(txt) {
+          return (typeof window.highlightSqlHtml === 'function') ? window.highlightSqlHtml(txt) : resaltarTextoNota(txt);
+        };
+        if (diferido) {
+          clearTimeout(timerEditorHighlight);
+          timerEditorHighlight = setTimeout(function(){
+            if (ta && capa) capa.innerHTML = renderHl(ta.value || '');
+          }, val.length > 40000 ? 220 : 100);
+        } else {
+          capa.innerHTML = renderHl(val);
+        }
       }
     }
   }

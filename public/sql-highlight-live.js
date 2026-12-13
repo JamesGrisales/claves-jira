@@ -198,6 +198,36 @@
     ta.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
     ta.style.setProperty('caret-color', '#38bdf8', 'important');
     var lastVal = null;
+    var cachedLines = [];
+    var renStart = -1;
+    var renEnd = -1;
+    var VIRTUAL_THRESHOLD = 80000; // >80 KB usa resaltado virtualizado por ventana visible (<1ms)
+    var MAX_LIMIT = 5000000; // Hasta 5 MB con sintaxis SQL completa
+
+    function renderWindow(force) {
+      var v = lastVal || '';
+      if (v.length <= VIRTUAL_THRESHOLD) {
+        if (force || !layer.innerHTML) {
+          layer.innerHTML = highlightSqlHtml(v);
+        }
+        return;
+      }
+      var lh = parseFloat(window.getComputedStyle(ta).lineHeight) || 20.8;
+      var viewH = ta.clientHeight || 520;
+      var curFirst = Math.max(0, Math.floor(ta.scrollTop / lh));
+      var curLast = Math.min(cachedLines.length, Math.ceil((ta.scrollTop + viewH) / lh) + 2);
+      if (!force && renStart >= 0 && curFirst >= renStart + 8 && curLast <= renEnd - 8) {
+        return;
+      }
+      var pad = 35;
+      renStart = Math.max(0, curFirst - pad);
+      renEnd = Math.min(cachedLines.length, curLast + pad);
+      var prefix = renStart > 0 ? '\n'.repeat(renStart) : '';
+      var suffix = renEnd < cachedLines.length ? '\n'.repeat(cachedLines.length - renEnd) : '';
+      var sliceTxt = cachedLines.slice(renStart, renEnd).join('\n');
+      layer.innerHTML = prefix + highlightSqlHtml(sliceTxt) + suffix;
+    }
+
     function syncText() {
       var box = ta.closest('.nt-ed-box');
       if (box && box.classList.contains('plain')) {
@@ -208,18 +238,28 @@
       var v = ta.value || '';
       if (v === lastVal && (!v || layer.innerHTML)) return;
       lastVal = v;
-      if (v.length > 600000) {
+      renStart = -1;
+      renEnd = -1;
+      if (v.length > MAX_LIMIT) {
         layer.textContent = '';
         ta.style.setProperty('color', '#d4d4d4', 'important');
         ta.style.setProperty('-webkit-text-fill-color', '#d4d4d4', 'important');
       } else {
         ta.style.setProperty('color', 'transparent', 'important');
         ta.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-        layer.innerHTML = highlightSqlHtml(v);
+        if (v.length > VIRTUAL_THRESHOLD) {
+          cachedLines = v.split('\n');
+        } else {
+          cachedLines = [];
+        }
+        renderWindow(true);
       }
       syncScroll();
     }
     function syncScroll() {
+      if (lastVal && lastVal.length > VIRTUAL_THRESHOLD && lastVal.length <= MAX_LIMIT) {
+        renderWindow(false);
+      }
       layer.scrollTop = ta.scrollTop;
       layer.scrollLeft = ta.scrollLeft;
     }
