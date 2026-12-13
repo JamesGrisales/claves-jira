@@ -81,16 +81,24 @@
         <option value="\n">Solo salto de línea</option>
       </select>
     </div>
-    <div class="l-opt">
-      <span>Datos por línea (opcional)</span>
-      <select id="porLinea">
-        <option value="0">Todos seguidos</option>
-        <option value="5">5</option>
-        <option value="10">10</option>
-        <option value="20">20</option>
-        <option value="50">50</option>
-      </select>
+    <div class="l-opt" style="flex:1 1 280px;">
+      <span>Columnas / datos por línea</span>
+      <input type="hidden" id="porLinea" value="5">
+      <div id="porLineaChips" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+        <button type="button" class="pl-chip" data-n="1">1</button>
+        <button type="button" class="pl-chip active" data-n="5">5</button>
+        <button type="button" class="pl-chip" data-n="10">10</button>
+        <button type="button" class="pl-chip" data-n="20">20</button>
+        <button type="button" class="pl-chip" data-n="50">50</button>
+        <button type="button" class="pl-chip" data-n="0">Todo</button>
+        <input type="number" id="porLineaCustom" min="1" max="500" placeholder="Otro" title="Escribe cualquier cantidad por línea" style="width:64px; padding:4px 7px; font-size:12px; border-radius:7px; text-align:center;">
+      </div>
     </div>
+  <style>
+    .pl-chip{padding:4px 10px!important;font-size:12px!important;font-weight:700!important;border-radius:7px!important;background:var(--panel-alt)!important;border:1px solid var(--panel-edge)!important;color:var(--muted)!important;cursor:pointer;transition:all .15s ease;}
+    .pl-chip:hover{border-color:var(--accent)!important;color:var(--text)!important;}
+    .pl-chip.active{background:rgba(var(--accent-rgb,56,189,248),0.2)!important;border-color:var(--accent)!important;color:var(--accent)!important;box-shadow:0 0 10px rgba(var(--accent-rgb,56,189,248),0.2);}
+  </style>
   </div>
 
   <div class="l-checks">
@@ -108,7 +116,7 @@
       <textarea id="entrada" spellcheck="false" wrap="off" placeholder="Pega aquí tu columna…&#10;1001&#10;1002&#10;ABC-33"></textarea>
     </div>
     <div class="l-col">
-      <h3>Resultado</h3>
+      <h3>Resultado <span id="infoSalida" style="font-weight:600; color:var(--accent);"></span></h3>
       <textarea id="salida" spellcheck="false" wrap="off" readonly placeholder="('1001','1002','ABC-33')"></textarea>
     </div>
   </div>
@@ -203,7 +211,7 @@ window.listasAlpineApp = function() {
       nums: $('nums').checked, mayus: $('mayus').checked, orden: $('orden').checked
     };
     var texto = entrada.value;
-    if (!texto.trim()) { salida.value = ''; $('chipCant').textContent = '0 datos'; $('infoEntrada').textContent = ''; return; }
+    if (!texto.trim()) { salida.value = ''; $('chipCant').textContent = '0 datos'; if (window.actualizarChipListas) window.actualizarChipListas('0 datos'); $('infoEntrada').textContent = ''; if ($('infoSalida')) $('infoSalida').textContent = ''; return; }
 
     var out, total;
 
@@ -230,7 +238,12 @@ window.listasAlpineApp = function() {
       if (o.parent === 'cada') {
         out = juntar(items.map(function(x){ return '(' + x + ')'; }), o);
       } else if (o.parent === 'todo') {
-        out = '(' + juntar(items, o) + ')';
+        var cuerpo = juntar(items, o);
+        if (o.porLinea > 0 && cuerpo.indexOf('\n') !== -1) {
+          out = '(\n  ' + cuerpo.replace(/\n/g, '\n  ') + '\n)';
+        } else {
+          out = '(' + cuerpo + ')';
+        }
       } else {
         out = juntar(items, o);
       }
@@ -239,6 +252,7 @@ window.listasAlpineApp = function() {
     salida.value = out;
     $('chipCant').textContent = total + (total === 1 ? ' dato' : ' datos'); if (window.actualizarChipListas) window.actualizarChipListas($('chipCant').textContent);
     $('infoEntrada').textContent = texto.split(/\r?\n/).length + ' líneas';
+    if ($('infoSalida')) { var nLinOut = out ? out.split('\n').length : 0; var sufCol = o.porLinea > 0 ? (' · de a ' + o.porLinea) : ' · todo seguido'; $('infoSalida').textContent = total + (total === 1 ? ' dato' : ' datos') + ' · ' + nLinOut + (nLinOut === 1 ? ' línea' : ' líneas') + sufCol; }
   }
 
   function juntar(arr, o){
@@ -277,6 +291,41 @@ window.listasAlpineApp = function() {
     copiar($('parent').value === 'todo' ? 'IN ' + v : 'IN (' + v + ')');
   });
   $('bLimpiar').addEventListener('click', function(){ entrada.value = ''; generar(); entrada.focus(); });
+
+  // Chips interactivos de columnas / datos por línea (con memoria en localStorage)
+  var plInput = $('porLinea');
+  var plCustom = $('porLineaCustom');
+  var plChips = Array.prototype.slice.call(document.querySelectorAll('#porLineaChips .pl-chip'));
+  function setPorLinea(n, desdeCustom) {
+    var val = Math.max(0, parseInt(n, 10) || 0);
+    plInput.value = String(val);
+    var matchedChip = false;
+    plChips.forEach(function(b){
+      var eq = Number(b.dataset.n) === val && !desdeCustom;
+      if (eq) matchedChip = true;
+      b.classList.toggle('active', eq);
+    });
+    if (!matchedChip && val > 0) {
+      if (plCustom) plCustom.value = String(val);
+    } else if (!desdeCustom && plCustom) {
+      plCustom.value = '';
+    }
+    try { localStorage.setItem('boveda-listas-porlinea', String(val)); } catch (_) {}
+    generar();
+  }
+  plChips.forEach(function(b){
+    b.addEventListener('click', function(){ setPorLinea(b.dataset.n, false); });
+  });
+  if (plCustom) {
+    plCustom.addEventListener('input', function(){
+      var v = parseInt(plCustom.value, 10);
+      if (!isNaN(v) && v >= 1) setPorLinea(v, true);
+    });
+  }
+  try {
+    var savedPl = localStorage.getItem('boveda-listas-porlinea');
+    if (savedPl !== null && savedPl !== '') setPorLinea(savedPl, false);
+  } catch (_) {}
 
   generar();
   if (window.attachSqlHighlight) {
