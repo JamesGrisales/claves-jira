@@ -3696,7 +3696,7 @@ document.getElementById('formSubir').addEventListener('submit', function(e){
     display:grid !important;
     grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)) !important;
     gap:14px !important;
-    align-items:start !important;
+    align-items:stretch !important;
   }
   body.notas-gallery #results .row {
     margin-bottom:0 !important;
@@ -3705,6 +3705,38 @@ document.getElementById('formSubir').addEventListener('submit', function(e){
     border:1px solid rgba(255, 255, 255, 0.08) !important;
     box-shadow:0 6px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     transition:transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease !important;
+    box-sizing:border-box !important;
+  }
+  body.notas-gallery #results .row:not(.open) {
+    height:118px !important;
+    min-height:118px !important;
+    max-height:118px !important;
+    overflow:hidden !important;
+  }
+  body.notas-gallery #results .row:not(.open) .main {
+    height:100% !important;
+    align-items:center !important;
+    padding:14px 16px !important;
+    box-sizing:border-box !important;
+  }
+  body.notas-gallery #results .row:not(.open) .name {
+    min-width:0 !important;
+    flex:1 1 auto !important;
+    gap:4px !important;
+  }
+  body.notas-gallery #results .row:not(.open) .titulo {
+    display:-webkit-box !important;
+    -webkit-line-clamp:2 !important;
+    -webkit-box-orient:vertical !important;
+    overflow:hidden !important;
+    line-height:1.25 !important;
+  }
+  body.notas-gallery #results .row:not(.open) .meta {
+    display:block !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+    max-width:100% !important;
   }
   body.notas-gallery #results .row:not(.open):hover {
     transform:translateY(-6px) scale(1.01) !important;
@@ -3713,6 +3745,8 @@ document.getElementById('formSubir').addEventListener('submit', function(e){
   }
   body.notas-gallery #results .row.open {
     grid-column:1 / -1 !important;
+    height:auto !important;
+    max-height:none !important;
     border-color:rgba(var(--accent-rgb,56,189,248), 0.45) !important;
   }
   body.notas-gallery #results .empty {
