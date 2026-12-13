@@ -199,10 +199,24 @@
     ta.style.setProperty('caret-color', '#38bdf8', 'important');
     var lastVal = null;
     function syncText() {
+      var box = ta.closest('.nt-ed-box');
+      if (box && box.classList.contains('plain')) {
+        ta.style.setProperty('color', '#d4d4d4', 'important');
+        ta.style.setProperty('-webkit-text-fill-color', '#d4d4d4', 'important');
+        return;
+      }
       var v = ta.value || '';
-      if (v === lastVal) return;
+      if (v === lastVal && (!v || layer.innerHTML)) return;
       lastVal = v;
-      layer.innerHTML = highlightSqlHtml(v);
+      if (v.length > 600000) {
+        layer.textContent = '';
+        ta.style.setProperty('color', '#d4d4d4', 'important');
+        ta.style.setProperty('-webkit-text-fill-color', '#d4d4d4', 'important');
+      } else {
+        ta.style.setProperty('color', 'transparent', 'important');
+        ta.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+        layer.innerHTML = highlightSqlHtml(v);
+      }
       syncScroll();
     }
     function syncScroll() {
