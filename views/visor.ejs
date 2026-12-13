@@ -16,7 +16,7 @@
   .v-toolbar button, .v-toolbar label.btn{ padding:8px 13px; font-size:13px; }
   label.btn{ display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin:0; text-transform:none; letter-spacing:0; }
   #entrada{
-    width:100%; min-height:190px; max-height:60vh; resize:vertical;
+    width:100%; height:42vh; min-height:380px; max-height:82vh; resize:vertical;
     background:transparent !important; background-color:transparent !important;
     border:none !important; outline:none !important; box-shadow:none !important;
     color:transparent !important; -webkit-text-fill-color:transparent !important; caret-color:#38bdf8 !important;
@@ -51,7 +51,7 @@
   .mini:hover{ border-color:var(--accent); color:var(--accent-dark); background:var(--accent-soft); transform:none; box-shadow:none; filter:none; }
 
   /* Código estilo editor */
-  .code-block{ background:#1e1e1e; color:#d4d4d4; border:1px solid #2d2d2d; border-radius:9px; padding:10px 0; font-family:var(--mono); font-size:13px; line-height:1.6; margin:0; max-height:70vh; min-height:120px; overflow:auto; resize:vertical; tab-size:4; }
+  .code-block{ background:#1e1e1e; color:#d4d4d4; border:1px solid #2d2d2d; border-radius:9px; padding:10px 0; font-family:var(--mono); font-size:13px; line-height:1.6; margin:0; max-height:82vh; min-height:380px; overflow:auto; resize:vertical; tab-size:4; }
   :root[data-theme="oled"] .code-block{ background:#050608; border-color:rgba(255,255,255,0.08); color:#f1f5f9; }
   :root[data-theme="oled"] .code-line .ln{ border-right-color:rgba(255,255,255,0.08); color:#475569; }
   :root[data-theme="oled"] #entrada{ background:transparent !important; border:none !important; color:transparent !important; -webkit-text-fill-color:transparent !important; }
@@ -71,7 +71,7 @@
   .ver-mas{ color:#4fc1ff; font-style:italic; text-decoration:none; }
 
   /* Árbol */
-  #vista-arbol{ display:none; border:1px solid var(--panel-edge); background:var(--panel-alt); border-radius:9px; padding:10px 8px; font-family:var(--mono); font-size:13px; line-height:1.55; max-height:70vh; overflow:auto; resize:vertical; }
+  #vista-arbol{ display:none; border:1px solid var(--panel-edge); background:var(--panel-alt); border-radius:9px; padding:10px 8px; font-family:var(--mono); font-size:13px; line-height:1.55; min-height:360px; max-height:82vh; overflow:auto; resize:vertical; }
   .tn > .tc{ display:none; margin-left:10px; padding-left:12px; border-left:1px solid var(--panel-edge); }
   .tn.open > .tc{ display:block; }
   .tr{ display:flex; align-items:baseline; gap:6px; padding:1px 6px; border-radius:6px; cursor:default; }
@@ -154,7 +154,7 @@
   .diff-badge-doc.doc-b { background:rgba(168,85,247,0.18); color:#c084fc; border:1px solid rgba(168,85,247,0.35); }
   
   #wrapDiffA, #wrapDiffB {
-    height:320px; min-height:280px; flex:1 1 auto; resize:vertical;
+    height:440px; min-height:340px; flex:1 1 auto; resize:vertical;
   }
   #diffEntradaA, #diffEntradaB {
     height:100% !important; min-height:100% !important; max-height:none !important; resize:none !important;
@@ -296,7 +296,7 @@
     color:#f8fafc !important;
   }
   .syntax-textarea {
-    position:relative; z-index:1 !important; width:100% !important; min-height:200px; max-height:60vh;
+    position:relative; z-index:1 !important; width:100% !important; height:42vh; min-height:380px; max-height:82vh;
     resize:vertical; margin:0; padding:12px 14px !important;
     font-family:var(--mono) !important; font-size:13px !important;
     line-height:1.55 !important; tab-size:2; -moz-tab-size:2;
