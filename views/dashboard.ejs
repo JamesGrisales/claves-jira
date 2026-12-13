@@ -1416,6 +1416,135 @@
     padding: 7px 8px !important;
     border-radius: 10px !important;
   }
+
+  /* Modal flotante Obsidiana para Editar Empresa (sin deformar las tarjetas) */
+  #editModalBackdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    background: rgba(4, 6, 12, 0.74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: editModalFadeIn 0.18s ease-out;
+  }
+  #editModalBackdrop.open {
+    display: flex;
+  }
+  @keyframes editModalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes editModalPop {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  #editModalCard {
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 18px;
+    background: linear-gradient(165deg, rgba(22, 25, 32, 0.98), rgba(11, 13, 18, 0.99));
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78), 0 0 36px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    animation: editModalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .edit-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .edit-modal-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--text);
+    min-width: 0;
+  }
+  .edit-modal-title span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .edit-modal-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.16s ease;
+    flex-shrink: 0;
+  }
+  .edit-modal-close:hover {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #f87171;
+  }
+  #editModalBody {
+    padding: 16px 18px 18px;
+  }
+  #editModalBody .edit-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #editModalBody .edit-panel .ep-sec {
+    background: rgba(255, 255, 255, 0.025) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 13px !important;
+    padding: 14px 15px !important;
+  }
+  #editModalBody .edit-panel .ep-sec.danger-zone {
+    background: rgba(239, 68, 68, 0.07) !important;
+    border-color: rgba(239, 68, 68, 0.28) !important;
+  }
+  /* Clave anterior arriba y clave nueva abajo: siempre limpias y a ancho completo */
+  #editModalBody .edit-panel .fields {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+  #editModalBody .edit-panel .pw-input-wrap {
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  #editModalBody .edit-panel .pw-input-box {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  #editModalBody .edit-panel .pw-style-input {
+    width: 100% !important;
+  }
+  #editModalBody .edit-panel .actions {
+    margin-top: 12px !important;
+    display: flex !important;
+    gap: 8px !important;
+    justify-content: flex-end !important;
+  }
 </style>
 
 <!-- Barra visual de Salud de la Bóveda -->
@@ -1691,6 +1820,20 @@
 </div>
 
 <div class="foot-note"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Las claves se guardan cifradas en PostgreSQL y solo se descifran cuando las pides.</div>
+
+<!-- Modal Flotante para Editar Empresa -->
+<div id="editModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitleTxt">
+  <div id="editModalCard">
+    <div class="edit-modal-head">
+      <div class="edit-modal-title">
+        <span>✏️</span>
+        <span id="editModalTitleTxt">Editar empresa</span>
+      </div>
+      <button type="button" class="edit-modal-close" id="btnCloseEditModal" title="Cerrar (Esc)">✕</button>
+    </div>
+    <div id="editModalBody"></div>
+  </div>
+</div>
 
 <div class="toast" id="toast"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg><span id="toastTxt">Copiado</span></div>
 
@@ -2986,19 +3129,71 @@ async function copyAsSql(id){
   showToast('Condición SQL copiada: ' + cond);
 }
 
-function toggleEdit(id){
+let _activeEditId = null;
+let _activeEditHomeRow = null;
+
+function cerrarEditModal() {
+  if (_activeEditId === null) return;
+  const id = _activeEditId;
   const p = document.getElementById('edit-' + id);
-  const abierto = p.classList.toggle('open');
-  p.closest('.row').classList.toggle('open', abierto);
-  const b = document.getElementById('editbtn-' + id);
-  if (b){ b.classList.toggle('on', abierto); b.querySelector('.t').textContent = abierto ? 'Cerrar' : 'Editar'; }
-  if (abierto) {
-    precargarClaveAnterior(id);
-  } else {
-    ocultarEditAnterior(id);
-    ocultarEditNueva(id);
+  const backdrop = document.getElementById('editModalBackdrop');
+  if (p) {
+    p.classList.remove('open');
+    if (_activeEditHomeRow) _activeEditHomeRow.appendChild(p);
   }
+  if (_activeEditHomeRow) _activeEditHomeRow.classList.remove('open');
+  const b = document.getElementById('editbtn-' + id);
+  if (b) { b.classList.remove('on'); b.querySelector('.t').textContent = 'Editar'; }
+  ocultarEditAnterior(id);
+  ocultarEditNueva(id);
+  if (backdrop) backdrop.classList.remove('open');
+  _activeEditId = null;
+  _activeEditHomeRow = null;
 }
+
+function toggleEdit(id){
+  if (_activeEditId === id) {
+    cerrarEditModal();
+    return;
+  }
+  if (_activeEditId !== null) {
+    cerrarEditModal();
+  }
+  const p = document.getElementById('edit-' + id);
+  if (!p) return;
+  const row = p.closest('.row');
+  const backdrop = document.getElementById('editModalBackdrop');
+  const body = document.getElementById('editModalBody');
+  const titleEl = document.getElementById('editModalTitleTxt');
+
+  _activeEditId = id;
+  _activeEditHomeRow = row;
+  if (row) row.classList.add('open');
+  const empNombre = (row && row.dataset && row.dataset.displayName) ? row.dataset.displayName : 'Empresa';
+  if (titleEl) titleEl.textContent = 'Editar — ' + empNombre;
+
+  p.classList.add('open');
+  if (body) body.appendChild(p);
+  if (backdrop) backdrop.classList.add('open');
+
+  const b = document.getElementById('editbtn-' + id);
+  if (b){ b.classList.add('on'); b.querySelector('.t').textContent = 'Cerrar'; }
+  precargarClaveAnterior(id);
+}
+
+(function(){
+  const backdrop = document.getElementById('editModalBackdrop');
+  const btnClose = document.getElementById('btnCloseEditModal');
+  if (btnClose) btnClose.addEventListener('click', cerrarEditModal);
+  if (backdrop) {
+    backdrop.addEventListener('click', function(e){
+      if (e.target === backdrop) cerrarEditModal();
+    });
+  }
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && _activeEditId !== null) cerrarEditModal();
+  });
+})();
 
 let toastTimer;
 function showToast(texto){
