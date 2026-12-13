@@ -993,6 +993,7 @@ actualizarVistaFirma();
         '<div style="font-size:12px; color:var(--muted); margin-top:3px;">Sube aquí todas las facturas, recibos de hotel, peajes o fotos (guardados en PostgreSQL) y descarga todo junto en una carpeta <code>.ZIP</code> con los PDFs de Anticipo y Legalización.</div>' +
       '</div>' +
       '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+        '<label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:#34d399; font-weight:700; cursor:pointer;" title="Lee automáticamente la fecha, concepto (Gasolina, Peaje, Hotel, Alimentación, Transporte) y valor total de cada factura que subas y la agrega a Gastos por día"><input type="checkbox" id="vtSopAutoFill" checked> ✨ Auto-llenar Gastos por día</label>' +
         '<label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text); cursor:pointer;"><input type="checkbox" id="vtZipIncA" checked> Anticipo PDF</label>' +
         '<label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text); cursor:pointer;"><input type="checkbox" id="vtZipIncL" checked> Legalización PDF</label>' +
         '<button type="button" id="btnVtDescargarZip" style="padding:8px 15px; border-radius:9px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#042014; font-weight:800; font-size:12.5px; cursor:pointer; box-shadow:0 4px 16px rgba(16,185,129,0.3);">📦 Descargar Carpeta Completa (.ZIP)</button>' +
@@ -1009,12 +1010,14 @@ actualizarVistaFirma();
         '</div>' +
       '</div>' +
       '<div style="display:flex; align-items:center; gap:8px;" onclick="event.stopPropagation();">' +
-        '<select id="vtSopCatDefault" style="padding:5px 8px; font-size:12px; border-radius:7px; background:var(--panel); border:1px solid var(--panel-edge); color:var(--text);" title="Categoría para los archivos que subas">' +
-          '<option value="Factura">🧾 Factura</option>' +
-          '<option value="Hotel">🏨 Hotel</option>' +
-          '<option value="Transporte">🚌 Transporte</option>' +
-          '<option value="Alimentacion">🍽️ Alimentación</option>' +
+        '<select id="vtSopCatDefault" style="padding:5px 8px; font-size:12px; border-radius:7px; background:var(--panel); border:1px solid var(--panel-edge); color:var(--text);" title="Categoría por defecto (si el OCR detecta Gasolina/Hotel/Peaje, la cambia sola)">' +
+          '<option value="Factura">🧾 Auto-detectar / Factura</option>' +
+          '<option value="Gasolina">⛽ Gasolina</option>' +
           '<option value="Peaje">🛣️ Peaje</option>' +
+          '<option value="Hotel">🏨 Hotel</option>' +
+          '<option value="Alimentación">🍽️ Alimentación</option>' +
+          '<option value="Transporte">🚌 Transporte</option>' +
+          '<option value="Parqueadero">🅿️ Parqueadero</option>' +
           '<option value="Otro">📎 Otro soporte</option>' +
         '</select>' +
         '<button type="button" class="secondary" id="btnVtLimpiarSoportes" style="display:none; padding:5px 10px; font-size:11.5px; color:#f87171;">🧹 Limpiar todos</button>' +
@@ -1027,7 +1030,88 @@ actualizarVistaFirma();
   if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sec, anchor.nextSibling);
   else wrap.appendChild(sec);
 
-  var CATS = ['Factura', 'Hotel', 'Transporte', 'Alimentacion', 'Peaje', 'Otro'];
+  var CATS = ['Factura', 'Gasolina', 'Peaje', 'Hotel', 'Alimentación', 'Transporte', 'Parqueadero', 'Otro'];
+
+  function normCmp(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  }
+
+  function aplicarFacturaAMatriz(analisis, nombreArchivo) {
+    if (!analisis || !analisis.valor || analisis.valor <= 0) return null;
+    var mat = $('l_matriz');
+    if (!mat) return null;
+    var concepto = (analisis.concepto && analisis.concepto !== 'Factura') ? analisis.concepto : 'Gasto';
+    var fecha = analisis.fecha || '';
+
+    // 1. Buscar o asignar columna de fecha
+    var dateInps = Array.prototype.slice.call(mat.querySelectorAll('thead input[type=date]'));
+    var colIdx = -1;
+    if (fecha) {
+      for (var i = 0; i < dateInps.length; i++) {
+        if (dateInps[i].value === fecha) { colIdx = i; break; }
+      }
+      if (colIdx < 0) {
+        for (var j = 0; j < dateInps.length; j++) {
+          if (!dateInps[j].value) {
+            dateInps[j].value = fecha;
+            colIdx = j;
+            break;
+          }
+        }
+      }
+    }
+    if (colIdx < 0) {
+      for (var k = 0; k < dateInps.length; k++) {
+        if (dateInps[k].value) { colIdx = k; break; }
+      }
+    }
+    if (colIdx < 0) {
+      var hoy = new Date();
+      var ymdHoy = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+      dateInps[0].value = fecha || ymdHoy;
+      colIdx = 0;
+    }
+
+    // 2. Buscar o asignar fila de concepto
+    var trs = Array.prototype.slice.call(mat.querySelectorAll('tbody tr[data-g]'));
+    var targetTr = null;
+    var normC = normCmp(concepto);
+    for (var r = 0; r < trs.length; r++) {
+      var cc = trs[r].querySelector('input.cc');
+      if (cc && normCmp(cc.value) === normC) { targetTr = trs[r]; break; }
+    }
+    if (!targetTr) {
+      for (var r2 = 0; r2 < trs.length; r2++) {
+        var cc2 = trs[r2].querySelector('input.cc');
+        if (cc2 && !cc2.value.trim()) {
+          cc2.value = concepto;
+          targetTr = trs[r2];
+          break;
+        }
+      }
+    }
+    if (!targetTr) return null;
+
+    // 3. Sumar el valor en la celda correspondiente (formato 50.000)
+    var valInp = targetTr.querySelector('input.vv[data-k="' + colIdx + '"]');
+    if (!valInp) return null;
+    var actual = numero(valInp.value);
+    var nuevoTotal = actual + Math.round(analisis.valor);
+    valInp.value = nuevoTotal.toLocaleString('es-CO');
+    valInp.style.transition = 'background .3s ease, border-color .3s ease';
+    valInp.style.background = 'rgba(16,185,129,0.28)';
+    valInp.style.borderColor = '#34d399';
+    setTimeout(function(){ valInp.style.background = ''; valInp.style.borderColor = ''; }, 2400);
+
+    calcularL();
+    cambio('legal');
+    return {
+      concepto: concepto,
+      fecha: dateInps[colIdx].value || fecha || 'Día ' + (colIdx + 1),
+      valor: Math.round(analisis.valor),
+      acumulado: nuevoTotal
+    };
+  }
   var drop = document.getElementById('vtSopDrop');
   var inp = document.getElementById('vtSopInput');
   var grid = document.getElementById('vtSopGrid');
@@ -1070,9 +1154,32 @@ actualizarVistaFirma();
             '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">' +
               '<select class="vt-sop-cat" style="flex:1; padding:3px 6px; font-size:11px; border-radius:6px; background:var(--panel); border:1px solid var(--panel-edge); color:var(--text);">' + optsHtml + '</select>' +
               '<span style="font-size:10px; color:var(--muted); font-family:var(--mono);">' + fmtSize(s.tamano) + '</span>' +
+              '<button type="button" class="vt-sop-scan" title="Leer factura (OCR/PDF) y llenar automáticamente Gastos por día" style="border:none; background:rgba(16,185,129,0.18); color:#34d399; border-radius:6px; padding:3px 6px; font-size:10.5px; font-weight:800; cursor:pointer;">✨</button>' +
               '<button type="button" class="vt-sop-del" title="Eliminar soporte" style="border:none; background:rgba(239,68,68,0.18); color:#f87171; border-radius:6px; padding:3px 7px; font-size:11px; font-weight:800; cursor:pointer;">✕</button>' +
             '</div>' +
           '</div>';
+        card.querySelector('.vt-sop-scan').addEventListener('click', function(){
+          var b = this;
+          b.disabled = true; b.textContent = '⏳';
+          fetch('/api/viaticos/soportes/' + s.id + '/analizar', { method: 'POST' })
+            .then(function(r){ return r.json(); })
+            .then(function(res){
+              if (res && res.ok && res.analisis) {
+                var ap = aplicarFacturaAMatriz(res.analisis, s.nombre_archivo);
+                if (ap) {
+                  mostrarPestana('legal');
+                  stTxt.style.color = '#34d399';
+                  stTxt.textContent = '✨ Auto-llenado: ' + ap.concepto + ' · ' + ap.fecha + ' · $' + ap.valor.toLocaleString('es-CO');
+                  toast('✨ Agregado: ' + ap.concepto + ' $' + ap.valor.toLocaleString('es-CO'));
+                  cargarSoportes();
+                } else {
+                  stTxt.style.color = '#fbbf24';
+                  stTxt.textContent = '⚠️ No se detectó un valor numérico claro en ' + s.nombre_archivo + '.';
+                }
+              }
+            })
+            .finally(function(){ b.disabled = false; b.textContent = '✨'; });
+        });
         card.querySelector('.vt-sop-cat').addEventListener('change', function(){
           fetch('/api/viaticos/soportes/' + s.id, {
             method: 'PATCH',
@@ -1094,18 +1201,37 @@ actualizarVistaFirma();
   function subirArchivos(fileList) {
     var files = Array.from(fileList || []);
     if (!files.length) return;
+    var autoOn = !!(document.getElementById('vtSopAutoFill') && document.getElementById('vtSopAutoFill').checked);
     var fd = new FormData();
     fd.append('categoria', document.getElementById('vtSopCatDefault').value || 'Factura');
+    fd.append('autoAnalizar', autoOn ? '1' : '0');
     files.forEach(function(f){ fd.append('archivos', f, f.name || ('soporte_' + Date.now() + '.png')); });
     stTxt.style.color = '#38bdf8';
-    stTxt.textContent = '⏳ Subiendo ' + files.length + ' archivo(s)…';
+    stTxt.textContent = autoOn
+      ? ('⏳ Subiendo y leyendo ' + files.length + ' factura(s) con OCR/PDF…')
+      : ('⏳ Subiendo ' + files.length + ' archivo(s)…');
     fetch('/api/viaticos/soportes', { method: 'POST', body: fd })
       .then(function(r){ return r.json(); })
       .then(function(d){
         if (!d || !d.ok) throw new Error((d && d.error) || 'Error al subir');
+        var llenados = [];
+        if (autoOn && Array.isArray(d.insertados)) {
+          d.insertados.forEach(function(item){
+            if (item && item.analisis && item.analisis.valor > 0) {
+              var ap = aplicarFacturaAMatriz(item.analisis, item.nombre_archivo);
+              if (ap) llenados.push(ap.concepto + ' (' + ap.fecha + ' · $' + ap.valor.toLocaleString('es-CO') + ')');
+            }
+          });
+        }
         stTxt.style.color = '#34d399';
-        stTxt.textContent = '✅ ' + files.length + ' archivo(s) guardado(s) en PostgreSQL.';
-        toast('📎 Soportes agregados');
+        if (llenados.length) {
+          mostrarPestana('legal');
+          stTxt.textContent = '✨ Auto-llenado en Gastos por día: ' + llenados.join(' · ');
+          toast('✨ ' + llenados.length + ' gasto(s) llenado(s) automáticamente');
+        } else {
+          stTxt.textContent = '✅ ' + files.length + ' archivo(s) guardado(s) en PostgreSQL.' + (autoOn ? ' (No se detectó monto automático; puedes llenarlo manual o pulsar ✨).' : '');
+          toast('📎 Soportes agregados');
+        }
         cargarSoportes();
       })
       .catch(function(e){

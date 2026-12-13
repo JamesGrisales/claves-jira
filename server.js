@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.11.7";
+    return require("./package.json").version || "2.11.8";
   } catch(e) {
-    return "2.11.7";
+    return "2.11.8";
   }
 }
 
@@ -2767,6 +2767,143 @@ const uploadViaticosSoporte = multer({
   limits: { fileSize: 25 * 1024 * 1024, files: 30 },
 });
 
+function analizarTextoFacturaViatico(textoRaw, nombreArchivo, catFallback) {
+  const txt = String(textoRaw || "");
+  const up = (txt + " " + String(nombreArchivo || ""))
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+
+  // 1. Detectar concepto / categoría
+  let concepto = catFallback || "Factura";
+  if (/\b(GASOLINA|CORRIENTE|EXTRA|ACPM|DIESEL|COMBUSTIBLE|TERPEL|PRIMAX|BIOMAX|TEXACO|ESSO|MOBIL|PETROBRAS|ESTACION DE SERVICIO|EDS|GALON|GALONES|TANQUEO)\b/.test(up)) {
+    concepto = "Gasolina";
+  } else if (/\b(PEAJE|PEAJES|INVIAS|CONCESION|AUTOPISTA|FLYPASS|GOPASS|CATEGORIA\s*I|ESTACION DE PEAJE)\b/.test(up)) {
+    concepto = "Peaje";
+  } else if (/\b(HOTEL|HOSPEDAJE|ALOJAMIENTO|HABITACION|CHECK\s*IN|CHECK\s*OUT|HOSTAL|ESTADIA)\b/.test(up)) {
+    concepto = "Hotel";
+  } else if (/\b(PARQUEADERO|PARKING|ESTACIONAMIENTO)\b/.test(up)) {
+    concepto = "Parqueadero";
+  } else if (/\b(RESTAURANTE|ALMUERZO|DESAYUNO|CENA|COMIDA|CAFETERIA|CAFE|BEBIDAS|CREPES|FRISBY|CORRAL|PROPINA|MESERO|ALIMENTACION|PANADERIA|ASADERO)\b/.test(up)) {
+    concepto = "Alimentación";
+  } else if (/\b(TAXI|UBER|DIDI|CABIFY|TERMINAL|TIQUETE|PASAJE|EXPRESO|BOLIVARIANO|FLOTA|AEROLINEA|AVIANCA|LATAM|WINGO|TRANSPORTE|BUS)\b/.test(up)) {
+    concepto = "Transporte";
+  }
+
+  // 2. Detectar fecha (YYYY-MM-DD)
+  const pad2 = (n) => (n < 10 ? "0" + n : String(n));
+  const MES_MAP = { ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, SEP: 9, SET: 9, OCT: 10, NOV: 11, DIC: 12 };
+  let fecha = "";
+  const mIso = txt.match(/\b(20\d{2})[\-\/\.](0?[1-9]|1[0-2])[\-\/\.](0?[1-9]|[12]\d|3[01])\b/);
+  const mDmy = txt.match(/\b(0?[1-9]|[12]\d|3[01])[\-\/\.](0?[1-9]|1[0-2])[\-\/\.](20\d{2}|\d{2})\b/);
+  const mEsp = up.match(/\b(0?[1-9]|[12]\d|3[01])\s*(?:DE\s+)?(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-Z]*\s*(?:DE\s+|DEL\s+)?(20\d{2})\b/);
+  if (mIso) {
+    fecha = `${mIso[1]}-${pad2(+mIso[2])}-${pad2(+mIso[3])}`;
+  } else if (mDmy) {
+    const y = mDmy[3].length === 2 ? 2000 + parseInt(mDmy[3], 10) : parseInt(mDmy[3], 10);
+    fecha = `${y}-${pad2(+mDmy[2])}-${pad2(+mDmy[1])}`;
+  } else if (mEsp && MES_MAP[mEsp[2]]) {
+    fecha = `${mEsp[3]}-${pad2(MES_MAP[mEsp[2]])}-${pad2(+mEsp[1])}`;
+  }
+
+  // 3. Detectar valor total (COP)
+  function parseMontoCop(rawStr) {
+    let s = String(rawStr || "").replace(/[^\d.,]/g, "").trim();
+    if (!s) return 0;
+    // Quitar decimales ,00 o .00 al final
+    if (/[.,]\d{2}$/.test(s) && s.length > 4) {
+      s = s.slice(0, -3);
+    }
+    const digits = s.replace(/[.,]/g, "");
+    const n = parseInt(digits, 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  let valor = 0;
+  const lineas = txt.split(/\r?\n/);
+  const reTotalLbl = /\b(TOTAL\s*A\s*PAGAR|VALOR\s*TOTAL|TOTAL\s*NETO|GRAN\s*TOTAL|TOTAL\s*FACTURA|TOTAL\s*GENERAL|NETO\s*A\s*PAGAR|TOTAL|PAGADO|EFECTIVO)\b/i;
+  const reMonto = /\$?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,8}(?:[.,]\d{2})?)/g;
+
+  for (let i = 0; i < lineas.length; i++) {
+    const ln = lineas[i];
+    if (!reTotalLbl.test(ln) || /\bSUBTOTAL\b/i.test(ln)) continue;
+    const bloque = ln + " " + (lineas[i + 1] || "");
+    let m;
+    reMonto.lastIndex = 0;
+    while ((m = reMonto.exec(bloque)) !== null) {
+      const cand = parseMontoCop(m[1]);
+      if (cand >= 1000 && cand <= 50000000 && cand > valor) {
+        valor = cand;
+      }
+    }
+  }
+
+  if (!valor) {
+    let m;
+    reMonto.lastIndex = 0;
+    while ((m = reMonto.exec(txt)) !== null) {
+      const cand = parseMontoCop(m[1]);
+      // Evitar confundir NITs o años (2024..2030) o celulares (3xxxxxxxxx)
+      if (cand >= 1000 && cand <= 20000000 && !(cand >= 2020 && cand <= 2035)) {
+        if (cand > valor) valor = cand;
+      }
+    }
+  }
+
+  return {
+    concepto,
+    fecha,
+    valor,
+    textoMuestra: txt.replace(/\s+/g, " ").trim().slice(0, 180),
+  };
+}
+
+async function extraerTextoSoporteViatico(buffer, mime, nombre) {
+  const m = String(mime || "").toLowerCase();
+  const n = String(nombre || "").toLowerCase();
+  if (m.includes("pdf") || n.endsWith(".pdf")) {
+    try {
+      const pdfParse = require("pdf-parse");
+      const data = await pdfParse(buffer);
+      return data && data.text ? data.text : "";
+    } catch (e) {
+      return "";
+    }
+  }
+  if (m.startsWith("image/") || /\.(png|jpe?g|webp|bmp)$/i.test(n)) {
+    const ext = (path.extname(n) || ".png").replace(/[^.a-z0-9]/gi, "") || ".png";
+    const tmpImg = path.join(os.tmpdir(), "vt-ocr-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ext);
+    const psScript = path.join(__dirname, "tools", "ocr_imagen.ps1");
+    try {
+      fs.writeFileSync(tmpImg, buffer);
+      const out = await new Promise((resolve, reject) => {
+        execFile(
+          "powershell.exe",
+          ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", psScript, "-ImagePath", tmpImg],
+          { timeout: 45000, maxBuffer: 5 * 1024 * 1024, windowsHide: true },
+          (err, stdout) => {
+            if (err) return reject(err);
+            try {
+              const idx = stdout.indexOf("{");
+              const parsed = JSON.parse(idx >= 0 ? stdout.slice(idx) : stdout);
+              const linesTxt = Array.isArray(parsed.lines) ? parsed.lines.map((l) => l.text).join("\n") : (parsed.text || "");
+              resolve(linesTxt);
+            } catch (_) {
+              resolve("");
+            }
+          }
+        );
+      });
+      return out || "";
+    } catch (_) {
+      return "";
+    } finally {
+      try { fs.unlinkSync(tmpImg); } catch (_) {}
+    }
+  }
+  return "";
+}
+
 app.get("/api/viaticos/soportes", requireLogin, async (req, res) => {
   try {
     const { rows } = await pool.query(
@@ -2782,21 +2919,52 @@ app.post("/api/viaticos/soportes", requireLogin, uploadViaticosSoporte.array("ar
   try {
     const files = req.files || [];
     if (!files.length) return res.status(400).json({ ok: false, error: "No se recibieron archivos." });
-    const cat = String((req.body && req.body.categoria) || "Factura").trim().slice(0, 40) || "Factura";
+    const catDefault = String((req.body && req.body.categoria) || "Factura").trim().slice(0, 40) || "Factura";
+    const autoAnalizar = String((req.body && req.body.autoAnalizar) || "1") !== "0";
     const insertados = [];
     for (const f of files) {
       const nombre = nombreArchivoLimpio(f.originalname || "soporte");
+      let analisis = null;
+      let catFinal = catDefault;
+      if (autoAnalizar) {
+        const texto = await extraerTextoSoporteViatico(f.buffer, f.mimetype, nombre);
+        analisis = analizarTextoFacturaViatico(texto, nombre, catDefault);
+        if (analisis.concepto && analisis.concepto !== "Factura") {
+          catFinal = analisis.concepto;
+        }
+      }
       const { rows } = await pool.query(
         `INSERT INTO viaticos_soportes (categoria, nombre_archivo, mime, tamano, datos)
          VALUES ($1, $2, $3, $4, $5)
          RETURNING id, categoria, nombre_archivo, mime, tamano, creado_en`,
-        [cat, nombre, f.mimetype || "application/octet-stream", f.size || f.buffer.length, f.buffer]
+        [catFinal, nombre, f.mimetype || "application/octet-stream", f.size || f.buffer.length, f.buffer]
       );
-      insertados.push(rows[0]);
+      insertados.push(Object.assign({}, rows[0], { analisis }));
     }
     res.json({ ok: true, insertados });
   } catch (err) {
     console.error("Error subiendo soportes de viáticos:", err.message);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/viaticos/soportes/:id/analizar", requireLogin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ ok: false, error: "ID inválido" });
+    const { rows } = await pool.query(
+      "SELECT id, categoria, nombre_archivo, mime, datos FROM viaticos_soportes WHERE id = $1",
+      [id]
+    );
+    if (!rows.length) return res.status(404).json({ ok: false, error: "Soporte no encontrado" });
+    const s = rows[0];
+    const texto = await extraerTextoSoporteViatico(s.datos, s.mime, s.nombre_archivo);
+    const analisis = analizarTextoFacturaViatico(texto, s.nombre_archivo, s.categoria);
+    if (analisis.concepto && analisis.concepto !== s.categoria) {
+      await pool.query("UPDATE viaticos_soportes SET categoria = $1 WHERE id = $2", [analisis.concepto, id]);
+    }
+    res.json({ ok: true, analisis });
+  } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
 });
