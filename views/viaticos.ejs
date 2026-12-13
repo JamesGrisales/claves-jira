@@ -1031,6 +1031,51 @@ actualizarVistaFirma();
   else wrap.appendChild(sec);
 
   var CATS = ['Factura', 'Gasolina', 'Peaje', 'Hotel', 'Alimentación', 'Transporte', 'Parqueadero', 'Otro'];
+  var appliedSoportes = {};
+
+  function limpiarMatrizGastos() {
+    var mat = $('l_matriz');
+    if (!mat) return;
+    Array.prototype.forEach.call(mat.querySelectorAll('thead input[type=date]'), function(i){ i.value = ''; });
+    Array.prototype.forEach.call(mat.querySelectorAll('tbody tr[data-g]'), function(tr){
+      var cc = tr.querySelector('input.cc');
+      if (cc) cc.value = '';
+      Array.prototype.forEach.call(tr.querySelectorAll('input.vv'), function(v){ v.value = ''; });
+    });
+    appliedSoportes = {};
+    calcularL();
+    cambio('legal');
+  }
+
+  function restarDeMatriz(info) {
+    if (!info || !info.valor) return;
+    var mat = $('l_matriz');
+    if (!mat) return;
+    var dateInps = Array.prototype.slice.call(mat.querySelectorAll('thead input[type=date]'));
+    var colIdx = -1;
+    for (var i = 0; i < dateInps.length; i++) {
+      if (dateInps[i].value === info.fecha) { colIdx = i; break; }
+    }
+    if (colIdx < 0) return;
+    var trs = Array.prototype.slice.call(mat.querySelectorAll('tbody tr[data-g]'));
+    var normC = normCmp(info.concepto);
+    for (var r = 0; r < trs.length; r++) {
+      var cc = trs[r].querySelector('input.cc');
+      if (cc && normCmp(cc.value) === normC) {
+        var valInp = trs[r].querySelector('input.vv[data-k="' + colIdx + '"]');
+        if (valInp) {
+          var restante = Math.max(0, numero(valInp.value) - info.valor);
+          valInp.value = restante > 0 ? restante.toLocaleString('es-CO') : '';
+          var sumFila = 0;
+          Array.prototype.forEach.call(trs[r].querySelectorAll('input.vv'), function(v){ sumFila += numero(v.value); });
+          if (sumFila === 0) cc.value = '';
+          calcularL();
+          cambio('legal');
+        }
+        break;
+      }
+    }
+  }
 
   function normCmp(s) {
     return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -1159,6 +1204,12 @@ actualizarVistaFirma();
             '</div>' +
           '</div>';
         card.querySelector('.vt-sop-scan').addEventListener('click', function(){
+          if (appliedSoportes[s.id]) {
+            stTxt.style.color = '#fbbf24';
+            stTxt.textContent = '⚠️ Esta factura (' + s.nombre_archivo + ') ya fue sumada a Gastos por día. Para empezar de cero pulsa «🧹 Limpiar todos».';
+            toast('⚠️ Factura ya sumada (evitado duplicado)');
+            return;
+          }
           var b = this;
           b.disabled = true; b.textContent = '⏳';
           fetch('/api/viaticos/soportes/' + s.id + '/analizar', { method: 'POST' })
@@ -1167,6 +1218,7 @@ actualizarVistaFirma();
               if (res && res.ok && res.analisis) {
                 var ap = aplicarFacturaAMatriz(res.analisis, s.nombre_archivo);
                 if (ap) {
+                  appliedSoportes[s.id] = ap;
                   mostrarPestana('legal');
                   stTxt.style.color = '#34d399';
                   var notaProp = (res.analisis.propina > 0) ? (' · sin propina de $' + Math.round(res.analisis.propina).toLocaleString('es-CO')) : '';
@@ -1190,6 +1242,10 @@ actualizarVistaFirma();
         });
         card.querySelector('.vt-sop-del').addEventListener('click', function(){
           fetch('/api/viaticos/soportes/' + s.id, { method: 'DELETE' }).then(function(){
+            if (appliedSoportes[s.id]) {
+              restarDeMatriz(appliedSoportes[s.id]);
+              delete appliedSoportes[s.id];
+            }
             toast('Soporte eliminado');
             cargarSoportes();
           });
@@ -1221,6 +1277,7 @@ actualizarVistaFirma();
             if (item && item.analisis && item.analisis.valor > 0) {
               var ap = aplicarFacturaAMatriz(item.analisis, item.nombre_archivo);
               if (ap) {
+                appliedSoportes[item.id] = ap;
                 var np = item.analisis.propina > 0 ? (' · sin propina $' + Math.round(item.analisis.propina).toLocaleString('es-CO')) : '';
                 llenados.push(ap.concepto + ' (' + ap.fecha + ' · $' + ap.valor.toLocaleString('es-CO') + np + ')');
               }
@@ -1271,9 +1328,12 @@ actualizarVistaFirma();
   });
 
   btnClr.addEventListener('click', function(){
-    if (!confirm('¿Eliminar todas las facturas y soportes cargados para iniciar un viaje nuevo?')) return;
+    if (!confirm('¿Eliminar todas las facturas/soportes y limpiar la tabla de Gastos por día para iniciar un viaje nuevo?')) return;
     fetch('/api/viaticos/soportes', { method: 'DELETE' }).then(function(){
-      toast('🧹 Soportes limpiados');
+      limpiarMatrizGastos();
+      stTxt.style.color = '#34d399';
+      stTxt.textContent = '🧹 Soportes y tabla de Gastos por día limpiados.';
+      toast('🧹 Soportes y tabla de gastos limpiados');
       cargarSoportes();
     });
   });
