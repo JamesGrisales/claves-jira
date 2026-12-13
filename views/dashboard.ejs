@@ -1290,28 +1290,122 @@
     background: rgba(var(--accent-rgb,56,189,248),0.2); color: var(--accent);
   }
   #results.view-grid {
-    display: grid !important; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(365px, 1fr));
+    gap: 16px;
+    padding: 4px 2px 12px;
   }
   #results.view-grid .row {
-    display: flex !important; flex-direction: column !important; align-items: stretch !important;
-    gap: 10px !important; margin-bottom: 0 !important; padding: 14px !important;
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    margin-bottom: 0 !important;
+    padding: 16px 18px !important;
+    border-radius: 16px !important;
+    background: linear-gradient(160deg, rgba(17, 25, 44, 0.92), rgba(9, 14, 28, 0.96)) !important;
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+    overflow: hidden;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.24s ease,
+                border-color 0.24s ease,
+                background 0.24s ease !important;
+    will-change: transform;
+  }
+  #results.view-grid .row::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, rgba(var(--accent-rgb,56,189,248),0.85), rgba(16,185,129,0.7));
+    opacity: 0.55;
+    transition: opacity 0.24s ease, height 0.24s ease;
+  }
+  #results.view-grid .row.por-vencer::before {
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    opacity: 0.85;
+  }
+  #results.view-grid .row.vencida::before {
+    background: linear-gradient(90deg, #ef4444, #f87171);
+    opacity: 0.9;
+  }
+  #results.view-grid .row:hover {
+    transform: translateY(-7px) scale(1.012) !important;
+    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.62) !important;
+    box-shadow: 0 20px 42px rgba(0, 0, 0, 0.58), 0 0 26px rgba(var(--accent-rgb, 56, 189, 248), 0.22) !important;
+    z-index: 4;
+  }
+  #results.view-grid .row:hover::before {
+    opacity: 1;
+    height: 3.5px;
   }
   #results.view-grid .row .main {
-    display: flex !important; flex-direction: column !important; align-items: stretch !important;
-    gap: 10px !important; width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
   }
   #results.view-grid .row .name {
-    width: 100% !important; min-width: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+  #results.view-grid .row .emp-name {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    line-height: 1.25 !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    word-break: break-word;
   }
   #results.view-grid .row .emp-center-meta {
-    width: 100% !important; justify-content: flex-start !important; margin: 0 !important;
+    width: 100% !important;
+    justify-content: flex-start !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+  }
+  #results.view-grid .row .emp-date-pill {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    row-gap: 6px !important;
+    padding: 7px 11px !important;
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
+  }
+  #results.view-grid .row .emp-status-beacon {
+    white-space: nowrap !important;
+    margin-left: auto !important;
   }
   #results.view-grid .row .pw-area {
-    width: 100% !important; justify-content: space-between !important; flex-wrap: wrap !important; gap: 6px !important;
-    border-top: 1px solid rgba(148,163,184,0.14); padding-top: 10px; margin-left: 0 !important;
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    padding-top: 12px;
+    margin-left: 0 !important;
   }
   #results.view-grid .row .pw {
-    flex: 1 1 100% !important; min-width: 0 !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    justify-content: center !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+  }
+  #results.view-grid .row .pw-area .iconbtn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 7px 8px !important;
+    border-radius: 10px !important;
   }
 </style>
 
