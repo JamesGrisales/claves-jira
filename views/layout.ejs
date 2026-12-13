@@ -7249,10 +7249,10 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     <div class="topbar-left">
       <div class="topbar-ver-update-group" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <!-- Insignia Holográfica de Versión del Sistema (Visible en todo el programa) -->
-        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.13') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.13') %>">
+        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.14') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.11.14') %>">
           <span class="cvp-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
           <span class="cvp-lbl">BUILD</span>
-          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.11.13' %></strong>
+          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.11.14' %></strong>
           <% if (typeof gitCommit !== 'undefined' && gitCommit) { %><span class="cvp-commit" style="font-size:10px; opacity:0.75; font-family:var(--mono); margin-left:3px;">(<%= gitCommit %>)</span><% } %>
           <span class="cvp-pulse"></span>
         </div>
@@ -8995,7 +8995,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
             </div>
             <div class="gub-info">
               <div class="gub-branch" style="color:#10b981;">✅ Sistema Sincronizado y Estable</div>
-              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.13" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
+              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.14" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
             </div>
           </div>
           <div style="padding: 12px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45;">
@@ -9236,7 +9236,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
                 // Estado: Al día (0 cambios)
                 if (bguBadge) bguBadge.style.display = 'none';
                 if (modalIcon) modalIcon.textContent = '✨';
-                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.13" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
+                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.11.14" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
                 if (modalSubtitle) modalSubtitle.textContent = 'No existen versiones o cambios nuevos disponibles';
                 if (viewPending) viewPending.style.display = 'none';
                 if (viewUpToDate) viewUpToDate.style.display = 'block';
@@ -10429,29 +10429,29 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
         '<div><div style="font-weight:700;">🔐 Salud de Bóveda (' + d.totalEmpresas + ' empresas)</div>' +
         '<div style="font-size:11.5px; color:var(--muted);"><span style="color:#ef4444; font-weight:700;">' + d.vencidas + ' vencidas</span> · <span style="color:#f59e0b; font-weight:700;">' + d.porVencer + ' por vencer</span></div></div>' +
         '<span style="font-size:11px; color:var(--accent);">Ir →</span></a>';
-      html += '<button type="button" id="btnBackupBdRapido" style="width:100%; padding:9px 12px; border-radius:10px; border:1px solid rgba(16,185,129,0.5); background:rgba(16,185,129,0.14); color:#34d399; font-weight:800; font-size:12.5px; cursor:pointer;">💾 Generar y Descargar Backup BD ahora</button>';
+      html += '<button type="button" id="btnBackupBdRapido" style="width:100%; padding:9px 12px; border-radius:10px; border:1px solid rgba(16,185,129,0.5); background:rgba(16,185,129,0.14); color:#34d399; font-weight:800; font-size:12.5px; cursor:pointer;">💾 Generar y Descargar Backup (.SQL)</button>';
       bodyAl.innerHTML = html;
       var btnBk = document.getElementById('btnBackupBdRapido');
       if (btnBk) {
         btnBk.addEventListener('click', async function(){
           btnBk.disabled = true;
-          btnBk.textContent = '⏳ Generando backup PostgreSQL…';
+          btnBk.textContent = '⏳ Generando backup .SQL…';
           try {
             var res = await fetch('/api/sistema/backup-bd', { method: 'POST' });
             if (!res.ok) throw new Error('Error HTTP ' + res.status);
             var blob = await res.blob();
             var cd = res.headers.get('content-disposition') || '';
             var m = /filename="?([^"]+)"?/i.exec(cd);
-            var fname = m ? m[1] : ('boveda_jira_backup.backup');
+            var fname = m ? m[1] : ('boveda_jira_backup.sql');
             var a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = fname;
             a.click();
-            btnBk.textContent = '✅ ¡Backup descargado (' + (blob.size / 1048576).toFixed(1) + ' MB)!';
+            btnBk.textContent = '✅ ¡Backup .SQL descargado (' + (blob.size / 1048576).toFixed(1) + ' MB)!';
           } catch (e) {
             btnBk.textContent = '❌ Error: ' + e.message;
           } finally {
-            setTimeout(function(){ btnBk.disabled = false; btnBk.textContent = '💾 Generar y Descargar Backup BD ahora'; }, 3500);
+            setTimeout(function(){ btnBk.disabled = false; btnBk.textContent = '💾 Generar y Descargar Backup (.SQL)'; }, 3500);
           }
         });
       }

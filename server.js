@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.11.13";
+    return require("./package.json").version || "2.11.14";
   } catch(e) {
-    return "2.11.13";
+    return "2.11.14";
   }
 }
 
@@ -3285,7 +3285,7 @@ app.post("/api/sistema/backup-bd", requireLogin, async (req, res) => {
     String(now.getMinutes()).padStart(2, "0");
   const backupDir = path.join(__dirname, "backups");
   try { fs.mkdirSync(backupDir, { recursive: true }); } catch (_) {}
-  const fileName = `boveda_jira_${stamp}.backup`;
+  const fileName = `boveda_jira_${stamp}.sql`;
   const outPath = path.join(backupDir, fileName);
 
   const env = Object.assign({}, process.env, {
@@ -3297,7 +3297,12 @@ app.post("/api/sistema/backup-bd", requireLogin, async (req, res) => {
       "-h", process.env.PGHOST || "127.0.0.1",
       "-p", String(process.env.PGPORT || 5432),
       "-U", process.env.PGUSER || "postgres",
-      "-F", "c",
+      "-F", "p",
+      "--encoding=UTF8",
+      "--no-owner",
+      "--no-privileges",
+      "--clean",
+      "--if-exists",
       "-f", outPath,
       process.env.PGDATABASE || "boveda_jira",
     ],
@@ -3306,6 +3311,7 @@ app.post("/api/sistema/backup-bd", requireLogin, async (req, res) => {
       if (err) {
         return res.status(500).json({ ok: false, error: "Error ejecutando pg_dump: " + (stderr || err.message) });
       }
+      res.setHeader("Content-Type", "application/sql; charset=utf-8");
       res.download(outPath, fileName);
     }
   );
