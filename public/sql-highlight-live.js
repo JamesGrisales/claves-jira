@@ -194,6 +194,8 @@
     var cs = window.getComputedStyle(ta);
     layer.style.tabSize = cs.tabSize || '4';
     ta.style.tabSize = cs.tabSize || '4';
+    layer.style.paddingBottom = '64px';
+    layer.style.paddingRight = '64px';
     ta.classList.add('sqlhl-ta');
     ta.style.setProperty('background', 'transparent', 'important');
     ta.style.setProperty('background-color', 'transparent', 'important');
