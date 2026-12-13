@@ -1297,7 +1297,7 @@
   }
   #results.view-grid .row {
     position: relative;
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 12px !important;
@@ -1313,6 +1313,9 @@
                 border-color 0.24s ease,
                 background 0.24s ease !important;
     will-change: transform;
+  }
+  #results.view-grid .empty {
+    grid-column: 1 / -1;
   }
   #results.view-grid .row::before {
     content: '';
