@@ -1420,6 +1420,261 @@
     border-radius: 10px !important;
   }
 
+  /* Selector rápido de los 4 estilos de tarjetas (visible solo en modo Tarjetas) */
+  .card-style-picker {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    padding: 2px;
+    border-radius: 9px;
+    border: 1px solid var(--panel-edge);
+    background: var(--panel-alt);
+    margin-left: 6px;
+  }
+  .card-style-picker.show {
+    display: inline-flex;
+  }
+  .card-style-picker button {
+    border: none !important;
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--muted) !important;
+    padding: 4px 9px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    border-radius: 7px !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .card-style-picker button:hover {
+    color: var(--text) !important;
+    transform: none !important;
+  }
+  .card-style-picker button.active {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.2) !important;
+    color: var(--accent) !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb, 56, 189, 248), 0.4) !important;
+  }
+
+  /* Barra fina de vigencia (30 días) — solo visible en estilos de tarjeta que la usan */
+  .card-life-bar {
+    display: none;
+    width: 100%;
+    height: 3.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .card-life-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), rgba(var(--accent-rgb, 16, 185, 129), 0.55));
+    transition: width 0.35s ease;
+  }
+  .card-life-bar.por-vencer i { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .card-life-bar.vencida i { background: linear-gradient(90deg, #ef4444, #f87171); width: 100% !important; }
+
+  /* Adaptación dinámica al color de acento elegido en Apariencia para todas las tarjetas */
+  #results.view-grid .row::before {
+    background: linear-gradient(90deg, rgba(var(--accent-rgb, 16, 185, 129), 0.15), var(--accent) 50%, rgba(var(--accent-rgb, 16, 185, 129), 0.15)) !important;
+  }
+  #results.view-grid .row.por-vencer::before {
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), #f59e0b 50%, rgba(251, 191, 36, 0.2)) !important;
+  }
+  #results.view-grid .row.vencida::before {
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.2), #ef4444 50%, rgba(248, 113, 113, 0.2)) !important;
+  }
+  #results.view-grid .row:hover {
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.58) !important;
+    box-shadow: 0 22px 46px rgba(0, 0, 0, 0.65), 0 0 26px rgba(var(--accent-rgb, 16, 185, 129), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+  }
+  #results.view-grid .row.por-vencer:hover {
+    border-color: rgba(245, 158, 11, 0.6) !important;
+    box-shadow: 0 22px 46px rgba(0, 0, 0, 0.65), 0 0 24px rgba(245, 158, 11, 0.2) !important;
+  }
+  #results.view-grid .row.vencida:hover {
+    border-color: rgba(239, 68, 68, 0.62) !important;
+    box-shadow: 0 22px 46px rgba(0, 0, 0, 0.65), 0 0 24px rgba(239, 68, 68, 0.22) !important;
+  }
+
+  /* ======================================================================
+     ESTILO 1: LINEAR / CARBONO MINIMALISTA
+     ====================================================================== */
+  #results.view-grid.cstyle-linear .row {
+    background: linear-gradient(170deg, rgba(20, 22, 28, 0.96), rgba(11, 13, 17, 0.99)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+  #results.view-grid.cstyle-linear .row::before {
+    height: 2px;
+    opacity: 0.45;
+  }
+  #results.view-grid.cstyle-linear .row .emp-center-meta {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  #results.view-grid.cstyle-linear .row .emp-date-pill {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 2px !important;
+    box-shadow: none !important;
+  }
+  #results.view-grid.cstyle-linear .row .card-life-bar {
+    display: block;
+  }
+  #results.view-grid.cstyle-linear .row .pw {
+    background: rgba(0, 0, 0, 0.35) !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  }
+  #results.view-grid.cstyle-linear .row .btn-copiar {
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.14) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.42) !important;
+    color: var(--accent) !important;
+  }
+
+  /* ======================================================================
+     ESTILO 2: BENTO GLASS EXECUTIVE (Cristal Ahumado + Luz Radial)
+     ====================================================================== */
+  #results.view-grid.cstyle-bento .row {
+    background:
+      radial-gradient(240px circle at 12% 0%, rgba(var(--accent-rgb, 16, 185, 129), 0.16), transparent 65%),
+      linear-gradient(160deg, rgba(24, 27, 36, 0.86), rgba(11, 14, 20, 0.95)) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    border-radius: 18px !important;
+  }
+  #results.view-grid.cstyle-bento .row::before {
+    display: none;
+  }
+  #results.view-grid.cstyle-bento .row .emp-center-meta {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  #results.view-grid.cstyle-bento .row .emp-date-pill {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  }
+  #results.view-grid.cstyle-bento .row .card-life-bar {
+    display: block;
+  }
+  #results.view-grid.cstyle-bento .row .pw-area {
+    grid-template-columns: 1fr 1.65fr 1fr !important;
+    border-top-color: rgba(255, 255, 255, 0.09) !important;
+  }
+  #results.view-grid.cstyle-bento .row .btn-copiar {
+    background: linear-gradient(135deg, rgba(var(--accent-rgb, 16, 185, 129), 0.28), rgba(var(--accent-rgb, 16, 185, 129), 0.12)) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.58) !important;
+    color: #fff !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(var(--accent-rgb, 16, 185, 129), 0.18) !important;
+  }
+
+  /* ======================================================================
+     ESTILO 3: VAULT METAL (Tarjeta Metálica + Franja Vertical Izquierda)
+     ====================================================================== */
+  #results.view-grid.cstyle-metal .row {
+    background: linear-gradient(135deg, rgba(28, 31, 38, 0.96) 0%, rgba(15, 17, 22, 0.98) 52%, rgba(22, 25, 32, 0.96) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    padding-left: 22px !important;
+    border-radius: 15px !important;
+  }
+  #results.view-grid.cstyle-metal .row::before {
+    top: 10px !important;
+    bottom: 10px !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 4px !important;
+    height: auto !important;
+    border-radius: 0 6px 6px 0 !important;
+    background: linear-gradient(180deg, var(--accent), rgba(var(--accent-rgb, 16, 185, 129), 0.35)) !important;
+    opacity: 0.92 !important;
+    box-shadow: 0 0 12px rgba(var(--accent-rgb, 16, 185, 129), 0.55);
+  }
+  #results.view-grid.cstyle-metal .row.por-vencer::before {
+    background: linear-gradient(180deg, #f59e0b, #fbbf24) !important;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+  }
+  #results.view-grid.cstyle-metal .row.vencida::before {
+    background: linear-gradient(180deg, #ef4444, #f87171) !important;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+  }
+  #results.view-grid.cstyle-metal .row .emp-date-pill {
+    background: rgba(0, 0, 0, 0.28) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+  #results.view-grid.cstyle-metal .row .pw {
+    background: rgba(5, 7, 11, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    letter-spacing: 0.14em !important;
+  }
+  #results.view-grid.cstyle-metal .row .pw-area {
+    gap: 0 !important;
+    border-top: none !important;
+    padding-top: 4px !important;
+  }
+  #results.view-grid.cstyle-metal .row .pw-area .pw {
+    margin-bottom: 10px !important;
+  }
+  #results.view-grid.cstyle-metal .row .pw-area .iconbtn {
+    border-radius: 0 !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+  }
+  #results.view-grid.cstyle-metal .row .pw-area .btn-ver {
+    border-radius: 10px 0 0 10px !important;
+    border-right: none !important;
+  }
+  #results.view-grid.cstyle-metal .row .pw-area .btn-copiar {
+    color: var(--accent) !important;
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.1) !important;
+  }
+  #results.view-grid.cstyle-metal .row .pw-area .btn-editar {
+    border-radius: 0 10px 10px 0 !important;
+    border-left: none !important;
+  }
+
+  /* ======================================================================
+     ESTILO 4: OLED SPOTLIGHT (Negro Puro Alto Contraste)
+     ====================================================================== */
+  #results.view-grid.cstyle-oled .row {
+    background: #07080c !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  }
+  #results.view-grid.cstyle-oled .row::before {
+    display: none;
+  }
+  #results.view-grid.cstyle-oled .row:hover {
+    background: #0a0c12 !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb, 16, 185, 129), 0.35), 0 22px 46px rgba(0, 0, 0, 0.8), 0 0 28px rgba(var(--accent-rgb, 16, 185, 129), 0.25) !important;
+  }
+  #results.view-grid.cstyle-oled .row .emp-date-pill {
+    background: transparent !important;
+    border: none !important;
+    padding: 2px 0 !important;
+    box-shadow: none !important;
+  }
+  #results.view-grid.cstyle-oled .row .pw {
+    background: #0e1017 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+  #results.view-grid.cstyle-oled .row .pw-area {
+    border-top-color: rgba(255, 255, 255, 0.07) !important;
+    grid-template-columns: 1fr 1.5fr 1fr !important;
+  }
+  #results.view-grid.cstyle-oled .row .btn-copiar {
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.16) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+    font-weight: 800 !important;
+  }
+
   /* Modal flotante Obsidiana para Editar Empresa (sin deformar las tarjetas) */
   #editModalBackdrop {
     display: none;
@@ -1671,26 +1926,57 @@
       <button type="button" id="btnViewList" class="active">☰ Lista</button>
       <button type="button" id="btnViewGrid">⊞ Tarjetas</button>
     </div>
+    <div class="card-style-picker" id="cardStylePicker" title="Elige el diseño visual de las tarjetas (se adapta automáticamente al color de Apariencia)">
+      <button type="button" data-cstyle="linear" class="active" title="Carbono Minimalista + barra de vigencia">Linear</button>
+      <button type="button" data-cstyle="bento" title="Cristal Ahumado con luz radial">Bento</button>
+      <button type="button" data-cstyle="metal" title="Tarjeta Metálica con franja vertical">Metal</button>
+      <button type="button" data-cstyle="oled" title="Negro puro OLED de alto contraste">OLED</button>
+    </div>
   </div>
 </div>
 <script>
 (function(){
   var bL = document.getElementById('btnViewList');
   var bG = document.getElementById('btnViewGrid');
-  function setMode(m) {
+  var picker = document.getElementById('cardStylePicker');
+  var styleBtns = picker ? Array.prototype.slice.call(picker.querySelectorAll('button[data-cstyle]')) : [];
+  var STYLES = ['linear', 'bento', 'metal', 'oled'];
+
+  function setCardStyle(st) {
+    if (STYLES.indexOf(st) < 0) st = 'linear';
     var res = document.getElementById('results');
-    if (res) res.classList.toggle('view-grid', m === 'grid');
-    if (bL) bL.classList.toggle('active', m !== 'grid');
-    if (bG) bG.classList.toggle('active', m === 'grid');
+    if (res) {
+      STYLES.forEach(function(s){ res.classList.remove('cstyle-' + s); });
+      res.classList.add('cstyle-' + st);
+    }
+    styleBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.cstyle === st); });
+    try { localStorage.setItem('boveda-card-style', st); } catch (_) {}
+  }
+
+  function setMode(m) {
+    var isGrid = (m === 'grid');
+    var res = document.getElementById('results');
+    if (res) res.classList.toggle('view-grid', isGrid);
+    if (bL) bL.classList.toggle('active', !isGrid);
+    if (bG) bG.classList.toggle('active', isGrid);
+    if (picker) picker.classList.toggle('show', isGrid);
     try { localStorage.setItem('boveda-dash-view', m); } catch (_) {}
   }
+
   function initMode() {
+    var savedStyle = 'linear';
+    try { savedStyle = localStorage.getItem('boveda-card-style') || 'linear'; } catch (_) {}
+    setCardStyle(savedStyle);
     try { if (localStorage.getItem('boveda-dash-view') === 'grid') setMode('grid'); } catch (_) {}
   }
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMode);
   else initMode();
   if (bL) bL.addEventListener('click', function(){ setMode('list'); });
   if (bG) bG.addEventListener('click', function(){ setMode('grid'); });
+  styleBtns.forEach(function(b){
+    b.addEventListener('click', function(){ setCardStyle(b.dataset.cstyle); });
+  });
 })();
 </script>
 
@@ -1727,6 +2013,8 @@
             <span class="beacon-txt"><%= empInfo.badgePill %></span>
           </span>
         </div>
+        <% var _pctRest = Math.max(4, Math.min(100, Math.round(((30 - Math.min(30, empInfo.dias || 0)) / 30) * 100))); %>
+        <div class="card-life-bar <%= empInfo.estado %>" title="Vigencia mensual: <%= Math.max(0, 30 - (empInfo.dias || 0)) %> de 30 días restantes"><i style="width:<%= _pctRest %>%"></i></div>
       </div>
 
       <div class="pw-area">
