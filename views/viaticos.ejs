@@ -1169,8 +1169,9 @@ actualizarVistaFirma();
                 if (ap) {
                   mostrarPestana('legal');
                   stTxt.style.color = '#34d399';
-                  stTxt.textContent = '✨ Auto-llenado: ' + ap.concepto + ' · ' + ap.fecha + ' · $' + ap.valor.toLocaleString('es-CO');
-                  toast('✨ Agregado: ' + ap.concepto + ' $' + ap.valor.toLocaleString('es-CO'));
+                  var notaProp = (res.analisis.propina > 0) ? (' · sin propina de $' + Math.round(res.analisis.propina).toLocaleString('es-CO')) : '';
+                  stTxt.textContent = '✨ Auto-llenado: ' + ap.concepto + ' · ' + ap.fecha + ' · $' + ap.valor.toLocaleString('es-CO') + notaProp;
+                  toast('✨ Agregado: ' + ap.concepto + ' $' + ap.valor.toLocaleString('es-CO') + notaProp);
                   cargarSoportes();
                 } else {
                   stTxt.style.color = '#fbbf24';
@@ -1219,7 +1220,10 @@ actualizarVistaFirma();
           d.insertados.forEach(function(item){
             if (item && item.analisis && item.analisis.valor > 0) {
               var ap = aplicarFacturaAMatriz(item.analisis, item.nombre_archivo);
-              if (ap) llenados.push(ap.concepto + ' (' + ap.fecha + ' · $' + ap.valor.toLocaleString('es-CO') + ')');
+              if (ap) {
+                var np = item.analisis.propina > 0 ? (' · sin propina $' + Math.round(item.analisis.propina).toLocaleString('es-CO')) : '';
+                llenados.push(ap.concepto + ' (' + ap.fecha + ' · $' + ap.valor.toLocaleString('es-CO') + np + ')');
+              }
             }
           });
         }

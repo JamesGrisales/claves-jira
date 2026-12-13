@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.11.8";
+    return require("./package.json").version || "2.11.9";
   } catch(e) {
-    return "2.11.8";
+    return "2.11.9";
   }
 }
 
@@ -2784,33 +2784,50 @@ function analizarTextoFacturaViatico(textoRaw, nombreArchivo, catFallback) {
     concepto = "Hotel";
   } else if (/\b(PARQUEADERO|PARKING|ESTACIONAMIENTO)\b/.test(up)) {
     concepto = "Parqueadero";
-  } else if (/\b(RESTAURANTE|ALMUERZO|DESAYUNO|CENA|COMIDA|CAFETERIA|CAFE|BEBIDAS|CREPES|FRISBY|CORRAL|PROPINA|MESERO|ALIMENTACION|PANADERIA|ASADERO)\b/.test(up)) {
+  } else if (/\b(RESTAURANTE|ALMUERZO|DESAYUNO|CENA|COMIDA|CAFETERIA|CAFE|BEBIDAS|CREPES|FRISBY|CORRAL|PROPINA|MESERO|ALIMENTACION|PANADERIA|ASADERO|BANDEJA|PAISA|TERNERA|CARNE|POLLO|CERDO|SOPA|ARROZ|IMPOCONSUMO|HAMBURGUESA|PIZZA|SANDWICH|JUGO|GASEOSA)\b/.test(up)) {
     concepto = "Alimentación";
   } else if (/\b(TAXI|UBER|DIDI|CABIFY|TERMINAL|TIQUETE|PASAJE|EXPRESO|BOLIVARIANO|FLOTA|AEROLINEA|AVIANCA|LATAM|WINGO|TRANSPORTE|BUS)\b/.test(up)) {
     concepto = "Transporte";
   }
 
-  // 2. Detectar fecha (YYYY-MM-DD)
+  // 2. Detectar fecha (YYYY-MM-DD), priorizando Fecha Emisión / Generación y evitando Resolución DIAN
   const pad2 = (n) => (n < 10 ? "0" + n : String(n));
   const MES_MAP = { ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, SEP: 9, SET: 9, OCT: 10, NOV: 11, DIC: 12 };
+  function extraerFechaDeLinea(s) {
+    const mIso = s.match(/\b(20\d{2})[\-\/\.](0?[1-9]|1[0-2])[\-\/\.](0?[1-9]|[12]\d|3[01])\b/);
+    if (mIso) return `${mIso[1]}-${pad2(+mIso[2])}-${pad2(+mIso[3])}`;
+    const mDmy = s.match(/\b(0?[1-9]|[12]\d|3[01])[\-\/\.](0?[1-9]|1[0-2])[\-\/\.](20\d{2}|\d{2})\b/);
+    if (mDmy) {
+      const y = mDmy[3].length === 2 ? 2000 + parseInt(mDmy[3], 10) : parseInt(mDmy[3], 10);
+      return `${y}-${pad2(+mDmy[2])}-${pad2(+mDmy[1])}`;
+    }
+    const su = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    const mEsp = su.match(/\b(0?[1-9]|[12]\d|3[01])\s*(?:DE\s+)?(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-Z]*\s*(?:DE\s+|DEL\s+)?(20\d{2})\b/);
+    if (mEsp && MES_MAP[mEsp[2]]) return `${mEsp[3]}-${pad2(MES_MAP[mEsp[2]])}-${pad2(+mEsp[1])}`;
+    return "";
+  }
   let fecha = "";
-  const mIso = txt.match(/\b(20\d{2})[\-\/\.](0?[1-9]|1[0-2])[\-\/\.](0?[1-9]|[12]\d|3[01])\b/);
-  const mDmy = txt.match(/\b(0?[1-9]|[12]\d|3[01])[\-\/\.](0?[1-9]|1[0-2])[\-\/\.](20\d{2}|\d{2})\b/);
-  const mEsp = up.match(/\b(0?[1-9]|[12]\d|3[01])\s*(?:DE\s+)?(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-Z]*\s*(?:DE\s+|DEL\s+)?(20\d{2})\b/);
-  if (mIso) {
-    fecha = `${mIso[1]}-${pad2(+mIso[2])}-${pad2(+mIso[3])}`;
-  } else if (mDmy) {
-    const y = mDmy[3].length === 2 ? 2000 + parseInt(mDmy[3], 10) : parseInt(mDmy[3], 10);
-    fecha = `${y}-${pad2(+mDmy[2])}-${pad2(+mDmy[1])}`;
-  } else if (mEsp && MES_MAP[mEsp[2]]) {
-    fecha = `${mEsp[3]}-${pad2(MES_MAP[mEsp[2]])}-${pad2(+mEsp[1])}`;
+  const lineasAll = txt.split(/\r?\n/);
+  for (let i = 0; i < lineasAll.length; i++) {
+    const ln = lineasAll[i];
+    if (/RESOLUCI[OÓ]N|AUTORIZADO|FORMALIZADO/i.test(ln)) continue;
+    if (/FECHA\s*(?:DE\s*)?(?:EMISI[OÓ]N|FACTURA|GENERACI[OÓ]N|VALIDACI[OÓ]N|VENTA|COMPRA|EXPEDICI[OÓ]N)?/i.test(ln)) {
+      const f = extraerFechaDeLinea(ln + " " + (lineasAll[i + 1] || ""));
+      if (f) { fecha = f; break; }
+    }
+  }
+  if (!fecha) {
+    for (let i = 0; i < lineasAll.length; i++) {
+      if (/RESOLUCI[OÓ]N|AUTORIZADO|FORMALIZADO/i.test(lineasAll[i])) continue;
+      const f = extraerFechaDeLinea(lineasAll[i]);
+      if (f) { fecha = f; break; }
+    }
   }
 
-  // 3. Detectar valor total (COP)
+  // 3. Detectar valor total (COP) y descontar PROPINA / SERVICIO VOLUNTARIO si existe
   function parseMontoCop(rawStr) {
     let s = String(rawStr || "").replace(/[^\d.,]/g, "").trim();
     if (!s) return 0;
-    // Quitar decimales ,00 o .00 al final
     if (/[.,]\d{2}$/.test(s) && s.length > 4) {
       s = s.slice(0, -3);
     }
@@ -2819,41 +2836,61 @@ function analizarTextoFacturaViatico(textoRaw, nombreArchivo, catFallback) {
     return isNaN(n) ? 0 : n;
   }
 
-  let valor = 0;
-  const lineas = txt.split(/\r?\n/);
-  const reTotalLbl = /\b(TOTAL\s*A\s*PAGAR|VALOR\s*TOTAL|TOTAL\s*NETO|GRAN\s*TOTAL|TOTAL\s*FACTURA|TOTAL\s*GENERAL|NETO\s*A\s*PAGAR|TOTAL|PAGADO|EFECTIVO)\b/i;
+  let totalBruto = 0;
+  let propina = 0;
+  const reTotalLbl = /\b(TOTAL\s*A\s*PAGAR|VALOR\s*TOTAL|TOTAL\s*NETO|GRAN\s*TOTAL|TOTAL\s*FACTURA|TOTAL\s*GENERAL|NETO\s*A\s*PAGAR|TOTAL|PAGADO)\b/i;
+  const rePropinaLbl = /\b(PROPINA(?:\s*\/\s*DOMICILIO)?|SERVICIO\s*VOLUNTARIO)\b/i;
   const reMonto = /\$?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,8}(?:[.,]\d{2})?)/g;
 
-  for (let i = 0; i < lineas.length; i++) {
-    const ln = lineas[i];
-    if (!reTotalLbl.test(ln) || /\bSUBTOTAL\b/i.test(ln)) continue;
-    const bloque = ln + " " + (lineas[i + 1] || "");
+  for (let i = 0; i < lineasAll.length; i++) {
+    const ln = lineasAll[i];
+    if (rePropinaLbl.test(ln)) {
+      const bloqueP = ln + " " + (lineasAll[i + 1] || "");
+      let mp;
+      reMonto.lastIndex = 0;
+      while ((mp = reMonto.exec(bloqueP)) !== null) {
+        const cp = parseMontoCop(mp[1]);
+        if (cp >= 500 && cp <= 5000000) {
+          propina = cp;
+          break;
+        }
+      }
+    }
+    if (!reTotalLbl.test(ln) || /\bSUBTOTAL\b/i.test(ln) || rePropinaLbl.test(ln)) continue;
+    const bloque = ln + " " + (lineasAll[i + 1] || "");
     let m;
     reMonto.lastIndex = 0;
     while ((m = reMonto.exec(bloque)) !== null) {
       const cand = parseMontoCop(m[1]);
-      if (cand >= 1000 && cand <= 50000000 && cand > valor) {
-        valor = cand;
+      if (cand >= 1000 && cand <= 50000000 && cand > totalBruto) {
+        totalBruto = cand;
       }
     }
   }
 
-  if (!valor) {
+  if (!totalBruto) {
     let m;
     reMonto.lastIndex = 0;
     while ((m = reMonto.exec(txt)) !== null) {
       const cand = parseMontoCop(m[1]);
-      // Evitar confundir NITs o años (2024..2030) o celulares (3xxxxxxxxx)
       if (cand >= 1000 && cand <= 20000000 && !(cand >= 2020 && cand <= 2035)) {
-        if (cand > valor) valor = cand;
+        if (cand > totalBruto) totalBruto = cand;
       }
     }
+  }
+
+  // Descontar propina para viáticos (solo valor total sin propina)
+  let valor = totalBruto;
+  if (propina > 0 && totalBruto > propina) {
+    valor = totalBruto - propina;
   }
 
   return {
     concepto,
     fecha,
     valor,
+    propina,
+    totalBruto,
     textoMuestra: txt.replace(/\s+/g, " ").trim().slice(0, 180),
   };
 }
@@ -2863,10 +2900,23 @@ async function extraerTextoSoporteViatico(buffer, mime, nombre) {
   const n = String(nombre || "").toLowerCase();
   if (m.includes("pdf") || n.endsWith(".pdf")) {
     try {
-      const pdfParse = require("pdf-parse");
-      const data = await pdfParse(buffer);
-      return data && data.text ? data.text : "";
+      const pp = require("pdf-parse");
+      if (typeof pp === "function") {
+        const data = await pp(buffer);
+        return data && data.text ? data.text : "";
+      }
+      if (pp && typeof pp.PDFParse === "function") {
+        const parser = new pp.PDFParse({ data: buffer });
+        try {
+          const data = await parser.getText();
+          return data && data.text ? data.text : "";
+        } finally {
+          if (typeof parser.destroy === "function") await parser.destroy().catch(() => {});
+        }
+      }
+      return "";
     } catch (e) {
+      console.error("Error leyendo PDF soporte viático:", e.message);
       return "";
     }
   }
