@@ -16,15 +16,15 @@
     '.sqlhl-gut{flex:0 0 42px;width:42px;background:rgba(8,12,24,0.92);border-right:1px solid rgba(148,163,184,0.14);color:#64748b;font-family:var(--mono),monospace;font-size:12px;line-height:1.5;padding:12px 6px 12px 0;text-align:right;user-select:none;overflow:hidden;box-sizing:border-box;}' +
     '.sqlhl-gut-in{will-change:transform;}' +
     '.sqlhl-code{position:relative;flex:1 1 0;min-width:0;height:100%;overflow:hidden;background:transparent;}' +
-    '.sqlhl-layer{position:absolute;inset:0;margin:0;pointer-events:none;overflow:hidden;white-space:pre;word-wrap:normal;tab-size:2;box-sizing:border-box;color:#d4d4d4;z-index:1;background:transparent!important;}' +
-    '.sqlhl-ta{position:relative!important;z-index:2!important;display:block!important;width:100%!important;height:100%!important;margin:0!important;background:transparent!important;background-color:transparent!important;background-image:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:#38bdf8!important;border:none!important;outline:none!important;box-shadow:none!important;resize:none!important;tab-size:2;}' +
+    '.sqlhl-layer{position:absolute;inset:0;margin:0;pointer-events:none;overflow:hidden;white-space:pre;word-wrap:normal;box-sizing:border-box;color:#d4d4d4;z-index:1;background:transparent!important;}' +
+    '.sqlhl-ta{position:relative!important;z-index:2!important;display:block!important;width:100%!important;height:100%!important;margin:0!important;background:transparent!important;background-color:transparent!important;background-image:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:#38bdf8!important;border:none!important;outline:none!important;box-shadow:none!important;resize:none!important;}' +
     '.sqlhl-ta::placeholder{-webkit-text-fill-color:#64748b!important;color:#64748b!important;opacity:0.75;}' +
-    '.sqlhl-kw{color:#569cd6;font-weight:700;}' +
-    '.sqlhl-fn{color:#dcdcaa;font-weight:600;}' +
+    '.sqlhl-kw{color:#569cd6;font-weight:normal;}' +
+    '.sqlhl-fn{color:#dcdcaa;font-weight:normal;}' +
     '.sqlhl-str{color:#ce9178;}' +
     '.sqlhl-num{color:#b5cea8;}' +
-    '.sqlhl-com{color:#6a9955;font-style:italic;}' +
-    '.sqlhl-var{color:#c586c0;font-weight:700;}' +
+    '.sqlhl-com{color:#6a9955;font-style:normal;}' +
+    '.sqlhl-var{color:#c586c0;font-weight:normal;}' +
     '.sqlhl-op{color:#9cdcfe;}';
   document.head.appendChild(st);
 
@@ -191,6 +191,9 @@
   function attachSqlHighlightInPlace(ta, layer) {
     if (!ta || !layer || ta.dataset.sqlhlAttached === '1') return;
     ta.dataset.sqlhlAttached = '1';
+    var cs = window.getComputedStyle(ta);
+    layer.style.tabSize = cs.tabSize || '4';
+    ta.style.tabSize = cs.tabSize || '4';
     ta.classList.add('sqlhl-ta');
     ta.style.setProperty('background', 'transparent', 'important');
     ta.style.setProperty('background-color', 'transparent', 'important');
