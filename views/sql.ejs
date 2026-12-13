@@ -7336,6 +7336,15 @@ document.addEventListener('keydown', function(e){
     }
   } catch (_) {}
 
+  function renumerarPestanas() {
+    tabsState.tabs.forEach(function(t, idx){
+      if (!t.name || /^Consulta\s+\d+$/i.test(String(t.name).trim())) {
+        t.name = 'Consulta ' + (idx + 1);
+      }
+    });
+  }
+  renumerarPestanas();
+
   function saveTabs() {
     if (tabsState.tabs[tabsState.active]) {
       tabsState.tabs[tabsState.active].sql = entrada.value || '';
@@ -7344,6 +7353,7 @@ document.addEventListener('keydown', function(e){
   }
 
   function renderTabs() {
+    renumerarPestanas();
     tabsList.innerHTML = '';
     tabsState.tabs.forEach(function(t, idx){
       var b = document.createElement('button');
