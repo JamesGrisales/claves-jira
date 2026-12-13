@@ -1290,18 +1290,28 @@
     background: rgba(var(--accent-rgb,56,189,248),0.2); color: var(--accent);
   }
   #results.view-grid {
-    display: grid !important; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;
+    display: grid !important; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px;
   }
   #results.view-grid .row {
-    flex-direction: column !important; align-items: stretch !important; gap: 10px !important;
-    margin-bottom: 0 !important; padding: 14px !important;
+    display: flex !important; flex-direction: column !important; align-items: stretch !important;
+    gap: 10px !important; margin-bottom: 0 !important; padding: 14px !important;
   }
   #results.view-grid .row .main {
-    flex-direction: column !important; align-items: flex-start !important; gap: 8px !important;
+    display: flex !important; flex-direction: column !important; align-items: stretch !important;
+    gap: 10px !important; width: 100% !important;
   }
-  #results.view-grid .row .actions {
-    width: 100% !important; justify-content: flex-end !important; flex-wrap: wrap;
-    border-top: 1px solid rgba(148,163,184,0.12); padding-top: 8px;
+  #results.view-grid .row .name {
+    width: 100% !important; min-width: 0 !important;
+  }
+  #results.view-grid .row .emp-center-meta {
+    width: 100% !important; justify-content: flex-start !important; margin: 0 !important;
+  }
+  #results.view-grid .row .pw-area {
+    width: 100% !important; justify-content: space-between !important; flex-wrap: wrap !important; gap: 6px !important;
+    border-top: 1px solid rgba(148,163,184,0.14); padding-top: 10px; margin-left: 0 !important;
+  }
+  #results.view-grid .row .pw {
+    flex: 1 1 100% !important; min-width: 0 !important;
   }
 </style>
 
@@ -1430,17 +1440,20 @@
 </div>
 <script>
 (function(){
-  var res = document.getElementById('results');
   var bL = document.getElementById('btnViewList');
   var bG = document.getElementById('btnViewGrid');
   function setMode(m) {
-    if (!res) return;
-    res.classList.toggle('view-grid', m === 'grid');
+    var res = document.getElementById('results');
+    if (res) res.classList.toggle('view-grid', m === 'grid');
     if (bL) bL.classList.toggle('active', m !== 'grid');
     if (bG) bG.classList.toggle('active', m === 'grid');
     try { localStorage.setItem('boveda-dash-view', m); } catch (_) {}
   }
-  try { if (localStorage.getItem('boveda-dash-view') === 'grid') setMode('grid'); } catch (_) {}
+  function initMode() {
+    try { if (localStorage.getItem('boveda-dash-view') === 'grid') setMode('grid'); } catch (_) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMode);
+  else initMode();
   if (bL) bL.addEventListener('click', function(){ setMode('list'); });
   if (bG) bG.addEventListener('click', function(){ setMode('grid'); });
 })();
