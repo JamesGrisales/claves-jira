@@ -1505,12 +1505,18 @@
      ESTILO 1: LINEAR / CARBONO MINIMALISTA
      ====================================================================== */
   #results.view-grid.cstyle-linear .row {
-    background: linear-gradient(170deg, rgba(20, 22, 28, 0.96), rgba(11, 13, 17, 0.99)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: linear-gradient(175deg, #151821 0%, #0d0f15 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 14px !important;
+    padding: 18px 20px !important;
   }
   #results.view-grid.cstyle-linear .row::before {
     height: 2px;
-    opacity: 0.45;
+    opacity: 0.4;
+  }
+  #results.view-grid.cstyle-linear .row .avatar {
+    border-radius: 9px !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.5) !important;
   }
   #results.view-grid.cstyle-linear .row .emp-center-meta {
     flex-direction: column !important;
@@ -1524,105 +1530,147 @@
   }
   #results.view-grid.cstyle-linear .row .card-life-bar {
     display: block;
+    height: 5px;
+    margin-top: 8px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  #results.view-grid.cstyle-linear .row .card-life-bar i {
+    box-shadow: 0 0 10px rgba(var(--accent-rgb, 16, 185, 129), 0.65);
   }
   #results.view-grid.cstyle-linear .row .pw {
-    background: rgba(0, 0, 0, 0.35) !important;
+    background: rgba(0, 0, 0, 0.4) !important;
     border: 1px solid rgba(255, 255, 255, 0.07) !important;
   }
   #results.view-grid.cstyle-linear .row .btn-copiar {
-    background: rgba(var(--accent-rgb, 16, 185, 129), 0.14) !important;
-    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.42) !important;
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.16) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.5) !important;
     color: var(--accent) !important;
+    font-weight: 800 !important;
   }
 
   /* ======================================================================
-     ESTILO 2: BENTO GLASS EXECUTIVE (Cristal Ahumado + Luz Radial)
+     ESTILO 2: BENTO GLASS EXECUTIVE (Cristal Ahumado + Spotlight de Color)
      ====================================================================== */
   #results.view-grid.cstyle-bento .row {
     background:
-      radial-gradient(240px circle at 12% 0%, rgba(var(--accent-rgb, 16, 185, 129), 0.16), transparent 65%),
-      linear-gradient(160deg, rgba(24, 27, 36, 0.86), rgba(11, 14, 20, 0.95)) !important;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.11) !important;
-    border-radius: 18px !important;
+      radial-gradient(280px circle at 0% 0%, rgba(var(--accent-rgb, 16, 185, 129), 0.28), transparent 62%),
+      radial-gradient(220px circle at 100% 100%, rgba(var(--accent-rgb, 16, 185, 129), 0.14), transparent 60%),
+      linear-gradient(155deg, rgba(28, 32, 44, 0.88), rgba(12, 15, 23, 0.95)) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(var(--accent-rgb, 16, 185, 129), 0.26) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    border-radius: 22px !important;
+    padding: 18px 20px !important;
   }
   #results.view-grid.cstyle-bento .row::before {
     display: none;
+  }
+  #results.view-grid.cstyle-bento .row .avatar {
+    border-radius: 50% !important;
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.18) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 16px rgba(var(--accent-rgb, 16, 185, 129), 0.4) !important;
   }
   #results.view-grid.cstyle-bento .row .emp-center-meta {
     flex-direction: column !important;
     align-items: stretch !important;
   }
   #results.view-grid.cstyle-bento .row .emp-date-pill {
-    background: rgba(255, 255, 255, 0.03) !important;
-    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 12px !important;
   }
   #results.view-grid.cstyle-bento .row .card-life-bar {
     display: block;
+    height: 4px;
+    margin-top: 7px;
+  }
+  #results.view-grid.cstyle-bento .row .pw {
+    background: rgba(6, 9, 15, 0.58) !important;
+    border: 1px solid rgba(var(--accent-rgb, 16, 185, 129), 0.22) !important;
+    border-radius: 12px !important;
   }
   #results.view-grid.cstyle-bento .row .pw-area {
-    grid-template-columns: 1fr 1.65fr 1fr !important;
-    border-top-color: rgba(255, 255, 255, 0.09) !important;
+    grid-template-columns: 0.9fr 1.85fr 0.9fr !important;
+    border-top-color: rgba(255, 255, 255, 0.12) !important;
   }
   #results.view-grid.cstyle-bento .row .btn-copiar {
-    background: linear-gradient(135deg, rgba(var(--accent-rgb, 16, 185, 129), 0.28), rgba(var(--accent-rgb, 16, 185, 129), 0.12)) !important;
-    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.58) !important;
-    color: #fff !important;
+    background: linear-gradient(135deg, var(--p1, var(--accent)), var(--p2, var(--accent))) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
     font-weight: 800 !important;
-    box-shadow: 0 4px 14px rgba(var(--accent-rgb, 16, 185, 129), 0.18) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 6px 18px rgba(var(--accent-rgb, 16, 185, 129), 0.38) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  #results.view-grid.cstyle-bento .row .btn-ver,
+  #results.view-grid.cstyle-bento .row .btn-editar {
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
   }
 
   /* ======================================================================
-     ESTILO 3: VAULT METAL (Tarjeta Metálica + Franja Vertical Izquierda)
+     ESTILO 3: VAULT METAL (Tarjeta Bancaria Metálica + Franja Vertical)
      ====================================================================== */
   #results.view-grid.cstyle-metal .row {
-    background: linear-gradient(135deg, rgba(28, 31, 38, 0.96) 0%, rgba(15, 17, 22, 0.98) 52%, rgba(22, 25, 32, 0.96) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    padding-left: 22px !important;
-    border-radius: 15px !important;
+    background:
+      repeating-linear-gradient(125deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px),
+      linear-gradient(135deg, #272c38 0%, #13161e 48%, #202531 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.6) !important;
+    padding: 18px 18px 16px 24px !important;
+    border-radius: 14px !important;
   }
   #results.view-grid.cstyle-metal .row::before {
-    top: 10px !important;
-    bottom: 10px !important;
+    top: 0 !important;
+    bottom: 0 !important;
     left: 0 !important;
     right: auto !important;
-    width: 4px !important;
+    width: 6px !important;
     height: auto !important;
-    border-radius: 0 6px 6px 0 !important;
-    background: linear-gradient(180deg, var(--accent), rgba(var(--accent-rgb, 16, 185, 129), 0.35)) !important;
-    opacity: 0.92 !important;
-    box-shadow: 0 0 12px rgba(var(--accent-rgb, 16, 185, 129), 0.55);
+    border-radius: 14px 0 0 14px !important;
+    background: linear-gradient(180deg, var(--p1, var(--accent)), var(--p2, var(--accent))) !important;
+    opacity: 1 !important;
+    box-shadow: 0 0 18px rgba(var(--accent-rgb, 16, 185, 129), 0.7);
   }
   #results.view-grid.cstyle-metal .row.por-vencer::before {
     background: linear-gradient(180deg, #f59e0b, #fbbf24) !important;
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
   }
   #results.view-grid.cstyle-metal .row.vencida::before {
     background: linear-gradient(180deg, #ef4444, #f87171) !important;
-    box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+  }
+  #results.view-grid.cstyle-metal .row .emp-name {
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
   }
   #results.view-grid.cstyle-metal .row .emp-date-pill {
-    background: rgba(0, 0, 0, 0.28) !important;
-    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    background: rgba(0, 0, 0, 0.34) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
   }
   #results.view-grid.cstyle-metal .row .pw {
-    background: rgba(5, 7, 11, 0.72) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    letter-spacing: 0.14em !important;
+    background: #07090d !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85) !important;
+    letter-spacing: 0.18em !important;
+    font-size: 13.5px !important;
+    padding: 10px 12px !important;
   }
   #results.view-grid.cstyle-metal .row .pw-area {
     gap: 0 !important;
     border-top: none !important;
-    padding-top: 4px !important;
+    padding-top: 2px !important;
   }
   #results.view-grid.cstyle-metal .row .pw-area .pw {
-    margin-bottom: 10px !important;
+    margin-bottom: 12px !important;
   }
   #results.view-grid.cstyle-metal .row .pw-area .iconbtn {
     border-radius: 0 !important;
-    background: rgba(255, 255, 255, 0.03) !important;
-    border-color: rgba(255, 255, 255, 0.09) !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    padding: 8px 8px !important;
   }
   #results.view-grid.cstyle-metal .row .pw-area .btn-ver {
     border-radius: 10px 0 0 10px !important;
@@ -1630,7 +1678,9 @@
   }
   #results.view-grid.cstyle-metal .row .pw-area .btn-copiar {
     color: var(--accent) !important;
-    background: rgba(var(--accent-rgb, 16, 185, 129), 0.1) !important;
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.16) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.45) !important;
+    font-weight: 800 !important;
   }
   #results.view-grid.cstyle-metal .row .pw-area .btn-editar {
     border-radius: 0 10px 10px 0 !important;
@@ -1638,21 +1688,28 @@
   }
 
   /* ======================================================================
-     ESTILO 4: OLED SPOTLIGHT (Negro Puro Alto Contraste)
+     ESTILO 4: OLED SPOTLIGHT (Negro Puro + Borde Neón de Color)
      ====================================================================== */
   #results.view-grid.cstyle-oled .row {
-    background: #07080c !important;
-    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    background: #000000 !important;
+    border: 1.5px solid rgba(var(--accent-rgb, 16, 185, 129), 0.36) !important;
     border-radius: 16px !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), inset 0 0 22px rgba(var(--accent-rgb, 16, 185, 129), 0.05) !important;
+    padding: 18px 18px !important;
   }
   #results.view-grid.cstyle-oled .row::before {
     display: none;
   }
   #results.view-grid.cstyle-oled .row:hover {
-    background: #0a0c12 !important;
+    background: #030408 !important;
     border-color: var(--accent) !important;
-    box-shadow: 0 0 0 1px rgba(var(--accent-rgb, 16, 185, 129), 0.35), 0 22px 46px rgba(0, 0, 0, 0.8), 0 0 28px rgba(var(--accent-rgb, 16, 185, 129), 0.25) !important;
+    box-shadow: 0 0 0 1px var(--accent), 0 22px 48px rgba(0, 0, 0, 0.95), 0 0 34px rgba(var(--accent-rgb, 16, 185, 129), 0.42) !important;
+  }
+  #results.view-grid.cstyle-oled .row .avatar {
+    background: #000 !important;
+    border: 1.5px solid var(--accent) !important;
+    color: var(--accent) !important;
+    box-shadow: 0 0 14px rgba(var(--accent-rgb, 16, 185, 129), 0.35) !important;
   }
   #results.view-grid.cstyle-oled .row .emp-date-pill {
     background: transparent !important;
@@ -1661,18 +1718,28 @@
     box-shadow: none !important;
   }
   #results.view-grid.cstyle-oled .row .pw {
-    background: #0e1017 !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1.5px solid rgba(var(--accent-rgb, 16, 185, 129), 0.35) !important;
+    border-radius: 0 !important;
+    color: var(--accent) !important;
+    padding: 6px 4px !important;
   }
   #results.view-grid.cstyle-oled .row .pw-area {
-    border-top-color: rgba(255, 255, 255, 0.07) !important;
-    grid-template-columns: 1fr 1.5fr 1fr !important;
+    border-top: none !important;
+    padding-top: 4px !important;
+    grid-template-columns: 1fr 1.6fr 1fr !important;
+  }
+  #results.view-grid.cstyle-oled .row .pw-area .iconbtn {
+    border-radius: 999px !important;
+    background: #05070c !important;
   }
   #results.view-grid.cstyle-oled .row .btn-copiar {
-    background: rgba(var(--accent-rgb, 16, 185, 129), 0.16) !important;
-    border-color: var(--accent) !important;
-    color: var(--accent) !important;
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.2) !important;
+    border: 1.5px solid var(--accent) !important;
+    color: #ffffff !important;
     font-weight: 800 !important;
+    box-shadow: 0 0 16px rgba(var(--accent-rgb, 16, 185, 129), 0.32) !important;
   }
 
   /* Modal flotante Obsidiana para Editar Empresa (sin deformar las tarjetas) */
