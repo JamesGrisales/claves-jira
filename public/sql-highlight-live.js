@@ -19,6 +19,7 @@
     '.sqlhl-layer{position:absolute;inset:0;margin:0;pointer-events:none;overflow:hidden;white-space:pre;word-wrap:normal;box-sizing:border-box;color:#d4d4d4;z-index:1;background:transparent!important;}' +
     '.sqlhl-ta{position:relative!important;z-index:2!important;display:block!important;width:100%!important;height:100%!important;margin:0!important;background:transparent!important;background-color:transparent!important;background-image:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:#38bdf8!important;border:none!important;outline:none!important;box-shadow:none!important;resize:none!important;}' +
     '.sqlhl-ta::placeholder{-webkit-text-fill-color:#64748b!important;color:#64748b!important;opacity:0.75;}' +
+    '.sqlhl-ta::selection{background:rgba(56,189,248,0.34)!important;color:transparent!important;-webkit-text-fill-color:transparent!important;}' +
     '.sqlhl-kw{color:#569cd6;font-weight:normal;}' +
     '.sqlhl-fn{color:#dcdcaa;font-weight:normal;}' +
     '.sqlhl-str{color:#ce9178;}' +
@@ -106,11 +107,14 @@
     if (ta.style.flex) wrap.style.flex = ta.style.flex;
     if (opts.resize !== false) wrap.style.resize = 'vertical';
 
+    var exactLh = Math.round(parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize || '13') * 1.5)) + 'px';
+    var exactTab = cs.tabSize || '4';
+
     var gut = document.createElement('div');
     gut.className = 'sqlhl-gut';
     gut.setAttribute('aria-hidden', 'true');
     gut.style.fontSize = cs.fontSize || '13px';
-    gut.style.lineHeight = cs.lineHeight || '1.5';
+    gut.style.lineHeight = exactLh;
     gut.style.paddingTop = cs.paddingTop || '12px';
     var gutIn = document.createElement('div');
     gutIn.className = 'sqlhl-gut-in';
@@ -124,10 +128,11 @@
     layer.setAttribute('aria-hidden', 'true');
     layer.style.fontFamily = cs.fontFamily || 'var(--mono), monospace';
     layer.style.fontSize = cs.fontSize || '13px';
-    layer.style.lineHeight = cs.lineHeight || '1.5';
+    layer.style.lineHeight = exactLh;
+    layer.style.tabSize = exactTab;
     layer.style.paddingTop = cs.paddingTop || '12px';
-    layer.style.paddingRight = cs.paddingRight || '14px';
-    layer.style.paddingBottom = cs.paddingBottom || '12px';
+    layer.style.paddingRight = '64px';
+    layer.style.paddingBottom = '64px';
     layer.style.paddingLeft = cs.paddingLeft || '14px';
 
     ta.parentNode.insertBefore(wrap, ta);
@@ -149,7 +154,8 @@
     ta.style.setProperty('padding', (cs.paddingTop || '12px') + ' ' + (cs.paddingRight || '14px') + ' ' + (cs.paddingBottom || '12px') + ' ' + (cs.paddingLeft || '14px'), 'important');
     ta.style.setProperty('font-family', cs.fontFamily || 'var(--mono), monospace', 'important');
     ta.style.setProperty('font-size', cs.fontSize || '13px', 'important');
-    ta.style.setProperty('line-height', cs.lineHeight || '1.5', 'important');
+    ta.style.setProperty('line-height', exactLh, 'important');
+    ta.style.setProperty('tab-size', exactTab, 'important');
     ta.style.setProperty('white-space', 'pre', 'important');
     ta.style.setProperty('overflow', 'auto', 'important');
 
