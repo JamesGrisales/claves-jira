@@ -1094,18 +1094,16 @@ actualizarVistaFirma();
   function diasEntre(isoA, isoB) {
     var pA = partes(isoA), pB = partes(isoB);
     if (!pA || !pB) return NaN;
-    var uA = Date.UTC(pA[0], pA[1] - 1, pA[2]);
-    var uB = Date.UTC(pB[0], pB[1] - 1, pB[2]);
+    var uA = Date.UTC(pA.y, pA.mo - 1, pA.d);
+    var uB = Date.UTC(pB.y, pB.mo - 1, pB.d);
     return Math.round((uB - uA) / 86400000);
   }
 
   function cuadrarSemanaEnMatriz(fechaIso, dateInps) {
     var p = partes(fechaIso);
     if (!p) return 0;
-    var dObj = new Date(p[0], p[1] - 1, p[2]);
-    var offsetLunes = (dObj.getDay() + 6) % 7; // 0=Lunes .. 6=Domingo
-    var lunes = new Date(p[0], p[1] - 1, p[2] - offsetLunes);
-    var lunesIso = aIso(lunes);
+    var offsetLunes = (p.dia + 6) % 7; // 0=Lunes .. 6=Domingo
+    var lunesIso = sumarDias(fechaIso, -offsetLunes);
     var totalDias = Math.max(5, offsetLunes + 1); // Lunes..Viernes (o hasta Sáb/Dom si la factura cae fin de semana)
     for (var i = 0; i < dateInps.length; i++) {
       dateInps[i].value = i < totalDias ? sumarDias(lunesIso, i) : '';
