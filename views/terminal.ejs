@@ -1450,13 +1450,14 @@
         ? '<span style="display:inline-flex; gap:3px; flex-shrink:0;"><button type="button" class="term-exp-run" title="Ejecutar aquí dentro de la consola">▶</button><button type="button" class="term-exp-run term-exp-win" title="Abrir en ventana nativa de Windows (ideal para apps con interfaz como Jaivaná)" style="background:rgba(56,189,248,0.18)!important; border-color:rgba(56,189,248,0.5)!important; color:#38bdf8!important;">🪟</button></span>'
         : (isEditable ? '<span style="font-size:10px; color:#64748b; flex-shrink:0;" title="Clic para abrir y editar en pestaña">✏️</span>' : '');
       row.innerHTML = '<span class="term-exp-name"><span>' + fileIcon(f.ext) + '</span><span>' + esc(f.name) + '</span></span>' + runHtml;
+      var safeRel = f.name.indexOf(' ') >= 0 ? ('".\\' + f.name + '"') : ('.\\' + f.name);
       var cmdForFile = f.ext === '.jar'
-        ? ('java -jar ".\\' + f.name + '"')
+        ? ('java -jar ' + safeRel)
         : (f.ext === '.js'
-            ? ('node ".\\' + f.name + '"')
+            ? ('node ' + safeRel)
             : ((f.ext === '.bat' || f.ext === '.cmd')
-                ? ('cmd /c ".\\' + f.name + '"')
-                : ('& ".\\' + f.name + '"')));
+                ? safeRel
+                : ('& ' + safeRel)));
       row.addEventListener('click', async function(ev){
         var fileDir = expCache && expCache.cwd ? expCache.cwd : '';
         if (ev.target && ev.target.classList.contains('term-exp-win')) {

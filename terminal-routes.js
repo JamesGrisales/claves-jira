@@ -317,10 +317,11 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     }
 
     // 4. Ejecución ultrarrápida: binarios directos (~15ms) y cmd.exe (~25ms) evitando arrancar powershell.exe innecesariamente
-    let bin, args, hideWin = true;
+    let bin, args, hideWin = true, verbatimArgs = false;
     const hasShellOps = /[|&;<>`$]/.test(rawCmd);
     const isDirectJava = /^java(?:w)?(?:\.exe)?\s+/i.test(rawCmd) && !hasShellOps;
     const isCmdWrapper = /^cmd(?:\.exe)?\s+\/c\s+/i.test(rawCmd);
+    const isBatDirect = /^(?:"[^"]+\.(?:bat|cmd)"|'[^']+\.(?:bat|cmd)'|[^\s"']+\.(?:bat|cmd))(?:\s+.*)?$/i.test(rawCmd) && !hasShellOps;
     const isDirectFastBin = /^(git|node|npm|npx|psql|pg_dump|ping|taskkill|netstat|ipconfig|whoami|hostname|curl|python|py|where|dotnet|mvn|gradle|adb|docker)(?:\.exe)?(\s|$)/i.test(rawCmd) && !hasShellOps;
     const isFastCmdBuiltin = /^(dir|ls|type|cat|echo|set|ver|mkdir|md|rmdir|rd|del|copy|move|ren|findstr|tree)(\s|$)/i.test(rawCmd) && !/[`$]/.test(rawCmd);
 
@@ -329,14 +330,17 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       bin = parts[0];
       args = parts.slice(1);
       hideWin = !isDirectJava;
-    } else if (isCmdWrapper) {
+    } else if (isCmdWrapper || isBatDirect) {
+      const inner = isCmdWrapper ? rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "").trim() : rawCmd.trim();
       bin = "cmd.exe";
-      args = ["/d", "/c", rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "")];
+      args = ["/d", "/c", inner];
       hideWin = false;
+      verbatimArgs = true;
     } else if (sess.shell === "cmd" || isFastCmdBuiltin) {
       bin = "cmd.exe";
       const cmdClean = rawCmd.replace(/^ls(\s|$)/i, "dir$1").replace(/^cat(\s|$)/i, "type$1");
       args = ["/d", "/c", "chcp 65001 >nul & " + cmdClean];
+      verbatimArgs = true;
     } else {
       bin = "powershell.exe";
       const psScript =
@@ -352,12 +356,13 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     const child = spawn(bin, args, {
       cwd: sess.cwd,
       windowsHide: hideWin,
+      windowsVerbatimArguments: verbatimArgs,
       env: Object.assign({}, process.env, { FORCE_COLOR: "0" }),
     });
     sess.proc = child;
 
     // Si es Java (o .bat que lanza Java), forzar visibilidad en diferido (1.2s) sin competir por CPU durante el arranque
-    if ((isDirectJava || isCmdWrapper) && process.platform === "win32" && child.pid) {
+    if ((isDirectJava || isCmdWrapper || isBatDirect) && process.platform === "win32" && child.pid) {
       const showScript = path.join(__dirname, "tools", "mostrar_ventana_pid.ps1");
       if (fs.existsSync(showScript)) {
         setTimeout(() => {
