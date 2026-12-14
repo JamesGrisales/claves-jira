@@ -1366,14 +1366,23 @@
     gap: 8px !important;
     align-items: center !important;
   }
+  #results.view-grid .row .name .favbtn {
+    order: 10 !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+  }
+  #results.view-grid .row .name .row-heat-badge {
+    order: 4 !important;
+    flex-shrink: 0 !important;
+  }
   #results.view-grid .row .emp-name {
-    white-space: normal !important;
-    overflow: visible !important;
-    text-overflow: unset !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
     line-height: 1.25 !important;
     font-size: 13.5px !important;
     font-weight: 800 !important;
-    word-break: break-word;
+    min-width: 0 !important;
   }
   #results.view-grid .row .emp-center-meta {
     width: 100% !important;
@@ -1384,16 +1393,27 @@
   #results.view-grid .row .emp-date-pill {
     width: 100% !important;
     max-width: 100% !important;
-    flex-wrap: wrap !important;
-    justify-content: space-between !important;
-    row-gap: 6px !important;
-    padding: 7px 11px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    padding: 6px 10px !important;
     border-radius: 10px !important;
     box-sizing: border-box !important;
+    font-size: 11.5px !important;
+  }
+  #results.view-grid .row .emp-date-label,
+  #results.view-grid .row .emp-date-val {
+    white-space: nowrap !important;
+    font-size: 11.5px !important;
   }
   #results.view-grid .row .emp-status-beacon {
     white-space: nowrap !important;
     margin-left: auto !important;
+    font-size: 10.5px !important;
+    padding: 2px 8px !important;
+    flex-shrink: 0 !important;
   }
   #results.view-grid .row .pw-area {
     width: 100% !important;
@@ -1768,15 +1788,52 @@
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
   #editModalCard {
+    position: relative;
     width: 100%;
     max-width: 520px;
     max-height: 90vh;
     overflow-y: auto;
     border-radius: 18px;
     background: linear-gradient(165deg, rgba(22, 25, 32, 0.98), rgba(11, 13, 18, 0.99));
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78), 0 0 36px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--accent-rgb, 16, 185, 129), 0.42);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78), 0 0 36px rgba(var(--accent-rgb, 16, 185, 129), 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     animation: editModalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* El modal flotante hereda exactamente el estilo elegido en Tarjetas (Linear / Bento / Metal / OLED) */
+  #editModalCard.cstyle-linear {
+    background: linear-gradient(175deg, #151821 0%, #0d0f15 100%);
+    border: 1px solid rgba(var(--accent-rgb, 16, 185, 129), 0.38);
+    border-radius: 15px;
+  }
+  #editModalCard.cstyle-bento {
+    background:
+      radial-gradient(320px circle at 0% 0%, rgba(var(--accent-rgb, 16, 185, 129), 0.26), transparent 62%),
+      radial-gradient(260px circle at 100% 100%, rgba(var(--accent-rgb, 16, 185, 129), 0.14), transparent 60%),
+      linear-gradient(155deg, rgba(28, 32, 44, 0.94), rgba(12, 15, 23, 0.98));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(var(--accent-rgb, 16, 185, 129), 0.36);
+    border-radius: 22px;
+    box-shadow: 0 30px 75px rgba(0, 0, 0, 0.8), 0 0 42px rgba(var(--accent-rgb, 16, 185, 129), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  #editModalCard.cstyle-metal {
+    background:
+      repeating-linear-gradient(125deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px),
+      linear-gradient(135deg, #272c38 0%, #13161e 48%, #202531 100%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-left: 6px solid var(--accent);
+    border-radius: 14px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.82), -6px 0 28px rgba(var(--accent-rgb, 16, 185, 129), 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  #editModalCard.cstyle-oled {
+    background: #000000;
+    border: 1.5px solid var(--accent);
+    border-radius: 16px;
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb, 16, 185, 129), 0.4), 0 30px 80px rgba(0, 0, 0, 0.95), 0 0 45px rgba(var(--accent-rgb, 16, 185, 129), 0.32);
+  }
+  #editModalCard.cstyle-oled .ep-sec {
+    background: #06080d !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.24) !important;
   }
   .edit-modal-head {
     display: flex;
@@ -2012,10 +2069,12 @@
   function setCardStyle(st) {
     if (STYLES.indexOf(st) < 0) st = 'linear';
     var res = document.getElementById('results');
-    if (res) {
-      STYLES.forEach(function(s){ res.classList.remove('cstyle-' + s); });
-      res.classList.add('cstyle-' + st);
-    }
+    var modalCard = document.getElementById('editModalCard');
+    [res, modalCard].forEach(function(el){
+      if (!el) return;
+      STYLES.forEach(function(s){ el.classList.remove('cstyle-' + s); });
+      el.classList.add('cstyle-' + st);
+    });
     styleBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.cstyle === st); });
     try { localStorage.setItem('boveda-card-style', st); } catch (_) {}
   }
