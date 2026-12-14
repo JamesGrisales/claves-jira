@@ -2308,7 +2308,9 @@
   function limpiarCmdAcceso(cmd) {
     var c = String(cmd || '').trim();
     var m = /^cmd(?:\.exe)?\s+\/c\s+["']?(.+?)["']?$/i.exec(c);
-    if (m && m[1]) return m[1].trim();
+    if (m && m[1]) c = m[1].trim();
+    // Normalizar "./archivo.bat" a ".\archivo.bat" para Windows
+    c = c.replace(/^(\.\.?)\/([^\s]+\.(?:bat|cmd|exe|ps1))(\s|$)/i, '$1\\$2$3');
     return c;
   }
 
@@ -2316,12 +2318,15 @@
     elFavPop.classList.remove('open');
     var target = curTab();
     var createdNew = false;
-    if (forzarNueva || !target || target.running) {
+    // Abrir consola nueva por cada ejecución de acceso (solo reutilizar si la consola actual está totalmente vacía y sin usar)
+    var isBlankUnused = target && !target.running && !target.fromAcceso && (!target.history || target.history.length === 0);
+    if (forzarNueva || !isBlankUnused) {
       target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, null, a.nombre);
       createdNew = true;
     }
     if (!target) return;
-    // Si reutilizamos una consola existente, renombrarla en paralelo sin bloquear la ejecución del comando
+    target.fromAcceso = true;
+    // Si reutilizamos la consola inicial vacía, renombrarla en paralelo sin bloquear la ejecución
     if (!createdNew) renameTab(target, a.nombre);
     if (a.comando) {
       await runCommand(limpiarCmdAcceso(a.comando), target, a.ruta || '');

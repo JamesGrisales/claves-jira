@@ -375,6 +375,8 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     } else if (isCmdWrapper || isBatDirect) {
       let inner = isCmdWrapper ? rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "").trim() : rawCmd.trim();
       inner = inner.replace(/^["']([^"'\s]+)["']$/, "$1");
+      // En Windows cmd.exe "./lanzar.bat" falla ("." no se reconoce) porque "/" es separador de flags; normalizar a "\"
+      inner = inner.replace(/^([^\s"']+)/, (tok) => tok.replace(/\//g, "\\"));
       const unwrapped = tryUnwrapSimpleBat(inner, sess.cwd);
       if (unwrapped) {
         bin = unwrapped.bin;
