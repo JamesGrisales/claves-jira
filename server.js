@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.11.36";
+    return require("./package.json").version || "2.12.0";
   } catch(e) {
-    return "2.11.36";
+    return "2.12.0";
   }
 }
 
@@ -2241,6 +2241,7 @@ require("./asistente-routes")(app, { pool, requireLogin });
 
 // Calendario: fechas especiales, reuniones y alertas a la hora del evento
 require("./calendario-routes")(app, { pool, requireLogin });
+require("./terminal-routes")(app, { pool, requireLogin });
 
 // Manual desde video: capturas automáticas + PDF con membrete
 require("./manual-video")(app, { requireLogin });
