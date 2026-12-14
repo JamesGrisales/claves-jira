@@ -401,15 +401,22 @@
   .term-inline-prompt.busy {
     color: #fbbf24;
   }
-  .term-inline-input {
+  #termShell .term-inline-input,
+  #termShell .term-inline-input:hover,
+  #termShell .term-inline-input:focus,
+  #termShell .term-inline-input:active {
     flex: 1 1 auto !important;
     min-width: 60px !important;
     width: auto !important;
     background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
     border: none !important;
+    border-radius: 0 !important;
     outline: none !important;
     box-shadow: none !important;
     color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
     caret-color: #38bdf8 !important;
     font-family: inherit !important;
     font-size: inherit !important;
@@ -417,6 +424,7 @@
     padding: 0 !important;
     margin: 0 !important;
     height: auto !important;
+    min-height: 0 !important;
   }
 
   /* Popup de autocompletado flotante dentro del panel activo */
