@@ -331,7 +331,8 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       args = parts.slice(1);
       hideWin = !isDirectJava;
     } else if (isCmdWrapper || isBatDirect) {
-      const inner = isCmdWrapper ? rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "").trim() : rawCmd.trim();
+      let inner = isCmdWrapper ? rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "").trim() : rawCmd.trim();
+      inner = inner.replace(/^["']([^"'\s]+)["']$/, "$1");
       bin = "cmd.exe";
       args = ["/d", "/c", inner];
       hideWin = false;

@@ -1664,6 +1664,13 @@
     } catch (_) {}
   }
 
+  function limpiarCmdAcceso(cmd) {
+    var c = String(cmd || '').trim();
+    var m = /^cmd(?:\.exe)?\s+\/c\s+["']?(.+?)["']?$/i.exec(c);
+    if (m && m[1]) return m[1].trim();
+    return c;
+  }
+
   async function ejecutarAcceso(a, forzarNueva) {
     elFavPop.classList.remove('open');
     var target = curTab();
@@ -1673,7 +1680,7 @@
     if (!target) return;
     await renameTab(target, a.nombre);
     if (a.comando) {
-      await runCommand(a.comando, target, a.ruta || '');
+      await runCommand(limpiarCmdAcceso(a.comando), target, a.ruta || '');
     } else if (a.ruta) {
       await runCommand('cd "' + a.ruta + '"', target);
     }
