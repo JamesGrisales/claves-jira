@@ -1263,7 +1263,9 @@
       var row = document.createElement('div');
       row.className = 'term-exp-item';
       row.title = f.fullPath;
-      var runHtml = f.runnable ? '<button type="button" class="term-exp-run">▶</button>' : '';
+      var runHtml = f.runnable
+        ? '<span style="display:inline-flex; gap:3px; flex-shrink:0;"><button type="button" class="term-exp-run" title="Ejecutar aquí dentro de la consola">▶</button><button type="button" class="term-exp-run term-exp-win" title="Abrir en ventana nativa de Windows (ideal para apps con interfaz como Jaivaná)" style="background:rgba(56,189,248,0.18)!important; border-color:rgba(56,189,248,0.5)!important; color:#38bdf8!important;">🪟</button></span>'
+        : '';
       row.innerHTML = '<span class="term-exp-name"><span>' + fileIcon(f.ext) + '</span><span>' + esc(f.name) + '</span></span>' + runHtml;
       var cmdForFile = f.ext === '.jar'
         ? ('java -jar ".\\' + f.name + '"')
@@ -1273,6 +1275,18 @@
                 ? ('cmd /c ".\\' + f.name + '"')
                 : ('& ".\\' + f.name + '"')));
       row.addEventListener('click', function(ev){
+        if (ev.target && ev.target.classList.contains('term-exp-win')) {
+          ev.stopPropagation();
+          var tW = curTab();
+          if (tW) {
+            fetch('/api/terminal/launch/' + tW.id, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ command: cmdForFile })
+            });
+          }
+          return;
+        }
         if (ev.target && ev.target.classList.contains('term-exp-run')) {
           ev.stopPropagation();
           runCommand(cmdForFile);

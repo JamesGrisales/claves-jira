@@ -357,6 +357,30 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     res.json({ ok: true, pid: child.pid, cwd: sess.cwd });
   });
 
+  // Lanzar programa (.jar / .bat / .exe) en ventana nativa de Windows (para apps GUI como Jaivaná)
+  app.post("/api/terminal/launch/:id", requireLogin, onlyLocalhost, (req, res) => {
+    const sess = sessions.get(req.params.id);
+    if (!sess) return res.status(404).json({ ok: false, error: "Sesión no encontrada" });
+    const rawCmd = String((req.body && req.body.command) || "").trim();
+    if (!rawCmd) return res.status(400).json({ ok: false, error: "Indica un comando a lanzar." });
+    try {
+      const child = spawn("cmd.exe", ["/c", "start", '""', "/D", sess.cwd, "cmd", "/k", rawCmd], {
+        cwd: sess.cwd,
+        detached: true,
+        stdio: "ignore",
+        windowsHide: false,
+      });
+      child.unref();
+      sendEvent(sess, "out", {
+        stream: "ok",
+        text: `🪟 Lanzado en ventana nativa de Windows: ${rawCmd} (en ${sess.cwd})\n`,
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
   // Detener proceso actual (Ctrl+C / taskkill árbol)
   app.post("/api/terminal/kill/:id", requireLogin, onlyLocalhost, (req, res) => {
     const sess = sessions.get(req.params.id);
