@@ -576,15 +576,71 @@
   .term-ac-tag.jar { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
   .term-ac-tag.dir { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
 
-  /* Panel Derecho estilo VS Code: Lista vertical de Consolas abiertas */
+  /* Panel Derecho estilo VS Code: Lista vertical de Consolas abiertas (plegable con flecha) */
   .term-sessions-bar {
-    width: 170px;
+    width: 175px;
     flex-shrink: 0;
     background: #0e121c;
     border-left: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .term-sessions-bar.collapsed {
+    width: 42px;
+  }
+  .term-sessions-bar.collapsed .term-sess-title,
+  .term-sessions-bar.collapsed #btnNewPs,
+  .term-sessions-bar.collapsed #btnNewSplit,
+  .term-sessions-bar.collapsed .term-sess-sub,
+  .term-sessions-bar.collapsed .term-sess-del,
+  .term-sessions-bar.collapsed .term-sess-label {
+    display: none !important;
+  }
+  .term-sessions-bar.collapsed .term-sess-head {
+    justify-content: center;
+    padding: 7px 4px;
+  }
+  .term-sessions-bar.collapsed .term-sess-item {
+    justify-content: center;
+    padding: 7px 4px;
+  }
+  .term-sessions-bar.collapsed .term-sess-info {
+    align-items: center;
+  }
+  .term-sessions-bar.collapsed .term-sess-mini-badge {
+    display: inline-flex !important;
+  }
+  .term-sess-mini-badge {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    margin: 6px auto 2px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    font-family: var(--mono);
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.18);
+    border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.45);
+    color: var(--accent);
+    gap: 4px;
+  }
+  .term-sess-mini-badge.has-busy {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fbbf24;
+  }
+  .term-sess-init {
+    display: none;
+    font-size: 11px;
+    font-weight: 800;
+    font-family: var(--mono);
+    color: inherit;
+  }
+  .term-sessions-bar.collapsed .term-sess-init {
+    display: inline !important;
   }
   .term-sess-head {
     display: flex;
@@ -896,15 +952,17 @@
         <div class="term-panes" id="termPanes"></div>
       </div>
 
-      <!-- Panel derecho estilo VS Code: lista de consolas abiertas + botón (+) -->
-      <div class="term-sessions-bar">
+      <!-- Panel derecho estilo VS Code: lista de consolas abiertas + flecha para plegar -->
+      <div class="term-sessions-bar" id="termSessionsBar">
         <div class="term-sess-head">
-          <span>Consolas</span>
+          <span class="term-sess-title">Consolas</span>
           <div class="term-sess-head-btns">
             <button type="button" class="term-sess-ico" id="btnNewPs" title="Nueva consola PowerShell">＋</button>
             <button type="button" class="term-sess-ico" id="btnNewSplit" title="Nueva consola dividida al lado">⊞</button>
+            <button type="button" class="term-sess-ico" id="btnToggleSessBar" title="Esconder / mostrar panel de consolas">❯</button>
           </div>
         </div>
+        <div class="term-sess-mini-badge" id="termSessMiniBadge" title="Consolas activas">1</div>
         <div class="term-sess-list" id="termSessList"></div>
       </div>
     </div>
@@ -1366,16 +1424,44 @@
     renderSessionsList();
   }
 
+  var elSessBar = document.getElementById('termSessionsBar');
+  var elSessMiniBadge = document.getElementById('termSessMiniBadge');
+  var btnToggleSessBar = document.getElementById('btnToggleSessBar');
+
+  function applySessCollapsed(col) {
+    if (!elSessBar) return;
+    elSessBar.classList.toggle('collapsed', !!col);
+    if (btnToggleSessBar) {
+      btnToggleSessBar.textContent = col ? '❮' : '❯';
+      btnToggleSessBar.title = col ? 'Mostrar lista completa de consolas' : 'Esconder panel de consolas';
+    }
+    try { localStorage.setItem('boveda-term-sess-collapsed', col ? '1' : '0'); } catch (_) {}
+  }
+  if (btnToggleSessBar) {
+    btnToggleSessBar.addEventListener('click', function(){
+      applySessCollapsed(!elSessBar.classList.contains('collapsed'));
+    });
+  }
+  try { if (localStorage.getItem('boveda-term-sess-collapsed') === '1') applySessCollapsed(true); } catch (_) {}
+
   function renderSessionsList() {
     elSessList.innerHTML = '';
+    var busyCount = tabs.filter(function(x){ return x.running; }).length;
+    if (elSessMiniBadge) {
+      elSessMiniBadge.classList.toggle('has-busy', busyCount > 0);
+      elSessMiniBadge.textContent = String(tabs.length);
+      elSessMiniBadge.title = tabs.length + (tabs.length === 1 ? ' consola abierta' : ' consolas abiertas') +
+        (busyCount > 0 ? (' · ' + busyCount + ' en ejecución') : '');
+    }
     tabs.forEach(function(t, idx){
       var item = document.createElement('div');
       var isShown = idx === activeIdx || (splitMode && idx === splitIdx);
+      var inicial = (t.name || 'P').trim().charAt(0).toUpperCase();
       item.className = 'term-sess-item' + (idx === activeIdx ? ' active' : '');
-      item.title = t.name + ' — ' + t.cwd + ' (doble clic para renombrar)';
+      item.title = t.name + ' (' + (t.running ? 'En ejecución' : 'Libre') + ') — ' + t.cwd + ' · Doble clic para renombrar';
       item.innerHTML =
         '<div class="term-sess-info">' +
-          '<div class="term-sess-name"><span class="term-tab-dot' + (t.running ? ' busy' : '') + '"></span><span>' + esc(t.name) + (splitMode && isShown ? ' ⊞' : '') + '</span></div>' +
+          '<div class="term-sess-name"><span class="term-tab-dot' + (t.running ? ' busy' : '') + '"></span><span class="term-sess-init">' + esc(inicial) + '</span><span class="term-sess-label">' + esc(t.name) + (splitMode && isShown ? ' ⊞' : '') + '</span></div>' +
           '<div class="term-sess-sub">' + esc(shortDir(t.cwd)) + '</div>' +
         '</div>' +
         (tabs.length > 1 ? '<span class="term-sess-del" title="Cerrar consola">🗑</span>' : '');
