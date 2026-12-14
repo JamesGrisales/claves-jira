@@ -1214,7 +1214,6 @@
           <option value="powershell">PowerShell</option>
           <option value="cmd">CMD</option>
         </select>
-        <button type="button" class="term-btn" id="btnToggleExplorer" title="Mostrar u ocultar explorador de carpetas">📁 Carpetas</button>
         <button type="button" class="term-btn" id="btnSplitTerm" title="Dividir consola actual lado a lado (Split Terminal · Ctrl+Shift+5)">⊞ Dividir</button>
         <button type="button" class="term-btn danger-stop" id="btnKillProc" style="display:none;" title="Detener proceso actual (Ctrl+C)">⏹ Detener</button>
         <button type="button" class="term-btn" id="btnClearTerm" title="Limpiar consola (cls)">🧹 Limpiar</button>
@@ -1233,6 +1232,8 @@
 
     <!-- Barra interactiva de ruta -->
     <div class="term-pathbar">
+      <button type="button" class="term-btn active" id="btnToggleExplorer" title="Mostrar u ocultar panel de carpetas" style="height:22px !important; min-height:22px !important; padding:0 8px !important; font-size:11px !important; border-radius:6px !important;">📁 Carpetas</button>
+      <span style="color:#475569;">|</span>
       <div id="termDrives" style="display:inline-flex; gap:4px; margin-right:6px;"></div>
       <span style="color:#475569;">|</span>
       <div class="term-crumbs" id="termCrumbs"></div>
@@ -2487,7 +2488,8 @@
     if (t) { t.shell = elShellType.value; updateTabPrompt(t); renderSessionsList(); }
   });
   document.getElementById('btnToggleExplorer').addEventListener('click', function(){
-    document.getElementById('termExplorer').classList.toggle('collapsed');
+    var col = document.getElementById('termExplorer').classList.toggle('collapsed');
+    this.classList.toggle('active', !col);
   });
   document.getElementById('btnExpUp').addEventListener('click', function(){
     if (expCache && expCache.parent) {
