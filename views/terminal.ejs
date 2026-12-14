@@ -1407,11 +1407,15 @@
             : ((f.ext === '.bat' || f.ext === '.cmd')
                 ? ('cmd /c ".\\' + f.name + '"')
                 : ('& ".\\' + f.name + '"')));
-      row.addEventListener('click', function(ev){
+      row.addEventListener('click', async function(ev){
+        var fileDir = expCache && expCache.cwd ? expCache.cwd : '';
         if (ev.target && ev.target.classList.contains('term-exp-win')) {
           ev.stopPropagation();
           var tW = curTab();
           if (tW) {
+            if (fileDir && tW.cwd.toLowerCase() !== fileDir.toLowerCase() && !tW.running) {
+              await runCommand('cd "' + fileDir + '"', tW);
+            }
             fetch('/api/terminal/launch/' + tW.id, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -1422,6 +1426,10 @@
         }
         if (ev.target && ev.target.classList.contains('term-exp-run')) {
           ev.stopPropagation();
+          var tR = curTab();
+          if (tR && fileDir && tR.cwd.toLowerCase() !== fileDir.toLowerCase() && !tR.running) {
+            await runCommand('cd "' + fileDir + '"', tR);
+          }
           runCommand(cmdForFile);
           return;
         }
@@ -1439,13 +1447,13 @@
   // Autocompletado interactivo por consola
   function parseAcContext(val) {
     var cdMatch = /^(cd|chdir|sl|set-location)\s+(.*)$/i.exec(val);
-    if (cdMatch) return { before: cdMatch[1] + ' ', prefix: cdMatch[2], dirsOnly: true };
-    var jarMatch = /^(java\s+-jar\s+)(.*)$/i.exec(val);
-    if (jarMatch) return { before: jarMatch[1], prefix: jarMatch[2], dirsOnly: false };
+    if (cdMatch) return { before: cdMatch[1] + ' ', prefix: cdMatch[2], dirsOnly: true, extFilter: '' };
+    var jarMatch = /^(java(?:w)?\s+.*?-jar\s+)(.*)$/i.exec(val);
+    if (jarMatch) return { before: jarMatch[1], prefix: jarMatch[2], dirsOnly: false, extFilter: '.jar' };
     var lastSp = val.lastIndexOf(' ');
     var token = lastSp >= 0 ? val.slice(lastSp + 1) : val;
     if (token.indexOf('\\') >= 0 || token.indexOf('/') >= 0 || /^[A-Za-z]:/.test(token) || token.startsWith('.')) {
-      return { before: lastSp >= 0 ? val.slice(0, lastSp + 1) : '', prefix: token, dirsOnly: false };
+      return { before: lastSp >= 0 ? val.slice(0, lastSp + 1) : '', prefix: token, dirsOnly: false, extFilter: '' };
     }
     return null;
   }
@@ -1473,7 +1481,13 @@
         '&dirsOnly=' + (ctx.dirsOnly ? '1' : '0');
       var d = await fetch(url).then(function(r){ return r.json(); });
       if (!d || !d.ok || !d.items || !d.items.length) { closeAc(tab); return; }
-      tab.dom.acItems = d.items.map(function(it){ return Object.assign({}, it, { _before: ctx.before }); });
+      var rawList = d.items || [];
+      if (ctx.extFilter) {
+        var filtered = rawList.filter(function(it){ return it.isDir || it.ext === ctx.extFilter; });
+        if (filtered.length) rawList = filtered;
+      }
+      if (!rawList.length) { closeAc(tab); return; }
+      tab.dom.acItems = rawList.map(function(it){ return Object.assign({}, it, { _before: ctx.before }); });
       tab.dom.acIdx = 0;
       tab.dom.acTit.textContent = (ctx.dirsOnly ? '📁 Carpetas en ' : '📂 Rutas en ') + (d.searchDir || tab.cwd) + ' (' + d.items.length + ')';
       renderAcList(tab);
