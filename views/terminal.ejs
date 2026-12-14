@@ -1592,22 +1592,41 @@
     return div;
   }
 
+  function scheduleScroll(tab) {
+    if (!tab || !tab.dom || tab._scrollRaf) return;
+    tab._scrollRaf = requestAnimationFrame(function(){
+      tab._scrollRaf = 0;
+      if (tab.dom && tab.dom.screen) tab.dom.screen.scrollTop = tab.dom.screen.scrollHeight;
+    });
+  }
+
   function appendLines(tab, text, stream, isCmdHeader) {
     var clean = stripAnsi(text);
     var filterVal = (elLogFilter && elLogFilter.value || '').trim().toLowerCase();
     var lines = isCmdHeader ? [clean] : clean.split(/\r?\n/);
+    var frag = tab.dom ? document.createDocumentFragment() : null;
+    var added = 0;
 
-    lines.forEach(function(ln, i){
-      if (!isCmdHeader && i === lines.length - 1 && ln === '') return;
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (!isCmdHeader && i === lines.length - 1 && ln === '') continue;
       tab.lineSeq = (tab.lineSeq || 0) + 1;
       var entry = { num: tab.lineSeq, text: ln, stream: stream, isCmd: !!isCmdHeader };
       tab.lines.push(entry);
-      if (tab.lines.length > 2500) tab.lines.shift();
-      if (tab.dom) {
-        tab.dom.outBox.appendChild(buildTermLineEl(entry, entry.num, filterVal));
+      if (tab.lines.length > 2000) tab.lines.shift();
+      if (frag) {
+        frag.appendChild(buildTermLineEl(entry, entry.num, filterVal));
+        added++;
       }
-    });
-    if (tab.dom) tab.dom.screen.scrollTop = tab.dom.screen.scrollHeight;
+    }
+    if (frag && added > 0) {
+      var box = tab.dom.outBox;
+      box.appendChild(frag);
+      // Mantener máximo 2000 filas en el DOM para que el navegador no se vuelva lento con logs largos
+      var excess = box.children.length - 2000;
+      while (excess-- > 0 && box.firstChild) box.removeChild(box.firstChild);
+      scheduleScroll(tab);
+    }
   }
 
   function applyLogFilter() {
@@ -1652,7 +1671,9 @@
     elKill.style.display = t.running ? '' : 'none';
     btnSplit.classList.toggle('active', isGrouped(t));
     renderCrumbs(t.cwd);
-    loadExplorer(t.cwd);
+    if (!expCache || !expCache.cwd || expCache.cwd.toLowerCase() !== (t.cwd || '').toLowerCase()) {
+      loadExplorer(t.cwd);
+    }
     renderSessionsList();
   }
 
@@ -1877,11 +1898,13 @@
     return tab;
   }
 
-  async function createTab(initCwd, shell, joinGroupId) {
+  async function createTab(initCwd, shell, joinGroupId, initName) {
+    var payload = { cwd: initCwd || DEFAULT_CWD, shell: shell || 'powershell' };
+    if (initName) payload.name = String(initName).trim().slice(0, 28);
     var res = await fetch('/api/terminal/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cwd: initCwd || DEFAULT_CWD, shell: shell || 'powershell' })
+      body: JSON.stringify(payload)
     }).then(function(r){ return r.json(); });
     if (!res || !res.ok || !res.session) return null;
 
@@ -2292,11 +2315,14 @@
   async function ejecutarAcceso(a, forzarNueva) {
     elFavPop.classList.remove('open');
     var target = curTab();
+    var createdNew = false;
     if (forzarNueva || !target || target.running) {
-      target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, false);
+      target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, null, a.nombre);
+      createdNew = true;
     }
     if (!target) return;
-    await renameTab(target, a.nombre);
+    // Si reutilizamos una consola existente, renombrarla en paralelo sin bloquear la ejecución del comando
+    if (!createdNew) renameTab(target, a.nombre);
     if (a.comando) {
       await runCommand(limpiarCmdAcceso(a.comando), target, a.ruta || '');
     } else if (a.ruta) {

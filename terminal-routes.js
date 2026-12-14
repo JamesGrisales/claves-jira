@@ -44,6 +44,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
 
   const sessions = new Map();
   let seqCounter = 1;
+  const BASE_ENV = Object.assign({}, process.env, { FORCE_COLOR: "0" });
 
   function getDefaultCwd() {
     const home = os.homedir();
@@ -53,7 +54,11 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     return process.cwd();
   }
 
+  let cachedDrives = null;
+  let cachedDrivesAt = 0;
   function listWindowsDrives() {
+    const now = Date.now();
+    if (cachedDrives && now - cachedDrivesAt < 60000) return cachedDrives;
     const drives = [];
     for (let code = 67; code <= 90; code++) {
       const letter = String.fromCharCode(code) + ":\\";
@@ -61,7 +66,43 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         if (fs.existsSync(letter)) drives.push(letter);
       } catch (_) {}
     }
-    return drives.length ? drives : ["C:\\"];
+    cachedDrives = drives.length ? drives : ["C:\\"];
+    cachedDrivesAt = now;
+    return cachedDrives;
+  }
+
+  // Si un .bat (ej. lanzar.bat) solo contiene una línea simple `java ...` sin variables %VAR% ni operadores,
+  // la ejecutamos directamente con java.exe sin intermediario cmd.exe (ahorra proceso extra y arranca más rápido).
+  function tryUnwrapSimpleBat(batInner, cwd) {
+    try {
+      const parts = parseCommandArgs(batInner);
+      if (parts.length !== 1) return null; // si pasan argumentos al .bat (%1), mejor usar cmd.exe
+      const fullPath = path.resolve(cwd, parts[0]);
+      if (!fs.existsSync(fullPath)) return null;
+      const st = fs.statSync(fullPath);
+      if (!st.isFile() || st.size > 16384) return null;
+      const raw = fs.readFileSync(fullPath, "utf8");
+      const useful = raw
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => {
+          if (!l) return false;
+          if (/^@?echo\s+(off|on)$/i.test(l)) return false;
+          if (/^(rem\b|::)/i.test(l)) return false;
+          if (/^@?chcp\s+/i.test(l)) return false;
+          if (/^@?title\s+/i.test(l)) return false;
+          return true;
+        });
+      if (useful.length !== 1) return null;
+      const line = useful[0].replace(/^@/, "").trim();
+      if (/[%|&;<>^!]/.test(line)) return null;
+      if (!/^java(?:w)?(?:\.exe)?\s+/i.test(line)) return null;
+      const javaParts = parseCommandArgs(line);
+      if (javaParts.length < 2) return null;
+      return { bin: javaParts[0], args: javaParts.slice(1), line };
+    } catch (_) {
+      return null;
+    }
   }
 
   function pushBuffer(sess, item) {
@@ -197,6 +238,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     const sess = sessions.get(req.params.id);
     if (!sess) return res.status(404).end();
 
+    if (req.socket && req.socket.setNoDelay) req.socket.setNoDelay(true);
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
@@ -333,10 +375,19 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     } else if (isCmdWrapper || isBatDirect) {
       let inner = isCmdWrapper ? rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "").trim() : rawCmd.trim();
       inner = inner.replace(/^["']([^"'\s]+)["']$/, "$1");
-      bin = "cmd.exe";
-      args = ["/d", "/c", inner];
-      hideWin = false;
-      verbatimArgs = true;
+      const unwrapped = tryUnwrapSimpleBat(inner, sess.cwd);
+      if (unwrapped) {
+        bin = unwrapped.bin;
+        args = unwrapped.args;
+        hideWin = false;
+        verbatimArgs = false;
+        sendEvent(sess, "out", { stream: "info", text: `${sess.cwd}>${unwrapped.line}\n` });
+      } else {
+        bin = "cmd.exe";
+        args = ["/d", "/c", inner];
+        hideWin = false;
+        verbatimArgs = true;
+      }
     } else if (sess.shell === "cmd" || isFastCmdBuiltin) {
       bin = "cmd.exe";
       const cmdClean = rawCmd.replace(/^ls(\s|$)/i, "dir$1").replace(/^cat(\s|$)/i, "type$1");
@@ -356,29 +407,12 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
 
     const child = spawn(bin, args, {
       cwd: sess.cwd,
+      stdio: ["pipe", "pipe", "pipe"],
       windowsHide: hideWin,
       windowsVerbatimArguments: verbatimArgs,
-      env: Object.assign({}, process.env, { FORCE_COLOR: "0" }),
+      env: BASE_ENV,
     });
     sess.proc = child;
-
-    // Si es Java (o .bat que lanza Java), forzar visibilidad en diferido (1.2s) sin competir por CPU durante el arranque
-    if ((isDirectJava || isCmdWrapper || isBatDirect) && process.platform === "win32" && child.pid) {
-      const showScript = path.join(__dirname, "tools", "mostrar_ventana_pid.ps1");
-      if (fs.existsSync(showScript)) {
-        setTimeout(() => {
-          if (sess.proc !== child) return;
-          try {
-            const helper = spawn(
-              "powershell.exe",
-              ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", showScript, "-TargetPid", String(child.pid)],
-              { windowsHide: true, stdio: "ignore", detached: true }
-            );
-            helper.unref();
-          } catch (_) {}
-        }, 1200);
-      }
-    }
 
     child.stdout.on("data", (chunk) => {
       sess.lastActivity = Date.now();
