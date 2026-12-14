@@ -359,10 +359,11 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     };
     sessions.set(id, sess);
     const initCmd = String((req.body && req.body.command) || "").trim();
+    let executed = false;
     if (initCmd) {
-      try { executeInSession(sess, initCmd); } catch (_) {}
+      try { executeInSession(sess, initCmd); executed = true; } catch (_) {}
     }
-    res.json({ ok: true, session: summarizeSession(sess) });
+    res.json({ ok: true, executed, session: summarizeSession(sess) });
   });
 
   // Renombrar / cambiar tipo de shell

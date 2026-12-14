@@ -2165,6 +2165,7 @@
       }
     }
     var tab = attachSessionObj(res.session, gid, insertAfter);
+    tab._initExecuted = !!res.executed;
     activeIdx = tabs.indexOf(tab);
     saveSplitMap();
     renderPanes();
@@ -2618,9 +2619,14 @@
     // Abrir consola nueva por cada ejecución de acceso (solo reutilizar si la consola actual está totalmente vacía y sin usar)
     var isBlankUnused = target && !target.running && !target.fromAcceso && (!target.history || target.history.length === 0);
     if (forzarNueva || !isBlankUnused) {
-      // Crear consola y ejecutar el comando en UNA SOLA petición HTTP (arranque inmediato)
+      // Crear consola y ejecutar el comando en 1 sola petición HTTP (con respaldo automático si el servidor no se ha reiniciado)
       target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, null, a.nombre, cmdClean);
-      if (target) target.fromAcceso = true;
+      if (target) {
+        target.fromAcceso = true;
+        if (cmdClean && !target._initExecuted) {
+          await runCommand(cmdClean, target, a.ruta || '');
+        }
+      }
       return;
     }
     if (!target) return;
