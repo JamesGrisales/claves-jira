@@ -238,6 +238,16 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     if (req.body && (req.body.shell === "cmd" || req.body.shell === "powershell")) {
       sess.shell = req.body.shell;
     }
+    // Si viene un cwd explícito (ej. clic ▶ en el explorador), actualizar ruta en la misma petición sin round-trip extra
+    if (req.body && typeof req.body.cwd === "string" && req.body.cwd.trim() && !sess.proc) {
+      const targetCwd = req.body.cwd.trim();
+      try {
+        if (targetCwd.toLowerCase() !== sess.cwd.toLowerCase() && fs.existsSync(targetCwd) && fs.statSync(targetCwd).isDirectory()) {
+          sess.cwd = targetCwd;
+          sendEvent(sess, "cwd", { cwd: sess.cwd });
+        }
+      } catch (_) {}
+    }
     if (!rawCmd) return res.json({ ok: true, cwd: sess.cwd });
 
     // Si hay un proceso en ejecución, enviar texto a su stdin
@@ -306,17 +316,27 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       }
     }
 
-    // 4. Ejecución directa para Java (java / javaw) sin buffering de PowerShell ni ocultar ventanas Swing/JavaFX
+    // 4. Ejecución ultrarrápida: binarios directos (~15ms) y cmd.exe (~25ms) evitando arrancar powershell.exe innecesariamente
     let bin, args, hideWin = true;
-    const isDirectJava = /^java(?:w)?(?:\.exe)?\s+/i.test(rawCmd) && !/[|&;<>]/.test(rawCmd);
-    if (isDirectJava) {
+    const hasShellOps = /[|&;<>`$]/.test(rawCmd);
+    const isDirectJava = /^java(?:w)?(?:\.exe)?\s+/i.test(rawCmd) && !hasShellOps;
+    const isCmdWrapper = /^cmd(?:\.exe)?\s+\/c\s+/i.test(rawCmd);
+    const isDirectFastBin = /^(git|node|npm|npx|psql|pg_dump|ping|taskkill|netstat|ipconfig|whoami|hostname|curl|python|py|where|dotnet|mvn|gradle|adb|docker)(?:\.exe)?(\s|$)/i.test(rawCmd) && !hasShellOps;
+    const isFastCmdBuiltin = /^(dir|ls|type|cat|echo|set|ver|mkdir|md|rmdir|rd|del|copy|move|ren|findstr|tree)(\s|$)/i.test(rawCmd) && !/[`$]/.test(rawCmd);
+
+    if (isDirectJava || isDirectFastBin) {
       const parts = parseCommandArgs(rawCmd);
       bin = parts[0];
       args = parts.slice(1);
-      hideWin = false; // Permite abrir ventanas GUI de Java y streaming inmediato sin buffer
-    } else if (sess.shell === "cmd") {
+      hideWin = !isDirectJava;
+    } else if (isCmdWrapper) {
       bin = "cmd.exe";
-      args = ["/d", "/c", "chcp 65001 >nul & " + rawCmd];
+      args = ["/d", "/c", rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "")];
+      hideWin = false;
+    } else if (sess.shell === "cmd" || isFastCmdBuiltin) {
+      bin = "cmd.exe";
+      const cmdClean = rawCmd.replace(/^ls(\s|$)/i, "dir$1").replace(/^cat(\s|$)/i, "type$1");
+      args = ["/d", "/c", "chcp 65001 >nul & " + cmdClean];
     } else {
       bin = "powershell.exe";
       const psScript =
@@ -336,18 +356,21 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     });
     sess.proc = child;
 
-    // Si es Java (ej. jaivana.jar), forzar visibilidad de su ventana Swing aunque node corra en segundo plano (SW_HIDE)
-    if (isDirectJava && process.platform === "win32" && child.pid) {
+    // Si es Java (o .bat que lanza Java), forzar visibilidad en diferido (1.2s) sin competir por CPU durante el arranque
+    if ((isDirectJava || isCmdWrapper) && process.platform === "win32" && child.pid) {
       const showScript = path.join(__dirname, "tools", "mostrar_ventana_pid.ps1");
       if (fs.existsSync(showScript)) {
-        try {
-          const helper = spawn(
-            "powershell.exe",
-            ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", showScript, "-TargetPid", String(child.pid)],
-            { windowsHide: true, stdio: "ignore", detached: true }
-          );
-          helper.unref();
-        } catch (_) {}
+        setTimeout(() => {
+          if (sess.proc !== child) return;
+          try {
+            const helper = spawn(
+              "powershell.exe",
+              ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", showScript, "-TargetPid", String(child.pid)],
+              { windowsHide: true, stdio: "ignore", detached: true }
+            );
+            helper.unref();
+          } catch (_) {}
+        }, 1200);
       }
     }
 

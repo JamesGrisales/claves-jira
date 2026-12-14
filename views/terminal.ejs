@@ -1298,17 +1298,19 @@
     renderPanes();
   }
 
-  async function runCommand(cmdText, tabOverride) {
+  async function runCommand(cmdText, tabOverride, cwdOverride) {
     var t = tabOverride || curTab();
     if (!t) return;
     var cmd = String(cmdText || '').trim();
     if (!cmd) return;
     closeAc(t);
 
+    var payload = { command: cmd, shell: t.shell };
+    if (cwdOverride) payload.cwd = cwdOverride;
     await fetch('/api/terminal/exec/' + t.id, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ command: cmd, shell: t.shell })
+      body: JSON.stringify(payload)
     }).catch(function(e){
       appendLines(t, 'Error de red: ' + e.message + '\n', 'err', false);
     });
@@ -1426,11 +1428,7 @@
         }
         if (ev.target && ev.target.classList.contains('term-exp-run')) {
           ev.stopPropagation();
-          var tR = curTab();
-          if (tR && fileDir && tR.cwd.toLowerCase() !== fileDir.toLowerCase() && !tR.running) {
-            await runCommand('cd "' + fileDir + '"', tR);
-          }
-          runCommand(cmdForFile);
+          runCommand(cmdForFile, curTab(), fileDir);
           return;
         }
         if (isEditable) {
