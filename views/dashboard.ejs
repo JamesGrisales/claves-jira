@@ -1835,6 +1835,114 @@
     background: #06080d !important;
     border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.24) !important;
   }
+
+  /* ======================================================================
+     SINCRONIZACIÓN DE TARJETAS SUPERIORES (EMPRESAS MÁS FRECUENTES)
+     CON LOS 4 ESTILOS (LINEAR / BENTO / METAL / OLED) + COLOR DE APARIENCIA
+     ====================================================================== */
+  #topFrecuentesRibbon .tfr-card {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.24s ease,
+                border-color 0.24s ease,
+                background 0.24s ease !important;
+  }
+  #topFrecuentesRibbon .tfr-card:hover {
+    transform: translateY(-6px) scale(1.014) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.62) !important;
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.65), 0 0 24px rgba(var(--accent-rgb, 16, 185, 129), 0.22) !important;
+    z-index: 3;
+  }
+  #topFrecuentesRibbon .tfr-heat-fill {
+    background: linear-gradient(90deg, var(--p1, var(--accent)), var(--p2, var(--accent))) !important;
+    box-shadow: 0 0 10px rgba(var(--accent-rgb, 16, 185, 129), 0.55) !important;
+  }
+
+  /* Frecuentes — 1. LINEAR */
+  #topFrecuentesRibbon.cstyle-linear .tfr-card {
+    background: linear-gradient(175deg, #151821 0%, #0d0f15 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 14px !important;
+  }
+  #topFrecuentesRibbon.cstyle-linear .tfr-avatar {
+    border-radius: 9px !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.5) !important;
+  }
+  #topFrecuentesRibbon.cstyle-linear .tfr-btn-copy {
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.14) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.45) !important;
+    color: var(--accent) !important;
+    border-radius: 9px !important;
+  }
+
+  /* Frecuentes — 2. BENTO */
+  #topFrecuentesRibbon.cstyle-bento .tfr-card {
+    background:
+      radial-gradient(220px circle at 0% 0%, rgba(var(--accent-rgb, 16, 185, 129), 0.28), transparent 64%),
+      radial-gradient(180px circle at 100% 100%, rgba(var(--accent-rgb, 16, 185, 129), 0.14), transparent 60%),
+      linear-gradient(155deg, rgba(28, 32, 44, 0.88), rgba(12, 15, 23, 0.95)) !important;
+    border: 1px solid rgba(var(--accent-rgb, 16, 185, 129), 0.28) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  }
+  #topFrecuentesRibbon.cstyle-bento .tfr-avatar {
+    border-radius: 50% !important;
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.2) !important;
+    border-color: var(--accent) !important;
+    color: #fff !important;
+    box-shadow: 0 0 14px rgba(var(--accent-rgb, 16, 185, 129), 0.4) !important;
+  }
+  #topFrecuentesRibbon.cstyle-bento .tfr-btn-copy {
+    background: linear-gradient(135deg, var(--p1, var(--accent)), var(--p2, var(--accent))) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 5px 16px rgba(var(--accent-rgb, 16, 185, 129), 0.35) !important;
+  }
+
+  /* Frecuentes — 3. METAL */
+  #topFrecuentesRibbon.cstyle-metal .tfr-card {
+    background:
+      repeating-linear-gradient(125deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px),
+      linear-gradient(135deg, #272c38 0%, #13161e 48%, #202531 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-left: 5px solid var(--accent) !important;
+    border-radius: 13px !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  }
+  #topFrecuentesRibbon.cstyle-metal .tfr-btn-copy {
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.15) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.45) !important;
+    color: var(--accent) !important;
+    border-radius: 9px !important;
+  }
+
+  /* Frecuentes — 4. OLED */
+  #topFrecuentesRibbon.cstyle-oled .tfr-card {
+    background: #000000 !important;
+    border: 1.5px solid rgba(var(--accent-rgb, 16, 185, 129), 0.36) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(var(--accent-rgb, 16, 185, 129), 0.05) !important;
+  }
+  #topFrecuentesRibbon.cstyle-oled .tfr-card:hover {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 1px var(--accent), 0 18px 42px rgba(0, 0, 0, 0.95), 0 0 30px rgba(var(--accent-rgb, 16, 185, 129), 0.4) !important;
+  }
+  #topFrecuentesRibbon.cstyle-oled .tfr-avatar {
+    background: #000 !important;
+    border: 1.5px solid var(--accent) !important;
+    color: var(--accent) !important;
+    box-shadow: 0 0 12px rgba(var(--accent-rgb, 16, 185, 129), 0.35) !important;
+  }
+  #topFrecuentesRibbon.cstyle-oled .tfr-btn-copy {
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.18) !important;
+    border: 1.5px solid var(--accent) !important;
+    color: #ffffff !important;
+    border-radius: 999px !important;
+    box-shadow: 0 0 14px rgba(var(--accent-rgb, 16, 185, 129), 0.3) !important;
+  }
   .edit-modal-head {
     display: flex;
     align-items: center;
@@ -2070,7 +2178,8 @@
     if (STYLES.indexOf(st) < 0) st = 'linear';
     var res = document.getElementById('results');
     var modalCard = document.getElementById('editModalCard');
-    [res, modalCard].forEach(function(el){
+    var topRibbon = document.getElementById('topFrecuentesRibbon');
+    [res, modalCard, topRibbon].forEach(function(el){
       if (!el) return;
       STYLES.forEach(function(s){ el.classList.remove('cstyle-' + s); });
       el.classList.add('cstyle-' + st);
