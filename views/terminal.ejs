@@ -420,6 +420,33 @@
     white-space: pre-wrap;
     word-break: break-word;
   }
+  .tl-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .tl-row:hover {
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .tl-ln {
+    flex: 0 0 44px;
+    width: 44px;
+    text-align: right;
+    padding-right: 8px;
+    color: #475569;
+    border-right: 1px solid rgba(148, 163, 184, 0.14);
+    user-select: none;
+    -webkit-user-select: none;
+    font-size: 11.5px;
+    line-height: 1.75;
+    flex-shrink: 0;
+  }
+  .tl-txt {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
   .tl-cmd { color: #f8fafc; margin-top: 4px; }
   .tl-prompt { color: #34d399; font-weight: 700; }
   .tl-prompt-ps { color: #38bdf8; font-weight: 800; }
@@ -454,7 +481,9 @@
     align-items: center;
     gap: 6px;
     margin-top: 4px;
+    padding-left: 54px;
     width: 100%;
+    box-sizing: border-box;
   }
   .term-inline-prompt {
     color: #34d399;
@@ -1250,6 +1279,27 @@
     return baseCls ? '<span class="' + baseCls + '">' + out + '</span>' : out;
   }
 
+  function buildTermLineEl(entry, lineNum, filterVal) {
+    var div = document.createElement('div');
+    div.className = 'tl-row' + (entry.isCmd ? ' tl-cmd' : '');
+    var lnSp = document.createElement('span');
+    lnSp.className = 'tl-ln';
+    lnSp.textContent = String(lineNum);
+    var txtSp = document.createElement('span');
+    txtSp.className = 'tl-txt';
+    if (entry.isCmd) {
+      txtSp.innerHTML = entry.text;
+    } else {
+      txtSp.innerHTML = colorizeOutputLine(entry.text, entry.stream);
+    }
+    div.appendChild(lnSp);
+    div.appendChild(txtSp);
+    if (filterVal && !entry.isCmd && entry.text.toLowerCase().indexOf(filterVal) === -1) {
+      div.classList.add('tl-hidden');
+    }
+    return div;
+  }
+
   function appendLines(tab, text, stream, isCmdHeader) {
     var clean = stripAnsi(text);
     var filterVal = (elLogFilter && elLogFilter.value || '').trim().toLowerCase();
@@ -1257,21 +1307,12 @@
 
     lines.forEach(function(ln, i){
       if (!isCmdHeader && i === lines.length - 1 && ln === '') return;
-      var entry = { text: ln, stream: stream, isCmd: !!isCmdHeader };
+      tab.lineSeq = (tab.lineSeq || 0) + 1;
+      var entry = { num: tab.lineSeq, text: ln, stream: stream, isCmd: !!isCmdHeader };
       tab.lines.push(entry);
       if (tab.lines.length > 2500) tab.lines.shift();
       if (tab.dom) {
-        var div = document.createElement('div');
-        if (entry.isCmd) {
-          div.className = 'tl-cmd';
-          div.innerHTML = entry.text;
-        } else {
-          div.innerHTML = colorizeOutputLine(entry.text, entry.stream);
-        }
-        if (filterVal && !entry.isCmd && entry.text.toLowerCase().indexOf(filterVal) === -1) {
-          div.classList.add('tl-hidden');
-        }
-        tab.dom.outBox.appendChild(div);
+        tab.dom.outBox.appendChild(buildTermLineEl(entry, entry.num, filterVal));
       }
     });
     if (tab.dom) tab.dom.screen.scrollTop = tab.dom.screen.scrollHeight;
@@ -1282,14 +1323,8 @@
     tabs.forEach(function(tab){
       if (!tab.dom) return;
       tab.dom.outBox.innerHTML = '';
-      tab.lines.forEach(function(entry){
-        var div = document.createElement('div');
-        if (entry.isCmd) { div.className = 'tl-cmd'; div.innerHTML = entry.text; }
-        else {
-          div.innerHTML = colorizeOutputLine(entry.text, entry.stream);
-        }
-        if (q && !entry.isCmd && entry.text.toLowerCase().indexOf(q) === -1) div.classList.add('tl-hidden');
-        tab.dom.outBox.appendChild(div);
+      tab.lines.forEach(function(entry, idx){
+        tab.dom.outBox.appendChild(buildTermLineEl(entry, entry.num || (idx + 1), q));
       });
       tab.dom.screen.scrollTop = tab.dom.screen.scrollHeight;
     });
@@ -1387,6 +1422,7 @@
       tab.shell = d.shell || tab.shell;
       tab.running = !!d.running;
       tab.lines = [];
+      tab.lineSeq = 0;
       if (tab.dom) tab.dom.outBox.innerHTML = '';
       (d.buffer || []).forEach(function(item){
         if (item.type === 'cmd') {
@@ -1420,6 +1456,7 @@
     });
     es.addEventListener('clear', function(){
       tab.lines = [];
+      tab.lineSeq = 0;
       if (tab.dom) tab.dom.outBox.innerHTML = '';
     });
     es.addEventListener('status', function(ev){
@@ -1756,7 +1793,7 @@
   });
   document.getElementById('btnClearTerm').addEventListener('click', function(){
     var t = curTab();
-    if (t && t.dom) { t.lines = []; t.dom.outBox.innerHTML = ''; t.dom.inp.focus(); }
+    if (t && t.dom) { t.lines = []; t.lineSeq = 0; t.dom.outBox.innerHTML = ''; t.dom.inp.focus(); }
   });
   var termShellAnchor = document.createComment('term-shell-anchor');
   document.getElementById('btnFullTerm').addEventListener('click', function(){
