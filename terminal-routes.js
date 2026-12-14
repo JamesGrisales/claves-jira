@@ -123,6 +123,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     for (const client of sess.clients) {
       try {
         client.write(data);
+        if (typeof client.flush === "function") client.flush();
       } catch (_) {}
     }
   }
@@ -188,7 +189,147 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     res.json({ ok: true, sessions: list });
   });
 
-  // Crear sesión de terminal
+  // Extraer lógica de ejecución en función reutilizable (para /exec y arranque en 1 sola petición desde /session)
+  function executeInSession(sess, rawCmd) {
+    if (!rawCmd) return { ok: true, cwd: sess.cwd };
+
+    // Si hay un proceso en ejecución, enviar texto a su stdin
+    if (sess.proc && sess.proc.stdin && !sess.proc.stdin.destroyed) {
+      sess.proc.stdin.write(rawCmd + "\r\n");
+      sendEvent(sess, "out", { stream: "in", text: rawCmd + "\n" });
+      return { ok: true, sentToStdin: true, cwd: sess.cwd };
+    }
+
+    const pfx = sess.shell === "cmd" ? "" : "PS ";
+    sendEvent(sess, "cmd", { prompt: `${pfx}${sess.cwd}>`, command: rawCmd });
+
+    if (/^(cls|clear)$/i.test(rawCmd)) {
+      sendEvent(sess, "clear", {});
+      return { ok: true, cwd: sess.cwd };
+    }
+
+    if (/^[A-Za-z]:\\?$/.test(rawCmd)) {
+      const target = rawCmd.endsWith("\\") ? rawCmd.toUpperCase() : rawCmd.toUpperCase() + "\\";
+      try {
+        if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
+          sess.cwd = target;
+          sendEvent(sess, "cwd", { cwd: sess.cwd });
+          return { ok: true, cwd: sess.cwd };
+        }
+      } catch (_) {}
+      sendEvent(sess, "out", { stream: "err", text: `No se encuentra la unidad ${target}\n` });
+      return { ok: true, cwd: sess.cwd };
+    }
+
+    const cdMatch = /^(?:cd|chdir|sl|set-location)(\.\.|\\|\/|\s+.*)?$/i.exec(rawCmd);
+    if (cdMatch) {
+      let arg = (cdMatch[1] || "").trim();
+      if (!arg) {
+        sendEvent(sess, "out", { stream: "out", text: sess.cwd + "\n" });
+        return { ok: true, cwd: sess.cwd };
+      }
+      arg = arg.replace(/^\/d\s+/i, "").trim();
+      if ((arg.startsWith('"') && arg.endsWith('"')) || (arg.startsWith("'") && arg.endsWith("'"))) {
+        arg = arg.slice(1, -1);
+      }
+      if (arg === "~") arg = os.homedir();
+      const target = path.resolve(sess.cwd, arg);
+      try {
+        if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
+          sess.cwd = target;
+          sendEvent(sess, "cwd", { cwd: sess.cwd });
+          return { ok: true, cwd: sess.cwd };
+        }
+        sendEvent(sess, "out", {
+          stream: "err",
+          text: `No se encuentra la ruta de acceso '${target}' porque no existe.\n`,
+        });
+        return { ok: true, cwd: sess.cwd };
+      } catch (err) {
+        sendEvent(sess, "out", { stream: "err", text: `Error accediendo a '${target}': ${err.message}\n` });
+        return { ok: true, cwd: sess.cwd };
+      }
+    }
+
+    // Ejecución ultrarrápida: binarios directos (~10ms) y cmd.exe (~20ms)
+    let bin, args, hideWin = true, verbatimArgs = false;
+    const hasShellOps = /[|&;<>`$]/.test(rawCmd);
+    const isDirectJava = /^java(?:w)?(?:\.exe)?\s+/i.test(rawCmd) && !hasShellOps;
+    const isCmdWrapper = /^cmd(?:\.exe)?\s+\/c\s+/i.test(rawCmd);
+    const isBatDirect = /^(?:"[^"]+\.(?:bat|cmd)"|'[^']+\.(?:bat|cmd)'|[^\s"']+\.(?:bat|cmd))(?:\s+.*)?$/i.test(rawCmd) && !hasShellOps;
+    const isDirectFastBin = /^(git|node|npm|npx|psql|pg_dump|ping|taskkill|netstat|ipconfig|whoami|hostname|curl|python|py|where|dotnet|mvn|gradle|adb|docker)(?:\.exe)?(\s|$)/i.test(rawCmd) && !hasShellOps;
+    const isFastCmdBuiltin = /^(dir|ls|type|cat|echo|set|ver|mkdir|md|rmdir|rd|del|copy|move|ren|findstr|tree)(\s|$)/i.test(rawCmd) && !/[`$]/.test(rawCmd);
+
+    if (isDirectJava || isDirectFastBin) {
+      const parts = parseCommandArgs(rawCmd);
+      bin = parts[0];
+      args = parts.slice(1);
+      hideWin = !isDirectJava;
+    } else if (isCmdWrapper || isBatDirect) {
+      let inner = isCmdWrapper ? rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "").trim() : rawCmd.trim();
+      inner = inner.replace(/^["']([^"'\s]+)["']$/, "$1");
+      inner = inner.replace(/^([^\s"']+)/, (tok) => tok.replace(/\//g, "\\"));
+      const unwrapped = tryUnwrapSimpleBat(inner, sess.cwd);
+      if (unwrapped) {
+        bin = unwrapped.bin;
+        args = unwrapped.args;
+        hideWin = false;
+        verbatimArgs = false;
+        sendEvent(sess, "out", { stream: "info", text: `${sess.cwd}>${unwrapped.line}\n` });
+      } else {
+        bin = "cmd.exe";
+        args = ["/d", "/c", inner];
+        hideWin = false;
+        verbatimArgs = true;
+      }
+    } else if (sess.shell === "cmd" || isFastCmdBuiltin) {
+      bin = "cmd.exe";
+      const cmdClean = rawCmd.replace(/^ls(\s|$)/i, "dir$1").replace(/^cat(\s|$)/i, "type$1");
+      args = ["/d", "/c", "chcp 65001 >nul & " + cmdClean];
+      verbatimArgs = true;
+    } else {
+      bin = "powershell.exe";
+      const psScript =
+        "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+        "$OutputEncoding = [System.Text.Encoding]::UTF8; " +
+        rawCmd;
+      args = ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript];
+    }
+
+    sess.currentCommand = rawCmd;
+    sendEvent(sess, "status", { running: true, command: rawCmd });
+
+    const child = spawn(bin, args, {
+      cwd: sess.cwd,
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: hideWin,
+      windowsVerbatimArguments: verbatimArgs,
+      env: BASE_ENV,
+    });
+    sess.proc = child;
+
+    child.stdout.on("data", (chunk) => {
+      sess.lastActivity = Date.now();
+      sendEvent(sess, "out", { stream: "out", text: chunk.toString("utf8") });
+    });
+    child.stderr.on("data", (chunk) => {
+      sess.lastActivity = Date.now();
+      sendEvent(sess, "out", { stream: "err", text: chunk.toString("utf8") });
+    });
+    child.on("error", (err) => {
+      if (sess.proc === child) { sess.proc = null; sess.currentCommand = ""; }
+      sendEvent(sess, "out", { stream: "err", text: `Error al iniciar '${bin}': ${err.message}\n` });
+      sendEvent(sess, "status", { running: false, code: -1 });
+    });
+    child.on("close", (code) => {
+      if (sess.proc === child) { sess.proc = null; sess.currentCommand = ""; }
+      sendEvent(sess, "status", { running: false, code: code === null ? 0 : code });
+    });
+
+    return { ok: true, pid: child.pid, cwd: sess.cwd };
+  }
+
+  // Crear sesión de terminal (acepta `command` opcional para crear y lanzar en 1 sola petición HTTP)
   app.post("/api/terminal/session", requireLogin, onlyLocalhost, (req, res) => {
     const id = crypto.randomBytes(8).toString("hex");
     let cwd = String((req.body && req.body.cwd) || "").trim() || getDefaultCwd();
@@ -217,6 +358,10 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       lastActivity: Date.now(),
     };
     sessions.set(id, sess);
+    const initCmd = String((req.body && req.body.command) || "").trim();
+    if (initCmd) {
+      try { executeInSession(sess, initCmd); } catch (_) {}
+    }
     res.json({ ok: true, session: summarizeSession(sess) });
   });
 
@@ -290,151 +435,12 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         }
       } catch (_) {}
     }
-    if (!rawCmd) return res.json({ ok: true, cwd: sess.cwd });
-
-    // Si hay un proceso en ejecución, enviar texto a su stdin
-    if (sess.proc && sess.proc.stdin && !sess.proc.stdin.destroyed) {
-      try {
-        sess.proc.stdin.write(rawCmd + "\r\n");
-        sendEvent(sess, "out", { stream: "in", text: rawCmd + "\n" });
-        return res.json({ ok: true, sentToStdin: true, cwd: sess.cwd });
-      } catch (err) {
-        return res.status(500).json({ ok: false, error: err.message });
-      }
+    try {
+      const result = executeInSession(sess, rawCmd);
+      return res.json(result);
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: err.message });
     }
-
-    // Registrar línea del comando ejecutado en el buffer compartido
-    const pfx = sess.shell === "cmd" ? "" : "PS ";
-    sendEvent(sess, "cmd", { prompt: `${pfx}${sess.cwd}>`, command: rawCmd });
-
-    // 1. cls / clear
-    if (/^(cls|clear)$/i.test(rawCmd)) {
-      sendEvent(sess, "clear", {});
-      return res.json({ ok: true, cwd: sess.cwd });
-    }
-
-    // 2. Cambio de unidad directo (ej. "D:" o "C:")
-    if (/^[A-Za-z]:\\?$/.test(rawCmd)) {
-      const target = rawCmd.endsWith("\\") ? rawCmd.toUpperCase() : rawCmd.toUpperCase() + "\\";
-      try {
-        if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
-          sess.cwd = target;
-          sendEvent(sess, "cwd", { cwd: sess.cwd });
-          return res.json({ ok: true, cwd: sess.cwd });
-        }
-      } catch (_) {}
-      sendEvent(sess, "out", { stream: "err", text: `No se encuentra la unidad ${target}\n` });
-      return res.json({ ok: true, cwd: sess.cwd });
-    }
-
-    // 3. Cambio de directorio (cd, cd.., cd \, Set-Location, sl)
-    const cdMatch = /^(?:cd|chdir|sl|set-location)(\.\.|\\|\/|\s+.*)?$/i.exec(rawCmd);
-    if (cdMatch) {
-      let arg = (cdMatch[1] || "").trim();
-      if (!arg) {
-        sendEvent(sess, "out", { stream: "out", text: sess.cwd + "\n" });
-        return res.json({ ok: true, cwd: sess.cwd });
-      }
-      arg = arg.replace(/^\/d\s+/i, "").trim();
-      if ((arg.startsWith('"') && arg.endsWith('"')) || (arg.startsWith("'") && arg.endsWith("'"))) {
-        arg = arg.slice(1, -1);
-      }
-      if (arg === "~") arg = os.homedir();
-      const target = path.resolve(sess.cwd, arg);
-      try {
-        if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
-          sess.cwd = target;
-          sendEvent(sess, "cwd", { cwd: sess.cwd });
-          return res.json({ ok: true, cwd: sess.cwd });
-        }
-        sendEvent(sess, "out", {
-          stream: "err",
-          text: `No se encuentra la ruta de acceso '${target}' porque no existe.\n`,
-        });
-        return res.json({ ok: true, cwd: sess.cwd });
-      } catch (err) {
-        sendEvent(sess, "out", { stream: "err", text: `Error accediendo a '${target}': ${err.message}\n` });
-        return res.json({ ok: true, cwd: sess.cwd });
-      }
-    }
-
-    // 4. Ejecución ultrarrápida: binarios directos (~15ms) y cmd.exe (~25ms) evitando arrancar powershell.exe innecesariamente
-    let bin, args, hideWin = true, verbatimArgs = false;
-    const hasShellOps = /[|&;<>`$]/.test(rawCmd);
-    const isDirectJava = /^java(?:w)?(?:\.exe)?\s+/i.test(rawCmd) && !hasShellOps;
-    const isCmdWrapper = /^cmd(?:\.exe)?\s+\/c\s+/i.test(rawCmd);
-    const isBatDirect = /^(?:"[^"]+\.(?:bat|cmd)"|'[^']+\.(?:bat|cmd)'|[^\s"']+\.(?:bat|cmd))(?:\s+.*)?$/i.test(rawCmd) && !hasShellOps;
-    const isDirectFastBin = /^(git|node|npm|npx|psql|pg_dump|ping|taskkill|netstat|ipconfig|whoami|hostname|curl|python|py|where|dotnet|mvn|gradle|adb|docker)(?:\.exe)?(\s|$)/i.test(rawCmd) && !hasShellOps;
-    const isFastCmdBuiltin = /^(dir|ls|type|cat|echo|set|ver|mkdir|md|rmdir|rd|del|copy|move|ren|findstr|tree)(\s|$)/i.test(rawCmd) && !/[`$]/.test(rawCmd);
-
-    if (isDirectJava || isDirectFastBin) {
-      const parts = parseCommandArgs(rawCmd);
-      bin = parts[0];
-      args = parts.slice(1);
-      hideWin = !isDirectJava;
-    } else if (isCmdWrapper || isBatDirect) {
-      let inner = isCmdWrapper ? rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "").trim() : rawCmd.trim();
-      inner = inner.replace(/^["']([^"'\s]+)["']$/, "$1");
-      // En Windows cmd.exe "./lanzar.bat" falla ("." no se reconoce) porque "/" es separador de flags; normalizar a "\"
-      inner = inner.replace(/^([^\s"']+)/, (tok) => tok.replace(/\//g, "\\"));
-      const unwrapped = tryUnwrapSimpleBat(inner, sess.cwd);
-      if (unwrapped) {
-        bin = unwrapped.bin;
-        args = unwrapped.args;
-        hideWin = false;
-        verbatimArgs = false;
-        sendEvent(sess, "out", { stream: "info", text: `${sess.cwd}>${unwrapped.line}\n` });
-      } else {
-        bin = "cmd.exe";
-        args = ["/d", "/c", inner];
-        hideWin = false;
-        verbatimArgs = true;
-      }
-    } else if (sess.shell === "cmd" || isFastCmdBuiltin) {
-      bin = "cmd.exe";
-      const cmdClean = rawCmd.replace(/^ls(\s|$)/i, "dir$1").replace(/^cat(\s|$)/i, "type$1");
-      args = ["/d", "/c", "chcp 65001 >nul & " + cmdClean];
-      verbatimArgs = true;
-    } else {
-      bin = "powershell.exe";
-      const psScript =
-        "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
-        "$OutputEncoding = [System.Text.Encoding]::UTF8; " +
-        rawCmd;
-      args = ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript];
-    }
-
-    sess.currentCommand = rawCmd;
-    sendEvent(sess, "status", { running: true, command: rawCmd });
-
-    const child = spawn(bin, args, {
-      cwd: sess.cwd,
-      stdio: ["pipe", "pipe", "pipe"],
-      windowsHide: hideWin,
-      windowsVerbatimArguments: verbatimArgs,
-      env: BASE_ENV,
-    });
-    sess.proc = child;
-
-    child.stdout.on("data", (chunk) => {
-      sess.lastActivity = Date.now();
-      sendEvent(sess, "out", { stream: "out", text: chunk.toString("utf8") });
-    });
-    child.stderr.on("data", (chunk) => {
-      sess.lastActivity = Date.now();
-      sendEvent(sess, "out", { stream: "err", text: chunk.toString("utf8") });
-    });
-    child.on("error", (err) => {
-      if (sess.proc === child) { sess.proc = null; sess.currentCommand = ""; }
-      sendEvent(sess, "out", { stream: "err", text: `Error al iniciar '${bin}': ${err.message}\n` });
-      sendEvent(sess, "status", { running: false, code: -1 });
-    });
-    child.on("close", (code) => {
-      if (sess.proc === child) { sess.proc = null; sess.currentCommand = ""; }
-      sendEvent(sess, "status", { running: false, code: code === null ? 0 : code });
-    });
-
-    res.json({ ok: true, pid: child.pid, cwd: sess.cwd });
   });
 
   // Lanzar programa (.jar / .bat / .exe) en ventana nativa visible de Windows (SW_SHOWNORMAL = 1)

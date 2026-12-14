@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.12.25";
+    return require("./package.json").version || "2.12.26";
   } catch(e) {
-    return "2.12.25";
+    return "2.12.26";
   }
 }
 
@@ -157,7 +157,18 @@ app.use((req, res, next) => {
 });
 
 // Compresión Gzip/Deflate para acelerar transferencias HTML, CSS, JS y JSON
-app.use(compression({ level: 6 }));
+// (Excluimos el stream SSE de /terminal para que cada línea salga al instante en < 1ms sin buffering de zlib)
+app.use(
+  compression({
+    level: 6,
+    filter: (req, res) => {
+      if (req.path && req.path.startsWith("/api/terminal/stream/")) return false;
+      const ct = res.getHeader("Content-Type");
+      if (ct && String(ct).includes("text/event-stream")) return false;
+      return compression.filter(req, res);
+    },
+  })
+);
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));

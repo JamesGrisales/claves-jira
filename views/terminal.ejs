@@ -2145,9 +2145,10 @@
     return tab;
   }
 
-  async function createTab(initCwd, shell, joinGroupId, initName) {
+  async function createTab(initCwd, shell, joinGroupId, initName, initCommand) {
     var payload = { cwd: initCwd || DEFAULT_CWD, shell: shell || 'powershell' };
     if (initName) payload.name = String(initName).trim().slice(0, 28);
+    if (initCommand) payload.command = String(initCommand).trim();
     var res = await fetch('/api/terminal/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2613,19 +2614,20 @@
   async function ejecutarAcceso(a, forzarNueva) {
     elFavPop.classList.remove('open');
     var target = curTab();
-    var createdNew = false;
+    var cmdClean = a.comando ? limpiarCmdAcceso(a.comando) : '';
     // Abrir consola nueva por cada ejecución de acceso (solo reutilizar si la consola actual está totalmente vacía y sin usar)
     var isBlankUnused = target && !target.running && !target.fromAcceso && (!target.history || target.history.length === 0);
     if (forzarNueva || !isBlankUnused) {
-      target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, null, a.nombre);
-      createdNew = true;
+      // Crear consola y ejecutar el comando en UNA SOLA petición HTTP (arranque inmediato)
+      target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, null, a.nombre, cmdClean);
+      if (target) target.fromAcceso = true;
+      return;
     }
     if (!target) return;
     target.fromAcceso = true;
-    // Si reutilizamos la consola inicial vacía, renombrarla en paralelo sin bloquear la ejecución
-    if (!createdNew) renameTab(target, a.nombre);
-    if (a.comando) {
-      await runCommand(limpiarCmdAcceso(a.comando), target, a.ruta || '');
+    renameTab(target, a.nombre);
+    if (cmdClean) {
+      await runCommand(cmdClean, target, a.ruta || '');
     } else if (a.ruta) {
       await runCommand('cd "' + a.ruta + '"', target);
     }
