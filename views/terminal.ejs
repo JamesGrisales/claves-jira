@@ -1056,9 +1056,145 @@
     font-family: var(--mono);
     color: #64748b;
   }
+
+  /* Barra inferior profesional de búsqueda en consola */
+  .term-find-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    background: linear-gradient(180deg, #0e1320 0%, #090d16 100%);
+    border-top: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.22);
+    flex-shrink: 0;
+  }
+  .term-find-box {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: #060911;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .term-find-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb, 56, 189, 248), 0.16);
+  }
+  .term-find-ico {
+    font-size: 12px;
+    color: #64748b;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .term-find-box:focus-within .term-find-ico {
+    color: var(--accent);
+  }
+  #termShell .term-find-inp,
+  #termShell .term-find-inp:focus {
+    flex: 1 1 auto !important;
+    min-width: 80px !important;
+    width: auto !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #f8fafc !important;
+    font-family: var(--mono) !important;
+    font-size: 12px !important;
+  }
+  .term-find-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.14);
+    color: var(--accent);
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: none;
+  }
+  .term-find-count.show { display: inline-flex; align-items: center; }
+  .term-find-count.empty {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+  }
+  .term-find-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .term-find-btn {
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 8px !important;
+    width: auto !important;
+    border-radius: 7px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    font-family: var(--mono) !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #94a3b8 !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .term-find-btn:hover {
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.14) !important;
+    transform: none !important;
+  }
+  .term-find-btn.active {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.22) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+  }
+  .term-find-kbd {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: #64748b;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+    flex-shrink: 0;
+    user-select: none;
+  }
+  mark.tl-find-hl {
+    background: rgba(250, 204, 21, 0.34);
+    color: #fef08a;
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+  mark.tl-find-hl.cur {
+    background: #f59e0b;
+    color: #090d16;
+    font-weight: 800;
+    box-shadow: 0 0 0 1.5px rgba(251, 191, 36, 0.85);
+  }
+  .tl-row.tl-match-row {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.06);
+  }
   @media (max-width: 900px) {
     .term-explorer { display: none; }
     .term-sessions-bar { width: 145px; }
+    .term-find-kbd { display: none; }
   }
 </style>
 
@@ -1080,7 +1216,6 @@
         </select>
         <button type="button" class="term-btn" id="btnToggleExplorer" title="Mostrar u ocultar explorador de carpetas">📁 Carpetas</button>
         <button type="button" class="term-btn" id="btnSplitTerm" title="Dividir consola actual lado a lado (Split Terminal · Ctrl+Shift+5)">⊞ Dividir</button>
-        <input type="text" class="term-filter-inp" id="termLogFilter" placeholder="🔍 Filtrar logs (ej. ERROR)">
         <button type="button" class="term-btn danger-stop" id="btnKillProc" style="display:none;" title="Detener proceso actual (Ctrl+C)">⏹ Detener</button>
         <button type="button" class="term-btn" id="btnClearTerm" title="Limpiar consola (cls)">🧹 Limpiar</button>
         <button type="button" class="term-btn" id="btnFullTerm" title="Pantalla completa">⤢ Ampliar</button>
@@ -1120,7 +1255,8 @@
         <div class="term-editor-panel" id="termEditorPanel">
           <div class="term-ed-tabsbar">
             <div class="term-ed-tabs" id="termEdTabs"></div>
-            <div style="display:inline-flex; gap:6px; flex-shrink:0;">
+            <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+              <input type="text" class="term-filter-inp" id="termEdLogFilter" placeholder="🔍 Filtrar logs (ej. ERROR)" style="width:185px !important;">
               <button type="button" class="term-btn" id="btnReloadEdFile" title="Recargar archivo desde disco (ideal para ver logs nuevos)">🔄 Recargar</button>
               <button type="button" class="term-btn active" id="btnSaveEdFile" title="Guardar cambios en disco (Ctrl + S)">💾 Guardar</button>
               <button type="button" class="term-btn" id="btnCloseEdPanel" title="Ocultar editor de archivos">✕</button>
@@ -1133,6 +1269,22 @@
           </div>
         </div>
         <div class="term-panes" id="termPanes"></div>
+        <!-- Barra inferior profesional de búsqueda en consola -->
+        <div class="term-find-bar" id="termFindBar">
+          <div class="term-find-box">
+            <span class="term-find-ico">🔍</span>
+            <input type="text" class="term-find-inp" id="termFindInput" placeholder="Buscar en la consola… (ej. ERROR, Pedido, SELECT)" autocomplete="off" spellcheck="false">
+            <span class="term-find-count" id="termFindCount">0 / 0</span>
+            <span class="term-find-kbd">Ctrl+F</span>
+          </div>
+          <div class="term-find-controls">
+            <button type="button" class="term-find-btn" id="btnFindPrev" title="Coincidencia anterior (Shift + Enter)">▲</button>
+            <button type="button" class="term-find-btn" id="btnFindNext" title="Siguiente coincidencia (Enter)">▼</button>
+            <button type="button" class="term-find-btn" id="btnFindCase" title="Coincidir mayúsculas y minúsculas">Aa</button>
+            <button type="button" class="term-find-btn" id="btnFindOnly" title="Mostrar únicamente las líneas que coincidan">⚡ Filtrar</button>
+            <button type="button" class="term-find-btn" id="btnFindClear" title="Limpiar búsqueda (Esc)" style="display:none;">✕</button>
+          </div>
+        </div>
       </div>
 
       <!-- Panel derecho estilo VS Code: lista de consolas abiertas + flecha para plegar -->
@@ -1215,7 +1367,14 @@
   var elCrumbs = document.getElementById('termCrumbs');
   var elExpList = document.getElementById('termExpList');
   var elExpFilter = document.getElementById('termExpFilter');
-  var elLogFilter = document.getElementById('termLogFilter');
+  var elFindInput = document.getElementById('termFindInput');
+  var elFindCount = document.getElementById('termFindCount');
+  var btnFindPrev = document.getElementById('btnFindPrev');
+  var btnFindNext = document.getElementById('btnFindNext');
+  var btnFindCase = document.getElementById('btnFindCase');
+  var btnFindOnly = document.getElementById('btnFindOnly');
+  var btnFindClear = document.getElementById('btnFindClear');
+  var findState = { query: '', caseSens: false, onlyMatches: false, marks: [], idx: -1 };
   var elShell = document.getElementById('termShell');
   var btnSplit = document.getElementById('btnSplitTerm');
 
@@ -1571,7 +1730,41 @@
     return baseCls ? '<span class="' + baseCls + '">' + out + '</span>' : out;
   }
 
-  function buildTermLineEl(entry, lineNum, filterVal) {
+  function highlightMatchesInEl(rootEl, q, caseSens) {
+    if (!q || !rootEl) return 0;
+    var needle = caseSens ? q : q.toLowerCase();
+    var walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue) nodes.push(n);
+    }
+    var count = 0;
+    for (var i = 0; i < nodes.length; i++) {
+      var tn = nodes[i];
+      var val = tn.nodeValue;
+      var hay = caseSens ? val : val.toLowerCase();
+      var pos = hay.indexOf(needle);
+      if (pos === -1) continue;
+      var frag = document.createDocumentFragment();
+      var last = 0;
+      while (pos !== -1) {
+        if (pos > last) frag.appendChild(document.createTextNode(val.slice(last, pos)));
+        var mk = document.createElement('mark');
+        mk.className = 'tl-find-hl';
+        mk.textContent = val.slice(pos, pos + q.length);
+        frag.appendChild(mk);
+        count++;
+        last = pos + q.length;
+        pos = hay.indexOf(needle, last);
+      }
+      if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+      tn.parentNode.replaceChild(frag, tn);
+    }
+    return count;
+  }
+
+  function buildTermLineEl(entry, lineNum, q) {
     var div = document.createElement('div');
     div.className = 'tl-row' + (entry.isCmd ? ' tl-cmd' : '');
     var lnSp = document.createElement('span');
@@ -1586,8 +1779,13 @@
     }
     div.appendChild(lnSp);
     div.appendChild(txtSp);
-    if (filterVal && !entry.isCmd && entry.text.toLowerCase().indexOf(filterVal) === -1) {
-      div.classList.add('tl-hidden');
+    if (q) {
+      var hits = highlightMatchesInEl(txtSp, q, findState.caseSens);
+      if (hits > 0) {
+        div.classList.add('tl-match-row');
+      } else if (findState.onlyMatches && !entry.isCmd) {
+        div.classList.add('tl-hidden');
+      }
     }
     return div;
   }
@@ -1602,7 +1800,7 @@
 
   function appendLines(tab, text, stream, isCmdHeader) {
     var clean = stripAnsi(text);
-    var filterVal = (elLogFilter && elLogFilter.value || '').trim().toLowerCase();
+    var q = findState.query;
     var lines = isCmdHeader ? [clean] : clean.split(/\r?\n/);
     var frag = tab.dom ? document.createDocumentFragment() : null;
     var added = 0;
@@ -1615,7 +1813,7 @@
       tab.lines.push(entry);
       if (tab.lines.length > 2000) tab.lines.shift();
       if (frag) {
-        frag.appendChild(buildTermLineEl(entry, entry.num, filterVal));
+        frag.appendChild(buildTermLineEl(entry, entry.num, q));
         added++;
       }
     }
@@ -1625,20 +1823,67 @@
       // Mantener máximo 2000 filas en el DOM para que el navegador no se vuelva lento con logs largos
       var excess = box.children.length - 2000;
       while (excess-- > 0 && box.firstChild) box.removeChild(box.firstChild);
-      scheduleScroll(tab);
+      if (q && tab === curTab()) refreshFindMarks(false);
+      else scheduleScroll(tab);
     }
   }
 
-  function applyLogFilter() {
-    var q = (elLogFilter && elLogFilter.value || '').trim().toLowerCase();
+  function refreshFindMarks(jumpToLast) {
+    var t = curTab();
+    findState.marks = (t && t.dom && findState.query)
+      ? Array.prototype.slice.call(t.dom.outBox.querySelectorAll('mark.tl-find-hl'))
+      : [];
+    if (!findState.query) {
+      findState.idx = -1;
+      if (elFindCount) { elFindCount.classList.remove('show', 'empty'); }
+      if (btnFindClear) btnFindClear.style.display = 'none';
+      return;
+    }
+    if (btnFindClear) btnFindClear.style.display = '';
+    if (!findState.marks.length) {
+      findState.idx = -1;
+      if (elFindCount) {
+        elFindCount.textContent = '0 resultados';
+        elFindCount.classList.add('show', 'empty');
+      }
+      return;
+    }
+    if (jumpToLast || findState.idx < 0 || findState.idx >= findState.marks.length) {
+      findState.idx = findState.marks.length - 1;
+    }
+    focusFindMark(findState.idx, jumpToLast);
+  }
+
+  function focusFindMark(idx, doScroll) {
+    if (!findState.marks.length) return;
+    findState.marks.forEach(function(m){ m.classList.remove('cur'); });
+    findState.idx = ((idx % findState.marks.length) + findState.marks.length) % findState.marks.length;
+    var curMk = findState.marks[findState.idx];
+    curMk.classList.add('cur');
+    if (doScroll !== false) {
+      curMk.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    if (elFindCount) {
+      elFindCount.textContent = (findState.idx + 1) + ' / ' + findState.marks.length;
+      elFindCount.classList.add('show');
+      elFindCount.classList.remove('empty');
+    }
+  }
+
+  function applyConsoleSearch(jumpToMatch) {
+    findState.query = (elFindInput && elFindInput.value || '').trim();
+    var q = findState.query;
     tabs.forEach(function(tab){
       if (!tab.dom) return;
-      tab.dom.outBox.innerHTML = '';
+      var frag = document.createDocumentFragment();
       tab.lines.forEach(function(entry, idx){
-        tab.dom.outBox.appendChild(buildTermLineEl(entry, entry.num || (idx + 1), q));
+        frag.appendChild(buildTermLineEl(entry, entry.num || (idx + 1), q));
       });
-      tab.dom.screen.scrollTop = tab.dom.screen.scrollHeight;
+      tab.dom.outBox.innerHTML = '';
+      tab.dom.outBox.appendChild(frag);
+      if (!q) tab.dom.screen.scrollTop = tab.dom.screen.scrollHeight;
     });
+    refreshFindMarks(jumpToMatch !== false);
   }
 
   function renderPanes() {
@@ -1675,6 +1920,7 @@
       loadExplorer(t.cwd);
     }
     renderSessionsList();
+    if (findState.query) refreshFindMarks(false);
   }
 
   // Menú contextual clic derecho estilo VS Code para las consolas
@@ -2253,7 +2499,55 @@
     if (expCache && expCache.cwd) runCommand('cd "' + expCache.cwd + '"');
   });
   elExpFilter.addEventListener('input', renderExplorerList);
-  elLogFilter.addEventListener('input', applyLogFilter);
+
+  // Eventos de la barra inferior profesional de búsqueda en consola
+  var findDebounce = null;
+  if (elFindInput) {
+    elFindInput.addEventListener('input', function(){
+      clearTimeout(findDebounce);
+      findDebounce = setTimeout(function(){ applyConsoleSearch(true); }, 90);
+    });
+    elFindInput.addEventListener('keydown', function(ev){
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (!findState.marks.length && elFindInput.value.trim()) applyConsoleSearch(true);
+        else if (findState.marks.length) focusFindMark(findState.idx + (ev.shiftKey ? -1 : 1), true);
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        elFindInput.value = '';
+        applyConsoleSearch(false);
+        var t = curTab();
+        if (t && t.dom) t.dom.inp.focus();
+      }
+    });
+  }
+  if (btnFindPrev) btnFindPrev.addEventListener('click', function(){ focusFindMark(findState.idx - 1, true); });
+  if (btnFindNext) btnFindNext.addEventListener('click', function(){ focusFindMark(findState.idx + 1, true); });
+  if (btnFindCase) btnFindCase.addEventListener('click', function(){
+    findState.caseSens = !findState.caseSens;
+    btnFindCase.classList.toggle('active', findState.caseSens);
+    if (findState.query) applyConsoleSearch(true);
+  });
+  if (btnFindOnly) btnFindOnly.addEventListener('click', function(){
+    findState.onlyMatches = !findState.onlyMatches;
+    btnFindOnly.classList.toggle('active', findState.onlyMatches);
+    if (findState.query) applyConsoleSearch(true);
+  });
+  if (btnFindClear) btnFindClear.addEventListener('click', function(){
+    if (elFindInput) elFindInput.value = '';
+    applyConsoleSearch(false);
+    var t = curTab();
+    if (t && t.dom) t.dom.inp.focus();
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.ctrlKey && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'f') {
+      if (elFindInput) {
+        ev.preventDefault();
+        elFindInput.focus();
+        elFindInput.select();
+      }
+    }
+  });
   elKill.addEventListener('click', function(){
     var t = curTab();
     if (t) fetch('/api/terminal/kill/' + t.id, { method: 'POST' });
@@ -2451,8 +2745,35 @@
   var edTa = document.getElementById('termEdTextarea');
   var edPathEl = document.getElementById('termEdPath');
   var edStatusEl = document.getElementById('termEdStatus');
+  var edLogFilterEl = document.getElementById('termEdLogFilter');
   var openFiles = [];
   var activeFileIdx = -1;
+
+  function applyEdLogFilter() {
+    var f = openFiles[activeFileIdx];
+    if (!f) return;
+    var q = (edLogFilterEl && edLogFilterEl.value || '').trim();
+    if (!q) {
+      edTa.readOnly = false;
+      edTa.value = f.content;
+      edStatusEl.style.color = f.dirty ? '#fbbf24' : '#64748b';
+      edStatusEl.textContent = f.dirty ? '● Modificado · Pulsa Ctrl + S para guardar' : 'Sin cambios · Ctrl + S para guardar';
+      return;
+    }
+    var ql = q.toLowerCase();
+    var allLines = f.content.split(/\r?\n/);
+    var matched = [];
+    for (var i = 0; i < allLines.length; i++) {
+      if (allLines[i].toLowerCase().indexOf(ql) >= 0) {
+        matched.push((i + 1) + ' | ' + allLines[i]);
+      }
+    }
+    edTa.readOnly = true;
+    edTa.value = matched.length ? matched.join('\n') : '(Sin líneas que coincidan con «' + q + '»)';
+    edStatusEl.style.color = matched.length ? '#38bdf8' : '#f87171';
+    edStatusEl.textContent = '🔍 Filtrado: ' + matched.length + ' de ' + allLines.length + ' líneas (borra el filtro para editar)';
+  }
+  if (edLogFilterEl) edLogFilterEl.addEventListener('input', applyEdLogFilter);
 
   function renderEdTabs() {
     edTabsEl.innerHTML = '';
@@ -2490,11 +2811,16 @@
     renderEdTabs();
     var f = openFiles[activeFileIdx];
     if (!f) return;
-    edTa.value = f.content;
     edPathEl.textContent = f.path;
-    edStatusEl.style.color = f.dirty ? '#fbbf24' : '#64748b';
-    edStatusEl.textContent = f.dirty ? '● Modificado · Pulsa Ctrl + S para guardar' : 'Sin cambios · Ctrl + S para guardar';
-    edTa.focus();
+    if (edLogFilterEl && edLogFilterEl.value.trim()) {
+      applyEdLogFilter();
+    } else {
+      edTa.readOnly = false;
+      edTa.value = f.content;
+      edStatusEl.style.color = f.dirty ? '#fbbf24' : '#64748b';
+      edStatusEl.textContent = f.dirty ? '● Modificado · Pulsa Ctrl + S para guardar' : 'Sin cambios · Ctrl + S para guardar';
+      edTa.focus();
+    }
   }
 
   async function openFileInEditor(fullPath) {
@@ -2545,6 +2871,7 @@
   }
 
   edTa.addEventListener('input', function(){
+    if (edTa.readOnly) return;
     var f = openFiles[activeFileIdx];
     if (!f) return;
     f.content = edTa.value;
