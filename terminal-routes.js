@@ -8,12 +8,11 @@ const crypto = require("crypto");
 
 /**
  * Módulo de Terminal Interactiva Windows (PowerShell / CMD)
- * - Acceso estricto: requireLogin + solo peticiones desde localhost (127.0.0.1 / ::1)
- * - Cero dependencias nativas C++ (usa child_process.spawn + SSE en vivo)
- * - Carga bajo demanda: 0% CPU/RAM cuando no hay sesiones activas
+ * - Acceso estricto: requireLogin + solo localhost (127.0.0.1 / ::1)
+ * - Sesiones persistentes en memoria aunque cambies de módulo en la Bóveda
+ * - Streaming SSE en vivo + buffer de historial por sesión
  */
 module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
-  // Tabla de atajos/comandos favoritos en PostgreSQL
   pool
     .query(`
       CREATE TABLE IF NOT EXISTS terminal_atajos (
@@ -43,8 +42,8 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     next();
   }
 
-  // Sesiones activas en memoria (se destruyen al cerrarse)
   const sessions = new Map();
+  let seqCounter = 1;
 
   function getDefaultCwd() {
     const home = os.homedir();
@@ -65,8 +64,20 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     return drives.length ? drives : ["C:\\"];
   }
 
+  function pushBuffer(sess, item) {
+    sess.buffer.push(item);
+    if (sess.buffer.length > 1500) sess.buffer.splice(0, sess.buffer.length - 1500);
+  }
+
   function sendEvent(sess, eventName, payload) {
     if (!sess) return;
+    if (eventName === "out") {
+      pushBuffer(sess, { type: "out", stream: payload.stream, text: payload.text });
+    } else if (eventName === "cmd") {
+      pushBuffer(sess, { type: "cmd", prompt: payload.prompt, command: payload.command });
+    } else if (eventName === "clear") {
+      sess.buffer = [];
+    }
     const data = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
     for (const client of sess.clients) {
       try {
@@ -86,15 +97,38 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     } catch (_) {}
   }
 
-  // Limpieza periódica de sesiones huérfanas sin clientes hace más de 30 min
-  setInterval(() => {
-    const now = Date.now();
-    for (const [id, sess] of sessions.entries()) {
-      if (sess.clients.size === 0 && !sess.proc && now - sess.lastActivity > 30 * 60 * 1000) {
-        sessions.delete(id);
+  function parseCommandArgs(str) {
+    const args = [];
+    let cur = "";
+    let quote = null;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (quote) {
+        if (ch === quote) quote = null;
+        else cur += ch;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (/\s/.test(ch)) {
+        if (cur) { args.push(cur); cur = ""; }
+      } else {
+        cur += ch;
       }
     }
-  }, 5 * 60 * 1000).unref();
+    if (cur) args.push(cur);
+    return args;
+  }
+
+  function summarizeSession(s) {
+    return {
+      id: s.id,
+      name: s.name,
+      cwd: s.cwd,
+      shell: s.shell,
+      running: !!s.proc,
+      command: s.currentCommand || "",
+      lastLines: s.buffer.slice(-25),
+    };
+  }
 
   // Vista principal /terminal
   app.get("/terminal", requireLogin, onlyLocalhost, (req, res) => {
@@ -104,6 +138,13 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       defaultCwd: getDefaultCwd(),
       drives: listWindowsDrives(),
     });
+  });
+
+  // Listar todas las sesiones activas (para reconexión y widget flotante global)
+  app.get("/api/terminal/sessions", requireLogin, onlyLocalhost, (req, res) => {
+    const list = [];
+    for (const s of sessions.values()) list.push(summarizeSession(s));
+    res.json({ ok: true, sessions: list });
   });
 
   // Crear sesión de terminal
@@ -116,19 +157,42 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       cwd = getDefaultCwd();
     }
     const shell = req.body && req.body.shell === "cmd" ? "cmd" : "powershell";
+    const name = String((req.body && req.body.name) || "").trim() || ((shell === "cmd" ? "cmd " : "powershell ") + (seqCounter++));
     const sess = {
       id,
+      name,
       cwd,
       shell,
       proc: null,
+      currentCommand: "",
+      buffer: [
+        {
+          type: "out",
+          stream: "info",
+          text: `⚡ Consola lista en ${cwd} — escribe directo aquí (Tab = sugerencias, clic derecho = pegar).\n`,
+        },
+      ],
       clients: new Set(),
       lastActivity: Date.now(),
     };
     sessions.set(id, sess);
-    res.json({ ok: true, id, cwd, shell });
+    res.json({ ok: true, session: summarizeSession(sess) });
   });
 
-  // Stream SSE en tiempo real
+  // Renombrar / cambiar tipo de shell
+  app.patch("/api/terminal/session/:id", requireLogin, onlyLocalhost, (req, res) => {
+    const sess = sessions.get(req.params.id);
+    if (!sess) return res.status(404).json({ ok: false, error: "Sesión no encontrada" });
+    if (req.body && typeof req.body.name === "string" && req.body.name.trim()) {
+      sess.name = req.body.name.trim().slice(0, 32);
+    }
+    if (req.body && (req.body.shell === "cmd" || req.body.shell === "powershell")) {
+      sess.shell = req.body.shell;
+    }
+    res.json({ ok: true, session: summarizeSession(sess) });
+  });
+
+  // Stream SSE en tiempo real (reproduce el buffer previo al reconectar)
   app.get("/api/terminal/stream/:id", requireLogin, onlyLocalhost, (req, res) => {
     const sess = sessions.get(req.params.id);
     if (!sess) return res.status(404).end();
@@ -144,16 +208,18 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
 
     res.write(
       `event: init\ndata: ${JSON.stringify({
+        id: sess.id,
+        name: sess.name,
         cwd: sess.cwd,
         shell: sess.shell,
         running: !!sess.proc,
+        command: sess.currentCommand || "",
+        buffer: sess.buffer,
       })}\n\n`
     );
 
     const hb = setInterval(() => {
-      try {
-        res.write(": ping\n\n");
-      } catch (_) {}
+      try { res.write(": ping\n\n"); } catch (_) {}
     }, 20000);
 
     req.on("close", () => {
@@ -174,7 +240,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     }
     if (!rawCmd) return res.json({ ok: true, cwd: sess.cwd });
 
-    // Si hay un proceso en ejecución, enviar el texto a su stdin
+    // Si hay un proceso en ejecución, enviar texto a su stdin
     if (sess.proc && sess.proc.stdin && !sess.proc.stdin.destroyed) {
       try {
         sess.proc.stdin.write(rawCmd + "\r\n");
@@ -185,7 +251,11 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       }
     }
 
-    // 1. Comando cls / clear
+    // Registrar línea del comando ejecutado en el buffer compartido
+    const pfx = sess.shell === "cmd" ? "" : "PS ";
+    sendEvent(sess, "cmd", { prompt: `${pfx}${sess.cwd}>`, command: rawCmd });
+
+    // 1. cls / clear
     if (/^(cls|clear)$/i.test(rawCmd)) {
       sendEvent(sess, "clear", {});
       return res.json({ ok: true, cwd: sess.cwd });
@@ -213,7 +283,6 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         sendEvent(sess, "out", { stream: "out", text: sess.cwd + "\n" });
         return res.json({ ok: true, cwd: sess.cwd });
       }
-      // Quitar /d de CMD y comillas envolventes
       arg = arg.replace(/^\/d\s+/i, "").trim();
       if ((arg.startsWith('"') && arg.endsWith('"')) || (arg.startsWith("'") && arg.endsWith("'"))) {
         arg = arg.slice(1, -1);
@@ -237,9 +306,15 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       }
     }
 
-    // 4. Ejecutar comando real en PowerShell o CMD
-    let bin, args;
-    if (sess.shell === "cmd") {
+    // 4. Ejecución directa para Java (java / javaw) sin buffering de PowerShell ni ocultar ventanas Swing/JavaFX
+    let bin, args, hideWin = true;
+    const isDirectJava = /^java(?:w)?(?:\.exe)?\s+/i.test(rawCmd) && !/[|&;<>]/.test(rawCmd);
+    if (isDirectJava) {
+      const parts = parseCommandArgs(rawCmd);
+      bin = parts[0];
+      args = parts.slice(1);
+      hideWin = false; // Permite abrir ventanas GUI de Java y streaming inmediato sin buffer
+    } else if (sess.shell === "cmd") {
       bin = "cmd.exe";
       args = ["/d", "/c", "chcp 65001 >nul & " + rawCmd];
     } else {
@@ -251,11 +326,12 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       args = ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript];
     }
 
+    sess.currentCommand = rawCmd;
     sendEvent(sess, "status", { running: true, command: rawCmd });
 
     const child = spawn(bin, args, {
       cwd: sess.cwd,
-      windowsHide: true,
+      windowsHide: hideWin,
       env: Object.assign({}, process.env, { FORCE_COLOR: "0" }),
     });
     sess.proc = child;
@@ -269,12 +345,12 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       sendEvent(sess, "out", { stream: "err", text: chunk.toString("utf8") });
     });
     child.on("error", (err) => {
-      if (sess.proc === child) sess.proc = null;
-      sendEvent(sess, "out", { stream: "err", text: `Error al iniciar proceso: ${err.message}\n` });
+      if (sess.proc === child) { sess.proc = null; sess.currentCommand = ""; }
+      sendEvent(sess, "out", { stream: "err", text: `Error al iniciar '${bin}': ${err.message}\n` });
       sendEvent(sess, "status", { running: false, code: -1 });
     });
     child.on("close", (code) => {
-      if (sess.proc === child) sess.proc = null;
+      if (sess.proc === child) { sess.proc = null; sess.currentCommand = ""; }
       sendEvent(sess, "status", { running: false, code: code === null ? 0 : code });
     });
 
@@ -288,6 +364,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     if (sess.proc) {
       const p = sess.proc;
       sess.proc = null;
+      sess.currentCommand = "";
       killProcessTree(p);
       sendEvent(sess, "out", { stream: "warn", text: "\n^C Proceso detenido por el usuario.\n" });
       sendEvent(sess, "status", { running: false, code: 130 });
@@ -295,7 +372,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     res.json({ ok: true });
   });
 
-  // Cerrar sesión completamente
+  // Cerrar sesión explícitamente (botón 🗑)
   app.delete("/api/terminal/session/:id", requireLogin, onlyLocalhost, (req, res) => {
     const sess = sessions.get(req.params.id);
     if (sess) {
@@ -315,7 +392,6 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     const onlyDirs = req.query.dirsOnly === "1";
 
     try {
-      // Quitar comilla inicial si existe
       let clean = raw.replace(/^["']/, "");
       let searchDir = cwd;
       let partial = clean;
@@ -354,7 +430,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         const startsWith = partialLow ? name.toLowerCase().startsWith(partialLow) : true;
 
         const needsQuotes = name.includes(" ");
-        const baseJoin = displayPrefix ? displayPrefix + name : (isDir ? ".\\" + name : ".\\" + name);
+        const baseJoin = displayPrefix ? displayPrefix + name : (".\\" + name);
         const insertValue = isDir
           ? (needsQuotes ? `"${baseJoin}\\"` : `${baseJoin}\\`)
           : (needsQuotes ? `"${baseJoin}"` : baseJoin);
@@ -370,7 +446,6 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         });
       }
 
-      // Ordenar: primero los que empiezan por lo escrito, luego carpetas, luego ejecutables/jar, luego alfabético
       items.sort((a, b) => {
         if (a.startsWith !== b.startsWith) return a.startsWith ? -1 : 1;
         if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
@@ -384,7 +459,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     }
   });
 
-  // Explorador rápido del directorio actual (para navegar carpetas y lanzar .jar con 1 clic)
+  // Explorador rápido del directorio actual
   app.get("/api/terminal/ls", requireLogin, onlyLocalhost, (req, res) => {
     let cwd = String(req.query.cwd || getDefaultCwd()).trim();
     try {

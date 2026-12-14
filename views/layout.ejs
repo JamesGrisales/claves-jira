@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="/alpine.min.js"></script>
-<script src="/sql-highlight-live.js?v=2.12.1"></script>
+<script src="/sql-highlight-live.js?v=2.12.2"></script>
 <script>
   /* Aplica modo, paleta y menú ANTES de pintar (evita parpadeos) */
   (function(){
@@ -7278,10 +7278,10 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     <div class="topbar-left">
       <div class="topbar-ver-update-group" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <!-- Insignia Holográfica de Versión del Sistema (Visible en todo el programa) -->
-        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.1') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.1') %>">
+        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.2') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.2') %>">
           <span class="cvp-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
           <span class="cvp-lbl">BUILD</span>
-          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.1' %></strong>
+          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.2' %></strong>
           <% if (typeof gitCommit !== 'undefined' && gitCommit) { %><span class="cvp-commit" style="font-size:10px; opacity:0.75; font-family:var(--mono); margin-left:3px;">(<%= gitCommit %>)</span><% } %>
           <span class="cvp-pulse"></span>
         </div>
@@ -9024,7 +9024,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
             </div>
             <div class="gub-info">
               <div class="gub-branch" style="color:#10b981;">✅ Sistema Sincronizado y Estable</div>
-              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.1" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
+              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.2" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
             </div>
           </div>
           <div style="padding: 12px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45;">
@@ -9265,7 +9265,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
                 // Estado: Al día (0 cambios)
                 if (bguBadge) bguBadge.style.display = 'none';
                 if (modalIcon) modalIcon.textContent = '✨';
-                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.1" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
+                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.2" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
                 if (modalSubtitle) modalSubtitle.textContent = 'No existen versiones o cambios nuevos disponibles';
                 if (viewPending) viewPending.style.display = 'none';
                 if (viewUpToDate) viewUpToDate.style.display = 'block';
@@ -10661,6 +10661,240 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
   setTimeout(activarSqlEnEditoresNotas, 250);
   var ntObs = new MutationObserver(function(){ activarSqlEnEditoresNotas(); });
   ntObs.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+
+<!-- Mini-Ventana Flotante Persistente de Terminal (solo visible fuera de /terminal cuando hay consolas activas) -->
+<style>
+  #termMiniDock {
+    display: none;
+    position: fixed;
+    bottom: 18px;
+    left: 20px;
+    z-index: 9985;
+    font-family: var(--sans);
+  }
+  #termMiniDock.show { display: block; }
+  .tmd-pill {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px !important;
+    border-radius: 999px !important;
+    background: rgba(13, 17, 28, 0.95) !important;
+    background-image: none !important;
+    border: 1.5px solid rgba(var(--accent-rgb, 56, 189, 248), 0.55) !important;
+    color: #f8fafc !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(var(--accent-rgb, 56, 189, 248), 0.25) !important;
+    backdrop-filter: blur(12px);
+  }
+  .tmd-pill:hover {
+    border-color: var(--accent) !important;
+    transform: translateY(-2px) !important;
+  }
+  .tmd-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+  }
+  .tmd-dot.busy {
+    background: #f59e0b;
+    box-shadow: 0 0 8px #f59e0b;
+  }
+  .tmd-win {
+    display: none;
+    width: 500px;
+    max-width: calc(100vw - 40px);
+    margin-bottom: 10px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0a0d14;
+    border: 1.5px solid rgba(var(--accent-rgb, 56, 189, 248), 0.5);
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.8), 0 0 28px rgba(var(--accent-rgb, 56, 189, 248), 0.18);
+  }
+  .tmd-win.open { display: block; }
+  .tmd-win-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #131826;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .tmd-win-tabs {
+    display: flex;
+    gap: 5px;
+    padding: 6px 10px;
+    background: #0e131e;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    overflow-x: auto;
+  }
+  .tmd-tab-btn {
+    padding: 3px 9px !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #94a3b8 !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    white-space: nowrap;
+  }
+  .tmd-tab-btn.active {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.2) !important;
+    border-color: var(--accent) !important;
+    color: #fff !important;
+  }
+  .tmd-win-logs {
+    height: 195px;
+    overflow-y: auto;
+    padding: 10px 12px;
+    font-family: Consolas, var(--mono), monospace;
+    font-size: 11.5px;
+    line-height: 1.48;
+    color: #cbd5e1;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .tmd-win-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: #111623;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .tmd-act {
+    padding: 4px 10px !important;
+    border-radius: 7px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.45) !important;
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.16) !important;
+    background-image: none !important;
+    color: #fff !important;
+  }
+  .tmd-act.stop {
+    border-color: rgba(239, 68, 68, 0.55) !important;
+    background: rgba(239, 68, 68, 0.2) !important;
+    color: #fca5a5 !important;
+  }
+</style>
+<div id="termMiniDock">
+  <div class="tmd-win" id="tmdWin">
+    <div class="tmd-win-head">
+      <span id="tmdWinTitle">💻 Terminal en segundo plano</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <a href="/terminal" class="tmd-act">↗ Abrir Terminal</a>
+        <button type="button" id="tmdCloseWin" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:13px; padding:0 4px;">✕</button>
+      </div>
+    </div>
+    <div class="tmd-win-tabs" id="tmdTabs"></div>
+    <div class="tmd-win-logs" id="tmdLogs"></div>
+    <div class="tmd-win-foot">
+      <span id="tmdCwdTxt" style="font-size:11px; font-family:var(--mono); color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+      <button type="button" class="tmd-act stop" id="tmdStopBtn" style="display:none;">⏹ Detener</button>
+    </div>
+  </div>
+  <button type="button" class="tmd-pill" id="tmdPill" title="Ver consolas activas en segundo plano o ir a Terminal">
+    <span class="tmd-dot" id="tmdDot"></span>
+    <span id="tmdPillTxt">💻 Terminal activa</span>
+  </button>
+</div>
+<script>
+(function(){
+  if (location.pathname === '/terminal') return;
+  var dock = document.getElementById('termMiniDock');
+  var win = document.getElementById('tmdWin');
+  var pill = document.getElementById('tmdPill');
+  var pillTxt = document.getElementById('tmdPillTxt');
+  var dot = document.getElementById('tmdDot');
+  var tabsEl = document.getElementById('tmdTabs');
+  var logsEl = document.getElementById('tmdLogs');
+  var cwdTxt = document.getElementById('tmdCwdTxt');
+  var stopBtn = document.getElementById('tmdStopBtn');
+  if (!dock || !pill) return;
+
+  var sessionsCache = [];
+  var selId = null;
+
+  function renderDock() {
+    if (!sessionsCache.length) {
+      dock.classList.remove('show');
+      win.classList.remove('open');
+      return;
+    }
+    dock.classList.add('show');
+    var runningList = sessionsCache.filter(function(s){ return s.running; });
+    dot.classList.toggle('busy', runningList.length > 0);
+    if (runningList.length > 0) {
+      var cmdShort = (runningList[0].command || 'proceso').slice(0, 26);
+      pillTxt.textContent = '💻 ' + sessionsCache.length + (sessionsCache.length === 1 ? ' consola' : ' consolas') + ' · Ejecutando: ' + cmdShort;
+    } else {
+      pillTxt.textContent = '💻 Terminal (' + sessionsCache.length + (sessionsCache.length === 1 ? ' activa)' : ' activas)');
+    }
+
+    if (!win.classList.contains('open')) return;
+    var cur = sessionsCache.find(function(s){ return s.id === selId; }) || runningList[0] || sessionsCache[0];
+    selId = cur.id;
+
+    tabsEl.innerHTML = '';
+    sessionsCache.forEach(function(s){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tmd-tab-btn' + (s.id === selId ? ' active' : '');
+      b.textContent = (s.running ? '🟠 ' : '🟢 ') + s.name;
+      b.addEventListener('click', function(){ selId = s.id; renderDock(); });
+      tabsEl.appendChild(b);
+    });
+
+    cwdTxt.textContent = cur.cwd || '';
+    stopBtn.style.display = cur.running ? '' : 'none';
+    logsEl.textContent = (cur.lastLines || []).map(function(l){
+      return l.type === 'cmd' ? (l.prompt + ' ' + l.command) : (l.text || '');
+    }).join('').slice(-6000) || '(Sin salida aún)';
+    logsEl.scrollTop = logsEl.scrollHeight;
+  }
+
+  async function pollSessions() {
+    try {
+      var r = await fetch('/api/terminal/sessions');
+      if (!r.ok) return;
+      var d = await r.json();
+      if (d && d.ok && Array.isArray(d.sessions)) {
+        sessionsCache = d.sessions;
+        renderDock();
+      }
+    } catch (_) {}
+  }
+
+  pill.addEventListener('click', function(){
+    win.classList.toggle('open');
+    renderDock();
+  });
+  document.getElementById('tmdCloseWin').addEventListener('click', function(){
+    win.classList.remove('open');
+  });
+  stopBtn.addEventListener('click', function(){
+    if (!selId) return;
+    fetch('/api/terminal/kill/' + selId, { method: 'POST' }).then(function(){ setTimeout(pollSessions, 350); });
+  });
+
+  pollSessions();
+  setInterval(pollSessions, 3500);
 })();
 </script>
 <% } %>

@@ -1056,20 +1056,13 @@
     });
   }
 
-  async function createTab(initCwd, shell, openInSplit) {
-    var res = await fetch('/api/terminal/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cwd: initCwd || DEFAULT_CWD, shell: shell || 'powershell' })
-    }).then(function(r){ return r.json(); });
-    if (!res || !res.ok) return null;
-
+  function attachSessionObj(sData) {
     var tab = {
-      id: res.id,
-      name: (res.shell === 'cmd' ? 'cmd ' : 'powershell ') + (tabSeq++),
-      cwd: res.cwd,
-      shell: res.shell,
-      running: false,
+      id: sData.id,
+      name: sData.name || ('powershell ' + (tabSeq++)),
+      cwd: sData.cwd || DEFAULT_CWD,
+      shell: sData.shell || 'powershell',
+      running: !!sData.running,
       lines: [],
       history: [],
       histIdx: -1,
@@ -1080,6 +1073,32 @@
 
     var es = new EventSource('/api/terminal/stream/' + tab.id);
     tab.es = es;
+    es.addEventListener('init', function(ev){
+      var d = JSON.parse(ev.data);
+      tab.cwd = d.cwd || tab.cwd;
+      tab.shell = d.shell || tab.shell;
+      tab.running = !!d.running;
+      tab.lines = [];
+      if (tab.dom) tab.dom.outBox.innerHTML = '';
+      (d.buffer || []).forEach(function(item){
+        if (item.type === 'cmd') {
+          appendLines(tab, '<span class="tl-prompt">' + esc(item.prompt) + '</span> ' + esc(item.command), 'cmd', true);
+          if (item.command && tab.history[tab.history.length - 1] !== item.command) tab.history.push(item.command);
+        } else if (item.type === 'out') {
+          appendLines(tab, item.text, item.stream, false);
+        }
+      });
+      tab.histIdx = tab.history.length;
+      updateTabPrompt(tab);
+      if (tab === curTab()) syncActiveUI();
+      else renderSessionsList();
+    });
+    es.addEventListener('cmd', function(ev){
+      var d = JSON.parse(ev.data);
+      appendLines(tab, '<span class="tl-prompt">' + esc(d.prompt) + '</span> ' + esc(d.command), 'cmd', true);
+      if (d.command && tab.history[tab.history.length - 1] !== d.command) tab.history.push(d.command);
+      tab.histIdx = tab.history.length;
+    });
     es.addEventListener('out', function(ev){
       var d = JSON.parse(ev.data);
       appendLines(tab, d.text, d.stream, false);
@@ -1106,17 +1125,41 @@
       else renderSessionsList();
     });
 
-    var prevActive = activeIdx;
     tabs.push(tab);
+    return tab;
+  }
+
+  async function createTab(initCwd, shell, openInSplit) {
+    var res = await fetch('/api/terminal/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd: initCwd || DEFAULT_CWD, shell: shell || 'powershell' })
+    }).then(function(r){ return r.json(); });
+    if (!res || !res.ok || !res.session) return null;
+
+    var prevActive = activeIdx;
+    var tab = attachSessionObj(res.session);
     var newIdx = tabs.length - 1;
     if (openInSplit && tabs.length >= 2) {
       splitMode = true;
       splitIdx = prevActive >= 0 ? prevActive : 0;
     }
     activeIdx = newIdx;
-    appendLines(tab, '⚡ Consola lista en ' + tab.cwd + ' — escribe directo aquí (Tab = sugerencias, clic derecho = pegar).\n', 'info', false);
     renderPanes();
     return tab;
+  }
+
+  async function initSessions() {
+    try {
+      var res = await fetch('/api/terminal/sessions').then(function(r){ return r.json(); });
+      if (res && res.ok && Array.isArray(res.sessions) && res.sessions.length > 0) {
+        res.sessions.forEach(function(s){ attachSessionObj(s); });
+        activeIdx = tabs.length - 1;
+        renderPanes();
+        return;
+      }
+    } catch (_) {}
+    await createTab(DEFAULT_CWD, 'powershell', false);
   }
 
   function closeTab(idx) {
@@ -1137,13 +1180,6 @@
     var cmd = String(cmdText || '').trim();
     if (!cmd) return;
     closeAc(t);
-
-    if (!t.running) {
-      var pfx = t.shell === 'cmd' ? '' : 'PS ';
-      appendLines(t, '<span class="tl-prompt">' + esc(pfx + t.cwd + '>') + '</span> ' + esc(cmd), 'cmd', true);
-      if (t.history[t.history.length - 1] !== cmd) t.history.push(cmd);
-      t.histIdx = t.history.length;
-    }
 
     await fetch('/api/terminal/exec/' + t.id, {
       method: 'POST',
@@ -1425,14 +1461,14 @@
     loadAtajos();
   });
 
+  // Al salir de /terminal, NO matar los procesos: solo cerrar los SSE para que sigan corriendo en segundo plano
   window.addEventListener('beforeunload', function(){
     tabs.forEach(function(t){
       try { if (t.es) t.es.close(); } catch (_) {}
-      try { navigator.sendBeacon('/api/terminal/kill/' + t.id); } catch (_) {}
     });
   });
 
   loadAtajos();
-  createTab(DEFAULT_CWD, 'powershell', false);
+  initSessions();
 })();
 </script>
