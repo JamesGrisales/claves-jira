@@ -14,9 +14,9 @@ const express = require("express");
 function getAppVersion() {
   try {
     delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.12.17";
+    return require("./package.json").version || "2.12.18";
   } catch(e) {
-    return "2.12.17";
+    return "2.12.18";
   }
 }
 
