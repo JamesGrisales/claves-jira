@@ -16,7 +16,7 @@
   .term-fav-pop {
     display: none;
     position: fixed;
-    z-index: 2147483620;
+    z-index: 2147483620 !important;
     width: 340px;
     max-width: calc(100vw - 24px);
     background: #101522;
@@ -379,26 +379,90 @@
     box-shadow: none !important;
   }
 
-  /* Centro: Contenedor de Consola(s) (1 o 2 divididas) */
+  /* Centro: Contenedor de Consola(s) (1 o múltiples divididas estilo VS Code) */
   .term-panes {
     flex: 1 1 0;
     min-width: 0;
     display: flex;
     background: #07090f;
     position: relative;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
   .term-pane {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 240px;
     display: flex;
     flex-direction: column;
     position: relative;
     cursor: text;
     overflow: hidden;
   }
+  .term-pane-hdr {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 3px 9px;
+    background: #0e1320;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 11px;
+    font-family: var(--mono);
+    color: #94a3b8;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .term-panes.multi-split .term-pane-hdr {
+    display: flex;
+  }
+  .term-pane.pane-active .term-pane-hdr {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.13);
+    color: #f8fafc;
+  }
+  .term-pane-hdr-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .term-pane-hdr-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .term-pane-hdr-btn {
+    padding: 0 5px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    width: auto !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: 1px solid transparent !important;
+    color: #94a3b8 !important;
+    font-size: 11px !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  .term-pane-hdr-btn:hover {
+    background: rgba(255, 255, 255, 0.09) !important;
+    color: #fff !important;
+    transform: none !important;
+  }
+  .term-pane-hdr-btn.close:hover {
+    background: rgba(239, 68, 68, 0.25) !important;
+    color: #f87171 !important;
+  }
   .term-pane + .term-pane {
-    border-left: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.25);
+    border-left: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.28);
   }
   .term-pane.pane-active::after {
     content: '';
@@ -757,13 +821,126 @@
     flex-shrink: 0;
   }
   .term-sess-del:hover { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+  .term-sess-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .term-sess-split-btn {
+    font-size: 11px;
+    color: #64748b;
+    padding: 2px 4px;
+    border-radius: 5px;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  .term-sess-item:hover .term-sess-split-btn,
+  .term-sess-item.active .term-sess-split-btn {
+    opacity: 1;
+  }
+  .term-sess-split-btn:hover {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.22);
+    color: var(--accent);
+  }
+  /* Conectores de árbol estilo VS Code para consolas divididas (Split Terminal) */
+  .term-sess-item.in-group {
+    position: relative;
+    border-radius: 6px;
+  }
+  .term-sess-item.in-group.group-child {
+    padding-left: 20px;
+    margin-top: -2px;
+  }
+  .term-sess-item.in-group.group-child::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: -4px;
+    bottom: 50%;
+    width: 7px;
+    border-left: 1.5px solid rgba(148, 163, 184, 0.42);
+    border-bottom: 1.5px solid rgba(148, 163, 184, 0.42);
+    border-bottom-left-radius: 3px;
+    pointer-events: none;
+  }
+  .term-sess-item.in-group.group-mid::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    bottom: -4px;
+    border-left: 1.5px solid rgba(148, 163, 184, 0.42);
+    pointer-events: none;
+  }
+  .term-sess-item.in-group.group-shown:not(.active) {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.07);
+    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.2);
+    color: #cbd5e1;
+  }
+  .term-sessions-bar.collapsed .term-sess-item.in-group.group-child {
+    padding-left: 4px;
+    margin-top: 0;
+  }
+  .term-sessions-bar.collapsed .term-sess-item.in-group.group-child::before,
+  .term-sessions-bar.collapsed .term-sess-item.in-group.group-mid::after,
+  .term-sessions-bar.collapsed .term-sess-split-btn {
+    display: none !important;
+  }
 
-  /* Modal guardar acceso rápido */
+  /* Menú contextual clic derecho estilo VS Code */
+  .term-ctx-menu {
+    display: none;
+    position: fixed;
+    z-index: 2147483635 !important;
+    min-width: 215px;
+    background: #141926;
+    border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.42);
+    border-radius: 9px;
+    padding: 5px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78), 0 0 18px rgba(var(--accent-rgb, 56, 189, 248), 0.12);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    color: #e2e8f0;
+    user-select: none;
+  }
+  .term-ctx-menu.open { display: block; }
+  .term-ctx-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.1s ease;
+  }
+  .term-ctx-item:hover {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.22);
+    color: #ffffff;
+  }
+  .term-ctx-item.danger:hover {
+    background: rgba(239, 68, 68, 0.24);
+    color: #fca5a5;
+  }
+  .term-ctx-kbd {
+    font-size: 10.5px;
+    font-family: var(--mono);
+    color: #64748b;
+  }
+  .term-ctx-item:hover .term-ctx-kbd { color: #cbd5e1; }
+  .term-ctx-sep {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 4px 6px;
+  }
+
+  /* Modal guardar acceso rápido (por encima de fullscreen) */
   .term-modal-bg {
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 99950;
+    z-index: 2147483640 !important;
     background: rgba(4, 6, 12, 0.72);
     backdrop-filter: blur(6px);
     align-items: center;
@@ -896,7 +1073,7 @@
           <option value="cmd">CMD</option>
         </select>
         <button type="button" class="term-btn" id="btnToggleExplorer" title="Mostrar u ocultar explorador de carpetas">📁 Carpetas</button>
-        <button type="button" class="term-btn" id="btnSplitTerm" title="Ver 2 consolas lado a lado (Split)">⊞ Dividir</button>
+        <button type="button" class="term-btn" id="btnSplitTerm" title="Dividir consola actual lado a lado (Split Terminal · Ctrl+Shift+5)">⊞ Dividir</button>
         <input type="text" class="term-filter-inp" id="termLogFilter" placeholder="🔍 Filtrar logs (ej. ERROR)">
         <button type="button" class="term-btn danger-stop" id="btnKillProc" style="display:none;" title="Detener proceso actual (Ctrl+C)">⏹ Detener</button>
         <button type="button" class="term-btn" id="btnClearTerm" title="Limpiar consola (cls)">🧹 Limpiar</button>
@@ -997,14 +1174,32 @@
   </div>
 </div>
 
+<!-- Menú contextual clic derecho en lista de consolas (estilo VS Code) -->
+<div class="term-ctx-menu" id="termSessCtxMenu"></div>
+
 <script>
 (function(){
   var DEFAULT_CWD = <%- JSON.stringify(defaultCwd) %>;
   var tabs = [];
   var activeIdx = -1;
-  var splitMode = false;
-  var splitIdx = -1;
   var tabSeq = 1;
+
+  function loadSplitMap() {
+    try { return JSON.parse(localStorage.getItem('boveda-term-split-groups') || '{}') || {}; } catch (_) { return {}; }
+  }
+  function saveSplitMap() {
+    var map = {};
+    tabs.forEach(function(t){
+      if (t.groupId && t.groupId !== t.id) map[t.id] = t.groupId;
+    });
+    try { localStorage.setItem('boveda-term-split-groups', JSON.stringify(map)); } catch (_) {}
+  }
+  function getGroupTabs(gid) {
+    return tabs.filter(function(x){ return x.groupId === gid; });
+  }
+  function isGrouped(tab) {
+    return !!(tab && getGroupTabs(tab.groupId).length > 1);
+  }
 
   var elPanes = document.getElementById('termPanes');
   var elSessList = document.getElementById('termSessList');
@@ -1059,6 +1254,20 @@
     var pane = document.createElement('div');
     pane.className = 'term-pane';
 
+    // Mini encabezado visible únicamente cuando esta consola está dividida (Split Terminal)
+    var hdr = document.createElement('div');
+    hdr.className = 'term-pane-hdr';
+    hdr.innerHTML =
+      '<div class="term-pane-hdr-left">' +
+        '<span class="term-tab-dot"></span>' +
+        '<span class="term-pane-hdr-name"></span>' +
+        '<span class="term-pane-hdr-dir" style="color:#64748b;"></span>' +
+      '</div>' +
+      '<div class="term-pane-hdr-acts">' +
+        '<button type="button" class="term-pane-hdr-btn split" title="Dividir esta consola (Split Terminal)">⊞</button>' +
+        '<button type="button" class="term-pane-hdr-btn close" title="Cerrar esta consola">✕</button>' +
+      '</div>';
+
     var screen = document.createElement('div');
     screen.className = 'term-screen';
 
@@ -1089,11 +1298,16 @@
       '<div class="term-ac-head"><span class="term-ac-tit">📁 Rutas</span><span><kbd>↑↓</kbd> mover · <kbd>Tab</kbd> completar · <kbd>Enter</kbd> ejecutar · <kbd>Esc</kbd> cerrar</span></div>' +
       '<div class="term-ac-list"></div>';
 
+    pane.appendChild(hdr);
     pane.appendChild(screen);
     pane.appendChild(acPop);
 
     tab.dom = {
       pane: pane,
+      hdr: hdr,
+      hdrDot: hdr.querySelector('.term-tab-dot'),
+      hdrName: hdr.querySelector('.term-pane-hdr-name'),
+      hdrDir: hdr.querySelector('.term-pane-hdr-dir'),
       screen: screen,
       outBox: outBox,
       promptSp: promptSp,
@@ -1105,6 +1319,16 @@
       acIdx: 0,
       acTimer: null
     };
+
+    hdr.querySelector('.term-pane-hdr-btn.split').addEventListener('click', function(ev){
+      ev.stopPropagation();
+      splitFromTab(tab);
+    });
+    hdr.querySelector('.term-pane-hdr-btn.close').addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var idx = tabs.indexOf(tab);
+      if (idx >= 0 && tabs.length > 1) closeTab(idx);
+    });
 
     // Clic en cualquier lugar de la consola enfoca el cursor (sin romper selección de texto)
     pane.addEventListener('mousedown', function(){
@@ -1215,6 +1439,9 @@
     tab.dom.promptSp.textContent = tab.running ? '⏳ >' : (pfx + tab.cwd + '>');
     tab.dom.promptSp.classList.toggle('busy', !!tab.running);
     tab.dom.inp.placeholder = tab.running ? 'Proceso activo… escribe stdin o Ctrl+C para detener' : '';
+    if (tab.dom.hdrDot) tab.dom.hdrDot.classList.toggle('busy', !!tab.running);
+    if (tab.dom.hdrName) tab.dom.hdrName.textContent = tab.name || 'powershell';
+    if (tab.dom.hdrDir) tab.dom.hdrDir.textContent = '· ' + shortDir(tab.cwd);
   }
 
   function formatCommandHtml(promptTxt, cmdTxt) {
@@ -1393,21 +1620,19 @@
     if (!tabs.length) return;
     if (activeIdx < 0 || activeIdx >= tabs.length) activeIdx = 0;
 
-    var shown = [tabs[activeIdx]];
-    if (splitMode && tabs.length >= 2) {
-      if (splitIdx < 0 || splitIdx >= tabs.length || splitIdx === activeIdx) {
-        splitIdx = activeIdx === 0 ? 1 : 0;
-      }
-      shown.push(tabs[splitIdx]);
-    }
+    var cur = tabs[activeIdx];
+    var shown = getGroupTabs(cur.groupId);
+    if (!shown.length) shown = [cur];
 
+    elPanes.classList.toggle('multi-split', shown.length > 1);
     shown.forEach(function(t){
-      t.dom.pane.classList.toggle('pane-active', t === tabs[activeIdx]);
+      updateTabPrompt(t);
+      t.dom.pane.classList.toggle('pane-active', t === cur);
       elPanes.appendChild(t.dom.pane);
       t.dom.screen.scrollTop = t.dom.screen.scrollHeight;
     });
     syncActiveUI();
-    if (tabs[activeIdx] && tabs[activeIdx].dom) tabs[activeIdx].dom.inp.focus();
+    if (cur && cur.dom) cur.dom.inp.focus();
   }
 
   function syncActiveUI() {
@@ -1418,11 +1643,72 @@
     });
     elShellType.value = t.shell;
     elKill.style.display = t.running ? '' : 'none';
-    btnSplit.classList.toggle('active', splitMode);
+    btnSplit.classList.toggle('active', isGrouped(t));
     renderCrumbs(t.cwd);
     loadExplorer(t.cwd);
     renderSessionsList();
   }
+
+  // Menú contextual clic derecho estilo VS Code para las consolas
+  var elCtxMenu = document.getElementById('termSessCtxMenu');
+  function closeSessCtxMenu() {
+    if (elCtxMenu) elCtxMenu.classList.remove('open');
+  }
+  function openSessCtxMenu(ev, tab, idx) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!elCtxMenu) return;
+    if (elCtxMenu.parentNode !== document.body) document.body.appendChild(elCtxMenu);
+    var grouped = isGrouped(tab);
+    elCtxMenu.innerHTML =
+      '<div class="term-ctx-item" data-act="split"><span>⊞ Split Terminal</span><span class="term-ctx-kbd">Ctrl+Shift+5</span></div>' +
+      (grouped ? '<div class="term-ctx-item" data-act="unsplit"><span>🔓 Separar del grupo</span><span class="term-ctx-kbd"></span></div>' : '') +
+      '<div class="term-ctx-sep"></div>' +
+      '<div class="term-ctx-item" data-act="rename"><span>✏️ Renombrar…</span><span class="term-ctx-kbd">F2</span></div>' +
+      (tab.running ? '<div class="term-ctx-item" data-act="kill"><span>⏹ Detener proceso</span><span class="term-ctx-kbd">Ctrl+C</span></div>' : '') +
+      (tabs.length > 1 ? '<div class="term-ctx-sep"></div><div class="term-ctx-item danger" data-act="close"><span>🗑 Cerrar consola</span><span class="term-ctx-kbd">Del</span></div>' : '');
+
+    elCtxMenu.querySelectorAll('.term-ctx-item').forEach(function(row){
+      row.addEventListener('click', function(e){
+        e.stopPropagation();
+        var act = row.getAttribute('data-act');
+        closeSessCtxMenu();
+        if (act === 'split') {
+          splitFromTab(tab);
+        } else if (act === 'unsplit') {
+          unsplitTab(tab);
+        } else if (act === 'rename') {
+          var nn = prompt('Nombre de la consola:', tab.name);
+          if (nn && nn.trim()) renameTab(tab, nn.trim());
+        } else if (act === 'kill') {
+          fetch('/api/terminal/kill/' + tab.id, { method: 'POST' });
+        } else if (act === 'close') {
+          var curI = tabs.indexOf(tab);
+          if (curI >= 0 && tabs.length > 1) closeTab(curI);
+        }
+      });
+    });
+
+    elCtxMenu.classList.add('open');
+    var mw = elCtxMenu.offsetWidth || 220;
+    var mh = elCtxMenu.offsetHeight || 170;
+    var lx = Math.min(ev.clientX, window.innerWidth - mw - 10);
+    var ly = Math.min(ev.clientY, window.innerHeight - mh - 10);
+    elCtxMenu.style.left = Math.max(8, lx) + 'px';
+    elCtxMenu.style.top = Math.max(8, ly) + 'px';
+  }
+  document.addEventListener('click', closeSessCtxMenu);
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape') closeSessCtxMenu();
+    // Atajo nativo de VS Code: Ctrl + Shift + 5 para Split Terminal
+    if (ev.ctrlKey && ev.shiftKey && (ev.key === '%' || ev.key === '5' || ev.code === 'Digit5')) {
+      var t = curTab();
+      if (t) {
+        ev.preventDefault();
+        splitFromTab(t);
+      }
+    }
+  });
 
   var elSessBar = document.getElementById('termSessionsBar');
   var elSessMiniBadge = document.getElementById('termSessMiniBadge');
@@ -1453,41 +1739,61 @@
       elSessMiniBadge.title = tabs.length + (tabs.length === 1 ? ' consola abierta' : ' consolas abiertas') +
         (busyCount > 0 ? (' · ' + busyCount + ' en ejecución') : '');
     }
+    var activeGroupId = curTab() ? curTab().groupId : null;
     tabs.forEach(function(t, idx){
       var item = document.createElement('div');
-      var isShown = idx === activeIdx || (splitMode && idx === splitIdx);
+      var grp = getGroupTabs(t.groupId);
+      var inGroup = grp.length > 1;
+      var posInGrp = inGroup ? grp.indexOf(t) : 0;
+      var isChild = inGroup && posInGrp > 0;
+      var isMid = isChild && posInGrp < grp.length - 1;
+      var isShown = t.groupId === activeGroupId;
       var inicial = (t.name || 'P').trim().charAt(0).toUpperCase();
-      item.className = 'term-sess-item' + (idx === activeIdx ? ' active' : '');
-      item.title = t.name + ' (' + (t.running ? 'En ejecución' : 'Libre') + ') — ' + t.cwd + ' · Doble clic para renombrar';
+      item.className = 'term-sess-item' +
+        (idx === activeIdx ? ' active' : '') +
+        (inGroup ? ' in-group' : '') +
+        (isChild ? ' group-child' : '') +
+        (isMid ? ' group-mid' : '') +
+        (inGroup && isShown ? ' group-shown' : '');
+      item.title = t.name + ' (' + (t.running ? 'En ejecución' : 'Libre') + ') — ' + t.cwd + ' · Clic derecho para Split Terminal';
       item.innerHTML =
         '<div class="term-sess-info">' +
-          '<div class="term-sess-name"><span class="term-tab-dot' + (t.running ? ' busy' : '') + '"></span><span class="term-sess-init">' + esc(inicial) + '</span><span class="term-sess-label">' + esc(t.name) + (splitMode && isShown ? ' ⊞' : '') + '</span></div>' +
+          '<div class="term-sess-name"><span class="term-tab-dot' + (t.running ? ' busy' : '') + '"></span><span class="term-sess-init">' + esc(inicial) + '</span><span class="term-sess-label">' + esc(t.name) + '</span></div>' +
           '<div class="term-sess-sub">' + esc(shortDir(t.cwd)) + '</div>' +
         '</div>' +
-        (tabs.length > 1 ? '<span class="term-sess-del" title="Cerrar consola">🗑</span>' : '');
+        '<div class="term-sess-acts">' +
+          '<span class="term-sess-split-btn" title="Split Terminal (unir nueva consola a esta)">⊞</span>' +
+          (tabs.length > 1 ? '<span class="term-sess-del" title="Cerrar consola">🗑</span>' : '') +
+        '</div>';
       item.addEventListener('click', function(ev){
+        if (ev.target && ev.target.classList.contains('term-sess-split-btn')) {
+          ev.stopPropagation();
+          splitFromTab(t);
+          return;
+        }
         if (ev.target && ev.target.classList.contains('term-sess-del')) {
           ev.stopPropagation();
           closeTab(idx);
           return;
         }
-        if (splitMode && idx !== activeIdx) {
-          splitIdx = activeIdx;
-        }
         activeIdx = idx;
         renderPanes();
       });
+      item.addEventListener('contextmenu', function(ev){
+        openSessCtxMenu(ev, t, idx);
+      });
       item.addEventListener('dblclick', function(){
         var nn = prompt('Nombre de la consola:', t.name);
-        if (nn && nn.trim()) { t.name = nn.trim().slice(0, 24); renderSessionsList(); }
+        if (nn && nn.trim()) renameTab(t, nn.trim());
       });
       elSessList.appendChild(item);
     });
   }
 
-  function attachSessionObj(sData) {
+  function attachSessionObj(sData, groupIdOverride, insertAfterIdx) {
     var tab = {
       id: sData.id,
+      groupId: groupIdOverride || sData.id,
       name: sData.name || ('powershell ' + (tabSeq++)),
       cwd: sData.cwd || DEFAULT_CWD,
       shell: sData.shell || 'powershell',
@@ -1556,11 +1862,15 @@
       else renderSessionsList();
     });
 
-    tabs.push(tab);
+    if (typeof insertAfterIdx === 'number' && insertAfterIdx >= 0 && insertAfterIdx < tabs.length) {
+      tabs.splice(insertAfterIdx + 1, 0, tab);
+    } else {
+      tabs.push(tab);
+    }
     return tab;
   }
 
-  async function createTab(initCwd, shell, openInSplit) {
+  async function createTab(initCwd, shell, joinGroupId) {
     var res = await fetch('/api/terminal/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1568,40 +1878,88 @@
     }).then(function(r){ return r.json(); });
     if (!res || !res.ok || !res.session) return null;
 
-    var prevActive = activeIdx;
-    var tab = attachSessionObj(res.session);
-    var newIdx = tabs.length - 1;
-    if (openInSplit && tabs.length >= 2) {
-      splitMode = true;
-      splitIdx = prevActive >= 0 ? prevActive : 0;
+    var insertAfter = -1;
+    var gid = res.session.id;
+    if (joinGroupId) {
+      gid = joinGroupId;
+      for (var i = tabs.length - 1; i >= 0; i--) {
+        if (tabs[i].groupId === joinGroupId) { insertAfter = i; break; }
+      }
     }
-    activeIdx = newIdx;
+    var tab = attachSessionObj(res.session, gid, insertAfter);
+    activeIdx = tabs.indexOf(tab);
+    saveSplitMap();
     renderPanes();
     return tab;
+  }
+
+  async function splitFromTab(baseTab) {
+    var t = baseTab || curTab();
+    if (!t) return createTab(DEFAULT_CWD, elShellType.value, null);
+    return createTab(t.cwd || DEFAULT_CWD, t.shell || elShellType.value, t.groupId);
+  }
+
+  function unsplitTab(tab) {
+    if (!tab || !isGrouped(tab)) return;
+    tab.groupId = tab.id;
+    // Mover la consola separada al final para que no rompa la continuidad visual del grupo
+    var idx = tabs.indexOf(tab);
+    if (idx >= 0) {
+      tabs.splice(idx, 1);
+      tabs.push(tab);
+      activeIdx = tabs.length - 1;
+    }
+    saveSplitMap();
+    renderPanes();
   }
 
   async function initSessions() {
     try {
       var res = await fetch('/api/terminal/sessions').then(function(r){ return r.json(); });
       if (res && res.ok && Array.isArray(res.sessions) && res.sessions.length > 0) {
-        res.sessions.forEach(function(s){ attachSessionObj(s); });
+        var splitMap = loadSplitMap();
+        var existingIds = new Set(res.sessions.map(function(s){ return s.id; }));
+        // Primero adjuntar respetando grupos persistidos y agrupándolos contiguos
+        var ordered = [];
+        var seen = new Set();
+        res.sessions.forEach(function(s){
+          if (seen.has(s.id)) return;
+          var gid = (splitMap[s.id] && existingIds.has(splitMap[s.id])) ? splitMap[s.id] : s.id;
+          ordered.push({ s: s, gid: gid });
+          seen.add(s.id);
+          // Agregar hermanos que apunten a este mismo grupo justo después
+          res.sessions.forEach(function(other){
+            if (!seen.has(other.id) && splitMap[other.id] === gid) {
+              ordered.push({ s: other, gid: gid });
+              seen.add(other.id);
+            }
+          });
+        });
+        ordered.forEach(function(it){ attachSessionObj(it.s, it.gid, -1); });
+        saveSplitMap();
         activeIdx = tabs.length - 1;
         renderPanes();
         return;
       }
     } catch (_) {}
-    await createTab(DEFAULT_CWD, 'powershell', false);
+    await createTab(DEFAULT_CWD, 'powershell', null);
   }
 
   function closeTab(idx) {
     var t = tabs[idx];
     if (!t) return;
+    var oldGroupId = t.groupId;
     try { if (t.es) t.es.close(); } catch (_) {}
     fetch('/api/terminal/session/' + t.id, { method: 'DELETE' }).catch(function(){});
     tabs.splice(idx, 1);
-    if (tabs.length < 2) splitMode = false;
+    // Si cerramos la consola raíz de un grupo y quedan hermanas, reasignar su groupId al primer sobreviviente
+    var siblings = getGroupTabs(oldGroupId);
+    if (siblings.length > 0 && oldGroupId === t.id) {
+      var newRootId = siblings[0].id;
+      siblings.forEach(function(sib){ sib.groupId = newRootId; });
+    }
     if (activeIdx >= tabs.length) activeIdx = tabs.length - 1;
-    if (splitIdx >= tabs.length) splitIdx = 0;
+    saveSplitMap();
     renderPanes();
   }
 
@@ -1840,20 +2198,13 @@
   // Controles barra superior y panel derecho
   document.getElementById('btnNewPs').addEventListener('click', function(){
     var t = curTab();
-    createTab(t ? t.cwd : DEFAULT_CWD, elShellType.value, false);
+    createTab(t ? t.cwd : DEFAULT_CWD, elShellType.value, null);
   });
   document.getElementById('btnNewSplit').addEventListener('click', function(){
-    var t = curTab();
-    createTab(t ? t.cwd : DEFAULT_CWD, elShellType.value, true);
+    splitFromTab(curTab());
   });
   btnSplit.addEventListener('click', function(){
-    if (!splitMode && tabs.length < 2) {
-      var t = curTab();
-      createTab(t ? t.cwd : DEFAULT_CWD, elShellType.value, true);
-    } else {
-      splitMode = !splitMode;
-      renderPanes();
-    }
+    splitFromTab(curTab());
   });
   elShellType.addEventListener('change', function(){
     var t = curTab();
@@ -1913,6 +2264,7 @@
   async function renameTab(tab, newName) {
     if (!tab || !newName) return;
     tab.name = String(newName).trim().slice(0, 28);
+    updateTabPrompt(tab);
     renderSessionsList();
     try {
       await fetch('/api/terminal/session/' + tab.id, {
@@ -2006,6 +2358,7 @@
     ev.stopPropagation();
     var opening = !elFavPop.classList.contains('open');
     if (opening) {
+      if (elFavPop.parentNode !== document.body) document.body.appendChild(elFavPop);
       var rect = btnToggleFavPop.getBoundingClientRect();
       elFavPop.style.top = (rect.bottom + 6) + 'px';
       elFavPop.style.left = Math.min(rect.left, window.innerWidth - 356) + 'px';
@@ -2024,6 +2377,7 @@
 
   function openFavModal() {
     elFavPop.classList.remove('open');
+    if (elFavModal.parentNode !== document.body) document.body.appendChild(elFavModal);
     var t = curTab();
     document.getElementById('favNombre').value = '';
     document.getElementById('favRuta').value = t ? t.cwd : DEFAULT_CWD;
