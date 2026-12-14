@@ -557,7 +557,13 @@
     flex-shrink: 0;
   }
   .term-inline-prompt.busy {
-    color: #fbbf24;
+    color: #34d399;
+    text-shadow: 0 0 8px rgba(16, 185, 129, 0.45);
+  }
+  #termShell .term-inline-input.busy::placeholder {
+    color: #34d399 !important;
+    -webkit-text-fill-color: #34d399 !important;
+    opacity: 0.92;
   }
   #termShell .term-inline-input,
   #termShell .term-inline-input:hover,
@@ -1436,8 +1442,9 @@
   function updateTabPrompt(tab) {
     if (!tab || !tab.dom) return;
     var pfx = tab.shell === 'cmd' ? '' : 'PS ';
-    tab.dom.promptSp.textContent = tab.running ? '⏳ >' : (pfx + tab.cwd + '>');
+    tab.dom.promptSp.textContent = tab.running ? '🟢 >' : (pfx + tab.cwd + '>');
     tab.dom.promptSp.classList.toggle('busy', !!tab.running);
+    tab.dom.inp.classList.toggle('busy', !!tab.running);
     tab.dom.inp.placeholder = tab.running ? 'Proceso activo… escribe stdin o Ctrl+C para detener' : '';
     if (tab.dom.hdrDot) tab.dom.hdrDot.classList.toggle('busy', !!tab.running);
     if (tab.dom.hdrName) tab.dom.hdrName.textContent = tab.name || 'powershell';
