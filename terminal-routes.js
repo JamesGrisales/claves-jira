@@ -336,6 +336,21 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     });
     sess.proc = child;
 
+    // Si es Java (ej. jaivana.jar), forzar visibilidad de su ventana Swing aunque node corra en segundo plano (SW_HIDE)
+    if (isDirectJava && process.platform === "win32" && child.pid) {
+      const showScript = path.join(__dirname, "tools", "mostrar_ventana_pid.ps1");
+      if (fs.existsSync(showScript)) {
+        try {
+          const helper = spawn(
+            "powershell.exe",
+            ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", showScript, "-TargetPid", String(child.pid)],
+            { windowsHide: true, stdio: "ignore", detached: true }
+          );
+          helper.unref();
+        } catch (_) {}
+      }
+    }
+
     child.stdout.on("data", (chunk) => {
       sess.lastActivity = Date.now();
       sendEvent(sess, "out", { stream: "out", text: chunk.toString("utf8") });
@@ -357,16 +372,15 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     res.json({ ok: true, pid: child.pid, cwd: sess.cwd });
   });
 
-  // Lanzar programa (.jar / .bat / .exe) en ventana nativa de Windows (sin mangling de comillas)
+  // Lanzar programa (.jar / .bat / .exe) en ventana nativa visible de Windows (SW_SHOWNORMAL = 1)
   app.post("/api/terminal/launch/:id", requireLogin, onlyLocalhost, (req, res) => {
     const sess = sessions.get(req.params.id);
     if (!sess) return res.status(404).json({ ok: false, error: "Sesión no encontrada" });
     const rawCmd = String((req.body && req.body.command) || "").trim();
     if (!rawCmd) return res.status(400).json({ ok: false, error: "Indica un comando a lanzar." });
     try {
-      const escPs = (s) => "'" + String(s).replace(/'/g, "''") + "'";
-      const psCmd = `Start-Process -FilePath 'cmd.exe' -WorkingDirectory ${escPs(sess.cwd)} -ArgumentList '/k', ${escPs(rawCmd)}`;
-      const child = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd], {
+      const vbsPath = path.join(__dirname, "tools", "lanzar_visible.vbs");
+      const child = spawn("wscript.exe", ["//B", "//Nologo", vbsPath, sess.cwd, rawCmd], {
         cwd: sess.cwd,
         detached: true,
         stdio: "ignore",
@@ -374,7 +388,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       child.unref();
       sendEvent(sess, "out", {
         stream: "ok",
-        text: `🪟 Lanzado en ventana nativa de Windows: ${rawCmd} (en ${sess.cwd})\n`,
+        text: `🪟 Lanzado en ventana visible de Windows: ${rawCmd} (en ${sess.cwd})\n`,
       });
       res.json({ ok: true });
     } catch (err) {
