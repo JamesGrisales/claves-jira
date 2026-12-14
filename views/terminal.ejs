@@ -760,12 +760,14 @@
     </div>
 
     <div class="term-body">
-      <!-- Explorador lateral izquierdo -->
+      <!-- Explorador lateral izquierdo (independiente de la consola: navegar aquí NO interrumpe tus procesos) -->
       <div class="term-explorer" id="termExplorer">
         <div class="term-exp-head">
-          <input type="text" class="term-exp-search" id="termExpFilter" placeholder="Filtrar carpetas o .jar…">
-          <button type="button" class="term-btn" id="btnExpUp" title="Subir un nivel (cd ..)" style="padding:0 7px !important; height:26px !important;">⬆</button>
+          <input type="text" class="term-exp-search" id="termExpFilter" placeholder="Filtrar carpetas o logs…">
+          <button type="button" class="term-btn" id="btnExpUp" title="Subir un nivel en el explorador (sin mover la consola)" style="padding:0 7px !important; height:26px !important;">⬆</button>
+          <button type="button" class="term-btn" id="btnExpSyncCd" title="Llevar la consola activa a esta carpeta (cd)" style="padding:0 7px !important; height:26px !important;">&gt;_</button>
         </div>
+        <div id="termExpPathLbl" style="padding:4px 9px; font-size:10.5px; font-family:var(--mono); color:#64748b; border-bottom:1px solid rgba(255,255,255,0.05); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Carpeta actual del explorador"></div>
         <div class="term-exp-list" id="termExpList"></div>
       </div>
 
@@ -775,6 +777,7 @@
           <div class="term-ed-tabsbar">
             <div class="term-ed-tabs" id="termEdTabs"></div>
             <div style="display:inline-flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="term-btn" id="btnReloadEdFile" title="Recargar archivo desde disco (ideal para ver logs nuevos)">🔄 Recargar</button>
               <button type="button" class="term-btn active" id="btnSaveEdFile" title="Guardar cambios en disco (Ctrl + S)">💾 Guardar</button>
               <button type="button" class="term-btn" id="btnCloseEdPanel" title="Ocultar editor de archivos">✕</button>
             </div>
@@ -852,7 +855,8 @@
   var elShell = document.getElementById('termShell');
   var btnSplit = document.getElementById('btnSplitTerm');
 
-  var expCache = { dirs: [], files: [], parent: null, drives: ['C:\\'] };
+  var expCache = { cwd: DEFAULT_CWD, dirs: [], files: [], parent: null, drives: ['C:\\'] };
+  var elExpPathLbl = document.getElementById('termExpPathLbl');
 
   function curTab() { return tabs[activeIdx] || null; }
 
@@ -1332,6 +1336,10 @@
       var d = await fetch('/api/terminal/ls?cwd=' + encodeURIComponent(cwd)).then(function(r){ return r.json(); });
       if (!d || !d.ok) return;
       expCache = d;
+      if (elExpPathLbl) {
+        elExpPathLbl.textContent = '📂 ' + (d.cwd || cwd);
+        elExpPathLbl.title = d.cwd || cwd;
+      }
       renderDrives(d.drives || ['C:\\'], cwd);
       renderExplorerList();
     } catch (_) {}
@@ -1359,11 +1367,18 @@
     dirs.forEach(function(d){
       var row = document.createElement('div');
       row.className = 'term-exp-item';
-      row.title = 'Entrar a ' + d.fullPath;
-      row.innerHTML = '<span class="term-exp-name"><span>📁</span><span>' + esc(d.name) + '</span></span>';
-      row.addEventListener('click', function(){
+      row.title = 'Explorar ' + d.fullPath + ' (sin cerrar ni mover tu consola activa)';
+      row.innerHTML =
+        '<span class="term-exp-name"><span>📁</span><span>' + esc(d.name) + '</span></span>' +
+        '<button type="button" class="term-exp-run term-exp-cd" title="Hacer cd en la consola a esta carpeta" style="background:rgba(148,163,184,0.12)!important; border-color:rgba(148,163,184,0.3)!important; color:#cbd5e1!important;">cd</button>';
+      row.addEventListener('click', function(ev){
+        if (ev.target && ev.target.classList.contains('term-exp-cd')) {
+          ev.stopPropagation();
+          runCommand('cd "' + d.fullPath + '"');
+          return;
+        }
         elExpFilter.value = '';
-        runCommand('cd "' + d.fullPath + '"');
+        loadExplorer(d.fullPath);
       });
       elExpList.appendChild(row);
     });
@@ -1519,7 +1534,15 @@
   document.getElementById('btnToggleExplorer').addEventListener('click', function(){
     document.getElementById('termExplorer').classList.toggle('collapsed');
   });
-  document.getElementById('btnExpUp').addEventListener('click', function(){ runCommand('cd ..'); });
+  document.getElementById('btnExpUp').addEventListener('click', function(){
+    if (expCache && expCache.parent) {
+      elExpFilter.value = '';
+      loadExplorer(expCache.parent);
+    }
+  });
+  document.getElementById('btnExpSyncCd').addEventListener('click', function(){
+    if (expCache && expCache.cwd) runCommand('cd "' + expCache.cwd + '"');
+  });
   elExpFilter.addEventListener('input', renderExplorerList);
   elLogFilter.addEventListener('input', applyLogFilter);
   elKill.addEventListener('click', function(){
@@ -1734,6 +1757,20 @@
       edTa.selectionStart = edTa.selectionEnd = s + 2;
       edTa.dispatchEvent(new Event('input'));
     }
+  });
+  document.getElementById('btnReloadEdFile').addEventListener('click', async function(){
+    var f = openFiles[activeFileIdx];
+    if (!f) return;
+    try {
+      var d = await fetch('/api/terminal/file?path=' + encodeURIComponent(f.path)).then(function(r){ return r.json(); });
+      if (d && d.ok) {
+        f.content = d.content;
+        f.dirty = false;
+        syncActiveFile();
+        edStatusEl.style.color = '#34d399';
+        edStatusEl.textContent = '🔄 Recargado desde disco (' + new Date().toLocaleTimeString('es-CO') + ')';
+      }
+    } catch (_) {}
   });
   document.getElementById('btnSaveEdFile').addEventListener('click', saveActiveFile);
   document.getElementById('btnCloseEdPanel').addEventListener('click', function(){
