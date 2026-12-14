@@ -421,11 +421,25 @@
     word-break: break-word;
   }
   .tl-cmd { color: #f8fafc; margin-top: 4px; }
-  .tl-prompt { color: #38bdf8; font-weight: 700; }
+  .tl-prompt { color: #34d399; font-weight: 700; }
+  .tl-prompt-ps { color: #38bdf8; font-weight: 800; }
+  .tl-cmd-bin { color: #fbbf24; font-weight: 700; }
+  .tl-cmd-flag { color: #c084fc; }
+  .tl-cmd-str { color: #fb923c; }
   .tl-err { color: #f87171; }
   .tl-warn { color: #fbbf24; }
   .tl-ok { color: #34d399; }
   .tl-info { color: #93c5fd; }
+  .tl-key { color: #38bdf8; }
+  .tl-str { color: #ce9178; }
+  .tl-num { color: #b5cea8; }
+  .tl-path { color: #67e8f9; }
+  .tl-url { color: #60a5fa; text-decoration: underline; }
+  .tl-ts { color: #94a3b8; }
+  .tl-badge-ok { color: #34d399; font-weight: 700; }
+  .tl-badge-err { color: #f87171; font-weight: 700; }
+  .tl-badge-warn { color: #fbbf24; font-weight: 700; }
+  .tl-badge-info { color: #38bdf8; font-weight: 700; }
   .tl-hidden { display: none; }
 
   /* Prompt INLINE directamente dentro de la consola negra (escribes justo donde termina el texto) */
@@ -1110,6 +1124,59 @@
     tab.dom.inp.placeholder = tab.running ? 'Proceso activo… escribe stdin o Ctrl+C para detener' : '';
   }
 
+  function formatCommandHtml(promptTxt, cmdTxt) {
+    var pHtml = esc(promptTxt).replace(/^(PS\s+)/, '<span class="tl-prompt-ps">$1</span>');
+    var tokens = String(cmdTxt || '').match(/"[^"]*"|'[^']*'|\S+|\s+/g) || [];
+    var seenBin = false;
+    var cHtml = tokens.map(function(tk){
+      if (/^\s+$/.test(tk)) return tk;
+      if (!seenBin) {
+        seenBin = true;
+        return '<span class="tl-cmd-bin">' + esc(tk) + '</span>';
+      }
+      if (/^["']/.test(tk)) return '<span class="tl-cmd-str">' + esc(tk) + '</span>';
+      if (/^[-/][A-Za-z0-9_-]+/.test(tk)) return '<span class="tl-cmd-flag">' + esc(tk) + '</span>';
+      if (/[\\/]/.test(tk)) return '<span class="tl-path">' + esc(tk) + '</span>';
+      return esc(tk);
+    }).join('');
+    return '<span class="tl-prompt">' + pHtml + '</span> ' + cHtml;
+  }
+
+  function colorizeOutputLine(line, stream) {
+    if (!line) return ' ';
+    var baseCls = classifyLine(line, stream);
+    // Si toda la línea es un error o advertencia fuerte, mantener color de alerta con rutas/números resaltados
+    if (baseCls === 'tl-err') {
+      return '<span class="tl-err">' + esc(line) + '</span>';
+    }
+    if (baseCls === 'tl-warn') {
+      return '<span class="tl-warn">' + esc(line) + '</span>';
+    }
+    // Resaltado inteligente por tokens: JSON keys/strings, URLs, rutas Windows, fechas/horas, palabras clave y números
+    var re = /("[^"\\]*(?:\\.[^"\\]*)*"\s*:)|("[^"\\]*(?:\\.[^"\\]*)*")|(https?:\/\/[^\s"'<>]+)|([A-Za-z]:\\[^\s"'<>|]+|\.\\[^\s"'<>|]+)|(\b\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?)?\b)|(\b(?:ERROR|FATAL|EXCEPTION|FAILED)\b)|(\b(?:WARN|WARNING)\b)|(\b(?:OK|SUCCESS|STARTED|RUNNING|SUCURSAL|INICIADO|LISTO|ACTIVO)\b)|(\b(?:INFO|DEBUG)\b)|(\b\d+(?:\.\d+)?\b)/gi;
+    var out = '';
+    var last = 0;
+    var m;
+    while ((m = re.exec(line)) !== null) {
+      if (m.index > last) out += esc(line.slice(last, m.index));
+      var tok = m[0];
+      last = m.index + tok.length;
+      if (m[1]) out += '<span class="tl-key">' + esc(tok) + '</span>';
+      else if (m[2]) out += '<span class="tl-str">' + esc(tok) + '</span>';
+      else if (m[3]) out += '<span class="tl-url">' + esc(tok) + '</span>';
+      else if (m[4]) out += '<span class="tl-path">' + esc(tok) + '</span>';
+      else if (m[5]) out += '<span class="tl-ts">' + esc(tok) + '</span>';
+      else if (m[6]) out += '<span class="tl-badge-err">' + esc(tok) + '</span>';
+      else if (m[7]) out += '<span class="tl-badge-warn">' + esc(tok) + '</span>';
+      else if (m[8]) out += '<span class="tl-badge-ok">' + esc(tok) + '</span>';
+      else if (m[9]) out += '<span class="tl-badge-info">' + esc(tok) + '</span>';
+      else if (m[10]) out += '<span class="tl-num">' + esc(tok) + '</span>';
+      else out += esc(tok);
+    }
+    if (last < line.length) out += esc(line.slice(last));
+    return baseCls ? '<span class="' + baseCls + '">' + out + '</span>' : out;
+  }
+
   function appendLines(tab, text, stream, isCmdHeader) {
     var clean = stripAnsi(text);
     var filterVal = (elLogFilter && elLogFilter.value || '').trim().toLowerCase();
@@ -1126,9 +1193,7 @@
           div.className = 'tl-cmd';
           div.innerHTML = entry.text;
         } else {
-          var cls = classifyLine(entry.text, entry.stream);
-          if (cls) div.className = cls;
-          div.textContent = entry.text || ' ';
+          div.innerHTML = colorizeOutputLine(entry.text, entry.stream);
         }
         if (filterVal && !entry.isCmd && entry.text.toLowerCase().indexOf(filterVal) === -1) {
           div.classList.add('tl-hidden');
@@ -1148,9 +1213,7 @@
         var div = document.createElement('div');
         if (entry.isCmd) { div.className = 'tl-cmd'; div.innerHTML = entry.text; }
         else {
-          var cls = classifyLine(entry.text, entry.stream);
-          if (cls) div.className = cls;
-          div.textContent = entry.text || ' ';
+          div.innerHTML = colorizeOutputLine(entry.text, entry.stream);
         }
         if (q && !entry.isCmd && entry.text.toLowerCase().indexOf(q) === -1) div.classList.add('tl-hidden');
         tab.dom.outBox.appendChild(div);
@@ -1254,7 +1317,7 @@
       if (tab.dom) tab.dom.outBox.innerHTML = '';
       (d.buffer || []).forEach(function(item){
         if (item.type === 'cmd') {
-          appendLines(tab, '<span class="tl-prompt">' + esc(item.prompt) + '</span> ' + esc(item.command), 'cmd', true);
+          appendLines(tab, formatCommandHtml(item.prompt, item.command), 'cmd', true);
           if (item.command && tab.history[tab.history.length - 1] !== item.command) tab.history.push(item.command);
         } else if (item.type === 'out') {
           appendLines(tab, item.text, item.stream, false);
@@ -1267,7 +1330,7 @@
     });
     es.addEventListener('cmd', function(ev){
       var d = JSON.parse(ev.data);
-      appendLines(tab, '<span class="tl-prompt">' + esc(d.prompt) + '</span> ' + esc(d.command), 'cmd', true);
+      appendLines(tab, formatCommandHtml(d.prompt, d.command), 'cmd', true);
       if (d.command && tab.history[tab.history.length - 1] !== d.command) tab.history.push(d.command);
       tab.histIdx = tab.history.length;
     });
