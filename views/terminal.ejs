@@ -440,6 +440,12 @@
   .tl-badge-err { color: #f87171; font-weight: 700; }
   .tl-badge-warn { color: #fbbf24; font-weight: 700; }
   .tl-badge-info { color: #38bdf8; font-weight: 700; }
+  .tl-sql-kw { color: #569cd6; font-weight: 700; }
+  .tl-sql-fn { color: #dcdcaa; font-weight: 600; }
+  .tl-sql-param { color: #c586c0; font-weight: 700; }
+  .tl-xml-tag { color: #38bdf8; font-weight: 700; }
+  .tl-xml-attr { color: #9cdcfe; }
+  .tl-xml-com { color: #6a9955; font-style: italic; }
   .tl-hidden { display: none; }
 
   /* Prompt INLINE directamente dentro de la consola negra (escribes justo donde termina el texto) */
@@ -1142,18 +1148,85 @@
     return '<span class="tl-prompt">' + pHtml + '</span> ' + cHtml;
   }
 
+  var TERM_SQL_KW = new Set([
+    'SELECT','FROM','WHERE','INSERT','INTO','VALUES','UPDATE','SET','DELETE','JOIN','INNER','LEFT','RIGHT','FULL','OUTER','CROSS','ON',
+    'GROUP','BY','ORDER','ASC','DESC','HAVING','LIMIT','OFFSET','AS','AND','OR','NOT','IN','IS','NULL','CASE','WHEN','THEN','ELSE','END',
+    'DISTINCT','UNION','ALL','BETWEEN','LIKE','ILIKE','EXISTS','TABLE','CREATE','ALTER','DROP','TEXT','INTEGER','INT','NUMERIC','DATE','VARCHAR','CAST','WITH','RETURNING','TRUE','FALSE'
+  ]);
+  var TERM_SQL_FN = new Set([
+    'SUM','COUNT','AVG','MIN','MAX','COALESCE','NULLIF','TRIM','UPPER','LOWER','SUBSTR','SUBSTRING','REPLACE','CONCAT','NOW','TO_CHAR','TO_DATE','ROUND','ABS','EXTRACT','STRING_AGG'
+  ]);
+
+  function colorizeXmlLine(line) {
+    var re = /(<!--[\s\S]*?-->)|(<\?[\s\S]*?\?>)|(<\/?[A-Za-z_][\w:.-]*)([^>]*?)(\/?>)/g;
+    var out = '', last = 0, m;
+    while ((m = re.exec(line)) !== null) {
+      if (m.index > last) out += esc(line.slice(last, m.index));
+      last = m.index + m[0].length;
+      if (m[1]) {
+        out += '<span class="tl-xml-com">' + esc(m[1]) + '</span>';
+      } else if (m[2]) {
+        out += '<span class="tl-sql-param">' + esc(m[2]) + '</span>';
+      } else {
+        var attrs = (m[4] || '').replace(/([A-Za-z_][\w:.-]*)(\s*=\s*)("[^"]*"|'[^']*')/g, function(_, a, eq, v){
+          return '<span class="tl-xml-attr">' + esc(a) + '</span>' + esc(eq) + '<span class="tl-str">' + esc(v) + '</span>';
+        });
+        out += '<span class="tl-xml-tag">' + esc(m[3]) + '</span>' + attrs + '<span class="tl-xml-tag">' + esc(m[5]) + '</span>';
+      }
+    }
+    if (last < line.length) out += esc(line.slice(last));
+    return out;
+  }
+
+  function colorizeSqlLine(line) {
+    var re = /('(?:''|[^'])*')|("[^"]*")|(::[A-Za-z_]\w*|:[A-Za-z_]\w*)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+    var out = '', last = 0, m;
+    while ((m = re.exec(line)) !== null) {
+      if (m.index > last) out += esc(line.slice(last, m.index));
+      var tok = m[0];
+      last = m.index + tok.length;
+      if (m[1] || m[2]) {
+        out += '<span class="tl-str">' + esc(tok) + '</span>';
+      } else if (m[3]) {
+        out += '<span class="tl-sql-param">' + esc(tok) + '</span>';
+      } else if (m[4]) {
+        out += '<span class="tl-num">' + esc(tok) + '</span>';
+      } else if (m[5]) {
+        var up = tok.toUpperCase();
+        if (TERM_SQL_KW.has(up)) {
+          out += '<span class="tl-sql-kw">' + esc(tok) + '</span>';
+        } else if (TERM_SQL_FN.has(up) && line[last] === '(') {
+          out += '<span class="tl-sql-fn">' + esc(tok) + '</span>';
+        } else {
+          out += esc(tok);
+        }
+      }
+    }
+    if (last < line.length) out += esc(line.slice(last));
+    return out;
+  }
+
   function colorizeOutputLine(line, stream) {
     if (!line) return ' ';
     var baseCls = classifyLine(line, stream);
-    // Si toda la línea es un error o advertencia fuerte, mantener color de alerta con rutas/números resaltados
-    if (baseCls === 'tl-err') {
-      return '<span class="tl-err">' + esc(line) + '</span>';
+    if (baseCls === 'tl-err') return '<span class="tl-err">' + esc(line) + '</span>';
+    if (baseCls === 'tl-warn') return '<span class="tl-warn">' + esc(line) + '</span>';
+
+    // 1. Detección de XML (<tag ...>, </tag>, <?xml ...?>, <!-- ... -->)
+    if (/<\/?[A-Za-z_][\w:.-]*[\s>\/]|<\?xml|<!--/i.test(line)) {
+      return colorizeXmlLine(line);
     }
-    if (baseCls === 'tl-warn') {
-      return '<span class="tl-warn">' + esc(line) + '</span>';
+
+    // 2. Detección de consultas SQL (incluye fragmentos multilínea como "m.valor, m.nit ... as ..." o "where ... and ...")
+    var looksSql = /\b(select|insert\s+into|update\s+\w+\s+set|delete\s+from|from\s+\w+|where\s+|group\s+by|order\s+by|inner\s+join|left\s+join|between\s+')\b/i.test(line)
+      || (/\bas\s+[a-z_]\w*\s*,/i.test(line) && /[a-z]\.[a-z_]/i.test(line))
+      || (/\band\s+[a-z_][\w.]*\s*=/i.test(line));
+    if (looksSql) {
+      return colorizeSqlLine(line);
     }
-    // Resaltado inteligente por tokens: JSON keys/strings, URLs, rutas Windows, fechas/horas, palabras clave y números
-    var re = /("[^"\\]*(?:\\.[^"\\]*)*"\s*:)|("[^"\\]*(?:\\.[^"\\]*)*")|(https?:\/\/[^\s"'<>]+)|([A-Za-z]:\\[^\s"'<>|]+|\.\\[^\s"'<>|]+)|(\b\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?)?\b)|(\b(?:ERROR|FATAL|EXCEPTION|FAILED)\b)|(\b(?:WARN|WARNING)\b)|(\b(?:OK|SUCCESS|STARTED|RUNNING|SUCURSAL|INICIADO|LISTO|ACTIVO)\b)|(\b(?:INFO|DEBUG)\b)|(\b\d+(?:\.\d+)?\b)/gi;
+
+    // 3. Resaltado general: JSON keys/strings, URLs, rutas Windows, fechas/horas, palabras clave y números
+    var re = /("[^"\\]*(?:\\.[^"\\]*)*"\s*:)|("[^"\\]*(?:\\.[^"\\]*)*")|('[^']*')|(https?:\/\/[^\s"'<>]+)|([A-Za-z]:\\[^\s"'<>|]+|\.\\[^\s"'<>|]+)|(\b\d{4}[-\/]\d{2}[-\/]\d{2}(?:[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?)?\b)|(\b(?:ERROR|FATAL|EXCEPTION|FAILED)\b)|(\b(?:WARN|WARNING)\b)|(\b(?:OK|SUCCESS|STARTED|RUNNING|SUCURSAL|INICIADO|LISTO|ACTIVO)\b)|(\b(?:INFO|DEBUG)\b)|(\b\d+(?:\.\d+)?\b)/gi;
     var out = '';
     var last = 0;
     var m;
@@ -1162,15 +1235,15 @@
       var tok = m[0];
       last = m.index + tok.length;
       if (m[1]) out += '<span class="tl-key">' + esc(tok) + '</span>';
-      else if (m[2]) out += '<span class="tl-str">' + esc(tok) + '</span>';
-      else if (m[3]) out += '<span class="tl-url">' + esc(tok) + '</span>';
-      else if (m[4]) out += '<span class="tl-path">' + esc(tok) + '</span>';
-      else if (m[5]) out += '<span class="tl-ts">' + esc(tok) + '</span>';
-      else if (m[6]) out += '<span class="tl-badge-err">' + esc(tok) + '</span>';
-      else if (m[7]) out += '<span class="tl-badge-warn">' + esc(tok) + '</span>';
-      else if (m[8]) out += '<span class="tl-badge-ok">' + esc(tok) + '</span>';
-      else if (m[9]) out += '<span class="tl-badge-info">' + esc(tok) + '</span>';
-      else if (m[10]) out += '<span class="tl-num">' + esc(tok) + '</span>';
+      else if (m[2] || m[3]) out += '<span class="tl-str">' + esc(tok) + '</span>';
+      else if (m[4]) out += '<span class="tl-url">' + esc(tok) + '</span>';
+      else if (m[5]) out += '<span class="tl-path">' + esc(tok) + '</span>';
+      else if (m[6]) out += '<span class="tl-ts">' + esc(tok) + '</span>';
+      else if (m[7]) out += '<span class="tl-badge-err">' + esc(tok) + '</span>';
+      else if (m[8]) out += '<span class="tl-badge-warn">' + esc(tok) + '</span>';
+      else if (m[9]) out += '<span class="tl-badge-ok">' + esc(tok) + '</span>';
+      else if (m[10]) out += '<span class="tl-badge-info">' + esc(tok) + '</span>';
+      else if (m[11]) out += '<span class="tl-num">' + esc(tok) + '</span>';
       else out += esc(tok);
     }
     if (last < line.length) out += esc(line.slice(last));
