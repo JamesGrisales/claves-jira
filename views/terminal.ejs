@@ -622,6 +622,99 @@
     padding: 18px 20px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
   }
+
+  /* Columna central: Editor de archivos con pestañas (arriba) + Terminal (abajo) */
+  .term-center-col {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .term-editor-panel {
+    display: none;
+    flex-direction: column;
+    height: 48%;
+    min-height: 210px;
+    border-bottom: 2px solid rgba(var(--accent-rgb, 56, 189, 248), 0.35);
+    background: #0a0d16;
+    overflow: hidden;
+  }
+  .term-editor-panel.open {
+    display: flex;
+  }
+  .term-ed-tabsbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 10px;
+    background: #121726;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .term-ed-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    flex: 1 1 auto;
+  }
+  .term-ed-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px !important;
+    height: 26px !important;
+    width: auto !important;
+    border-radius: 7px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #94a3b8 !important;
+    font-size: 11.5px !important;
+    font-family: var(--mono) !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    white-space: nowrap;
+  }
+  .term-ed-tab.active {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.18) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+  }
+  .term-ed-tab-x { font-size: 10px; opacity: 0.7; padding: 0 3px; }
+  .term-ed-tab-x:hover { opacity: 1; color: #f87171; }
+  .term-ed-ta {
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    resize: none !important;
+    background: #070a12 !important;
+    color: #e2e8f0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 12px 16px !important;
+    font-family: Consolas, 'Cascadia Code', var(--mono), monospace !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    white-space: pre !important;
+    overflow: auto !important;
+    tab-size: 4 !important;
+    margin: 0 !important;
+  }
+  .term-ed-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 12px;
+    background: #0f1420;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 11px;
+    font-family: var(--mono);
+    color: #64748b;
+  }
   @media (max-width: 900px) {
     .term-explorer { display: none; }
     .term-sessions-bar { width: 145px; }
@@ -676,8 +769,24 @@
         <div class="term-exp-list" id="termExpList"></div>
       </div>
 
-      <!-- Centro: 1 o 2 consolas interactivas donde escribes directamente -->
-      <div class="term-panes" id="termPanes"></div>
+      <!-- Centro: Editor de archivos en pestañas (arriba) + Consolas interactivas (abajo) -->
+      <div class="term-center-col">
+        <div class="term-editor-panel" id="termEditorPanel">
+          <div class="term-ed-tabsbar">
+            <div class="term-ed-tabs" id="termEdTabs"></div>
+            <div style="display:inline-flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="term-btn active" id="btnSaveEdFile" title="Guardar cambios en disco (Ctrl + S)">💾 Guardar</button>
+              <button type="button" class="term-btn" id="btnCloseEdPanel" title="Ocultar editor de archivos">✕</button>
+            </div>
+          </div>
+          <textarea class="term-ed-ta" id="termEdTextarea" spellcheck="false" autocomplete="off"></textarea>
+          <div class="term-ed-foot">
+            <span id="termEdPath"></span>
+            <span id="termEdStatus">Ctrl + S para guardar</span>
+          </div>
+        </div>
+        <div class="term-panes" id="termPanes"></div>
+      </div>
 
       <!-- Panel derecho estilo VS Code: lista de consolas abiertas + botón (+) -->
       <div class="term-sessions-bar">
@@ -1263,9 +1372,10 @@
       var row = document.createElement('div');
       row.className = 'term-exp-item';
       row.title = f.fullPath;
+      var isEditable = ['.properties','.ini','.xml','.json','.sql','.bat','.cmd','.ps1','.txt','.log','.yml','.yaml','.env','.js','.css','.html','.jrxml','.cfg','.conf','.csv'].indexOf(f.ext) >= 0;
       var runHtml = f.runnable
         ? '<span style="display:inline-flex; gap:3px; flex-shrink:0;"><button type="button" class="term-exp-run" title="Ejecutar aquí dentro de la consola">▶</button><button type="button" class="term-exp-run term-exp-win" title="Abrir en ventana nativa de Windows (ideal para apps con interfaz como Jaivaná)" style="background:rgba(56,189,248,0.18)!important; border-color:rgba(56,189,248,0.5)!important; color:#38bdf8!important;">🪟</button></span>'
-        : '';
+        : (isEditable ? '<span style="font-size:10px; color:#64748b; flex-shrink:0;" title="Clic para abrir y editar en pestaña">✏️</span>' : '');
       row.innerHTML = '<span class="term-exp-name"><span>' + fileIcon(f.ext) + '</span><span>' + esc(f.name) + '</span></span>' + runHtml;
       var cmdForFile = f.ext === '.jar'
         ? ('java -jar ".\\' + f.name + '"')
@@ -1290,6 +1400,10 @@
         if (ev.target && ev.target.classList.contains('term-exp-run')) {
           ev.stopPropagation();
           runCommand(cmdForFile);
+          return;
+        }
+        if (isEditable) {
+          openFileInEditor(f.fullPath);
           return;
         }
         var t = curTab();
@@ -1495,6 +1609,135 @@
     });
     closeFavModal();
     loadAtajos();
+  });
+
+  // =========================================================================
+  // EDITOR DE ARCHIVOS EN PESTAÑAS DENTRO DE /terminal (estilo VS Code)
+  // =========================================================================
+  var edPanel = document.getElementById('termEditorPanel');
+  var edTabsEl = document.getElementById('termEdTabs');
+  var edTa = document.getElementById('termEdTextarea');
+  var edPathEl = document.getElementById('termEdPath');
+  var edStatusEl = document.getElementById('termEdStatus');
+  var openFiles = [];
+  var activeFileIdx = -1;
+
+  function renderEdTabs() {
+    edTabsEl.innerHTML = '';
+    if (!openFiles.length) {
+      edPanel.classList.remove('open');
+      return;
+    }
+    edPanel.classList.add('open');
+    openFiles.forEach(function(f, idx){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'term-ed-tab' + (idx === activeFileIdx ? ' active' : '');
+      b.title = f.path;
+      b.innerHTML =
+        '<span>' + fileIcon(f.ext) + '</span>' +
+        '<span>' + esc(f.name) + (f.dirty ? ' ●' : '') + '</span>' +
+        '<span class="term-ed-tab-x" title="Cerrar pestaña">✕</span>';
+      b.addEventListener('click', function(ev){
+        if (ev.target && ev.target.classList.contains('term-ed-tab-x')) {
+          ev.stopPropagation();
+          if (f.dirty && !confirm('«' + f.name + '» tiene cambios sin guardar. ¿Cerrar de todas formas?')) return;
+          openFiles.splice(idx, 1);
+          if (activeFileIdx >= openFiles.length) activeFileIdx = openFiles.length - 1;
+          syncActiveFile();
+          return;
+        }
+        activeFileIdx = idx;
+        syncActiveFile();
+      });
+      edTabsEl.appendChild(b);
+    });
+  }
+
+  function syncActiveFile() {
+    renderEdTabs();
+    var f = openFiles[activeFileIdx];
+    if (!f) return;
+    edTa.value = f.content;
+    edPathEl.textContent = f.path;
+    edStatusEl.style.color = f.dirty ? '#fbbf24' : '#64748b';
+    edStatusEl.textContent = f.dirty ? '● Modificado · Pulsa Ctrl + S para guardar' : 'Sin cambios · Ctrl + S para guardar';
+    edTa.focus();
+  }
+
+  async function openFileInEditor(fullPath) {
+    var existing = openFiles.findIndex(function(x){ return x.path.toLowerCase() === fullPath.toLowerCase(); });
+    if (existing >= 0) {
+      activeFileIdx = existing;
+      syncActiveFile();
+      return;
+    }
+    try {
+      var d = await fetch('/api/terminal/file?path=' + encodeURIComponent(fullPath)).then(function(r){ return r.json(); });
+      if (!d || !d.ok) {
+        alert((d && d.error) || 'No se pudo abrir el archivo.');
+        return;
+      }
+      openFiles.push({ path: d.path, name: d.name, ext: d.ext, content: d.content, dirty: false });
+      activeFileIdx = openFiles.length - 1;
+      syncActiveFile();
+    } catch (e) {
+      alert('Error abriendo archivo: ' + e.message);
+    }
+  }
+
+  async function saveActiveFile() {
+    var f = openFiles[activeFileIdx];
+    if (!f) return;
+    edStatusEl.style.color = '#38bdf8';
+    edStatusEl.textContent = '⏳ Guardando…';
+    try {
+      var d = await fetch('/api/terminal/file', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: f.path, content: f.content })
+      }).then(function(r){ return r.json(); });
+      if (d && d.ok) {
+        f.dirty = false;
+        renderEdTabs();
+        edStatusEl.style.color = '#34d399';
+        edStatusEl.textContent = '✅ Guardado en disco (' + new Date().toLocaleTimeString('es-CO') + ')';
+      } else {
+        edStatusEl.style.color = '#f87171';
+        edStatusEl.textContent = '❌ ' + ((d && d.error) || 'Error al guardar');
+      }
+    } catch (e) {
+      edStatusEl.style.color = '#f87171';
+      edStatusEl.textContent = '❌ ' + e.message;
+    }
+  }
+
+  edTa.addEventListener('input', function(){
+    var f = openFiles[activeFileIdx];
+    if (!f) return;
+    f.content = edTa.value;
+    if (!f.dirty) {
+      f.dirty = true;
+      renderEdTabs();
+      edStatusEl.style.color = '#fbbf24';
+      edStatusEl.textContent = '● Modificado · Pulsa Ctrl + S para guardar';
+    }
+  });
+  edTa.addEventListener('keydown', function(ev){
+    if (ev.ctrlKey && ev.key.toLowerCase() === 's') {
+      ev.preventDefault();
+      saveActiveFile();
+    } else if (ev.key === 'Tab') {
+      ev.preventDefault();
+      var s = edTa.selectionStart, e = edTa.selectionEnd;
+      edTa.value = edTa.value.slice(0, s) + '  ' + edTa.value.slice(e);
+      edTa.selectionStart = edTa.selectionEnd = s + 2;
+      edTa.dispatchEvent(new Event('input'));
+    }
+  });
+  document.getElementById('btnSaveEdFile').addEventListener('click', saveActiveFile);
+  document.getElementById('btnCloseEdPanel').addEventListener('click', function(){
+    edPanel.classList.remove('open');
   });
 
   // Al salir de /terminal, NO matar los procesos: solo cerrar los SSE para que sigan corriendo en segundo plano

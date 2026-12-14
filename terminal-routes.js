@@ -357,18 +357,19 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     res.json({ ok: true, pid: child.pid, cwd: sess.cwd });
   });
 
-  // Lanzar programa (.jar / .bat / .exe) en ventana nativa de Windows (para apps GUI como Jaivaná)
+  // Lanzar programa (.jar / .bat / .exe) en ventana nativa de Windows (sin mangling de comillas)
   app.post("/api/terminal/launch/:id", requireLogin, onlyLocalhost, (req, res) => {
     const sess = sessions.get(req.params.id);
     if (!sess) return res.status(404).json({ ok: false, error: "Sesión no encontrada" });
     const rawCmd = String((req.body && req.body.command) || "").trim();
     if (!rawCmd) return res.status(400).json({ ok: false, error: "Indica un comando a lanzar." });
     try {
-      const child = spawn("cmd.exe", ["/c", "start", '""', "/D", sess.cwd, "cmd", "/k", rawCmd], {
+      const escPs = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+      const psCmd = `Start-Process -FilePath 'cmd.exe' -WorkingDirectory ${escPs(sess.cwd)} -ArgumentList '/k', ${escPs(rawCmd)}`;
+      const child = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd], {
         cwd: sess.cwd,
         detached: true,
         stdio: "ignore",
-        windowsHide: false,
       });
       child.unref();
       sendEvent(sess, "out", {
@@ -376,6 +377,46 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         text: `🪟 Lanzado en ventana nativa de Windows: ${rawCmd} (en ${sess.cwd})\n`,
       });
       res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  // Leer archivo de texto/configuración para editar en pestaña dentro de /terminal
+  app.get("/api/terminal/file", requireLogin, onlyLocalhost, (req, res) => {
+    const filePath = String(req.query.path || "").trim();
+    if (!filePath) return res.status(400).json({ ok: false, error: "Ruta requerida." });
+    try {
+      if (!fs.existsSync(filePath)) return res.status(404).json({ ok: false, error: "Archivo no encontrado." });
+      const st = fs.statSync(filePath);
+      if (st.isDirectory()) return res.status(400).json({ ok: false, error: "Es una carpeta, no un archivo." });
+      if (st.size > 2 * 1024 * 1024) {
+        return res.status(400).json({ ok: false, error: "El archivo supera 2 MB (demasiado grande para editar aquí)." });
+      }
+      const content = fs.readFileSync(filePath, "utf8");
+      res.json({
+        ok: true,
+        path: filePath,
+        name: path.basename(filePath),
+        ext: path.extname(filePath).toLowerCase(),
+        size: st.size,
+        content,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  // Guardar archivo editado directamente en Windows
+  app.post("/api/terminal/file", requireLogin, onlyLocalhost, (req, res) => {
+    const filePath = String((req.body && req.body.path) || "").trim();
+    const content = typeof (req.body && req.body.content) === "string" ? req.body.content : null;
+    if (!filePath || content === null) {
+      return res.status(400).json({ ok: false, error: "Ruta y contenido requeridos." });
+    }
+    try {
+      fs.writeFileSync(filePath, content, "utf8");
+      res.json({ ok: true, size: Buffer.byteLength(content, "utf8") });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
     }
