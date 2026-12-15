@@ -21,10 +21,12 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         ruta TEXT NOT NULL DEFAULT '',
         comando TEXT NOT NULL DEFAULT '',
         icono TEXT NOT NULL DEFAULT '🚀',
+        java_rapido BOOLEAN NOT NULL DEFAULT TRUE,
         created_at TIMESTAMPTZ DEFAULT NOW()
       );
+      ALTER TABLE terminal_atajos ADD COLUMN IF NOT EXISTS java_rapido BOOLEAN NOT NULL DEFAULT TRUE;
     `)
-    .catch((e) => console.error("[Terminal] Error creando tabla terminal_atajos:", e.message));
+    .catch((e) => console.error("[Terminal] Error creando/actualizando tabla terminal_atajos:", e.message));
 
   function onlyLocalhost(req, res, next) {
     const ip = String(req.ip || (req.socket && req.socket.remoteAddress) || "").trim();
@@ -189,8 +191,20 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     res.json({ ok: true, sessions: list });
   });
 
+  // Inyecta flags de arranque rápido para Java 8 sin duplicar ni chocar con un GC ya definido (ej. UseG1GC)
+  function applyJavaFastFlags(args) {
+    const list = Array.isArray(args) ? args.slice() : [];
+    const joined = list.join(" ");
+    const extra = [];
+    if (!/TieredStopAtLevel/i.test(joined)) extra.push("-XX:TieredStopAtLevel=1");
+    if (!/-Xverify/i.test(joined)) extra.push("-Xverify:none");
+    if (!/-XX:\+Use\w+GC/i.test(joined)) extra.push("-XX:+UseSerialGC");
+    return extra.concat(list);
+  }
+
   // Extraer lógica de ejecución en función reutilizable (para /exec y arranque en 1 sola petición desde /session)
-  function executeInSession(sess, rawCmd) {
+  function executeInSession(sess, rawCmd, opts) {
+    const javaFast = !!(opts && opts.javaFast);
     if (!rawCmd) return { ok: true, cwd: sess.cwd };
 
     // Si hay un proceso en ejecución, enviar texto a su stdin
@@ -263,8 +277,11 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     if (isDirectJava || isDirectFastBin) {
       const parts = parseCommandArgs(rawCmd);
       bin = parts[0];
-      args = parts.slice(1);
+      args = isDirectJava && javaFast ? applyJavaFastFlags(parts.slice(1)) : parts.slice(1);
       hideWin = !isDirectJava;
+      if (isDirectJava && javaFast) {
+        sendEvent(sess, "out", { stream: "ok", text: `⚡ Java rápido: ${bin} ${args.join(" ")}\n` });
+      }
     } else if (isCmdWrapper || isBatDirect) {
       let inner = isCmdWrapper ? rawCmd.replace(/^cmd(?:\.exe)?\s+\/c\s+/i, "").trim() : rawCmd.trim();
       inner = inner.replace(/^["']([^"'\s]+)["']$/, "$1");
@@ -272,10 +289,11 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       const unwrapped = tryUnwrapSimpleBat(inner, sess.cwd);
       if (unwrapped) {
         bin = unwrapped.bin;
-        args = unwrapped.args;
+        args = javaFast ? applyJavaFastFlags(unwrapped.args) : unwrapped.args;
         hideWin = false;
         verbatimArgs = false;
-        sendEvent(sess, "out", { stream: "info", text: `${sess.cwd}>${unwrapped.line}\n` });
+        const shownLine = javaFast ? `⚡ ${bin} ${args.join(" ")}` : unwrapped.line;
+        sendEvent(sess, "out", { stream: javaFast ? "ok" : "info", text: `${sess.cwd}>${shownLine}\n` });
       } else {
         bin = "cmd.exe";
         args = ["/d", "/c", inner];
@@ -359,9 +377,10 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     };
     sessions.set(id, sess);
     const initCmd = String((req.body && req.body.command) || "").trim();
+    const initJavaFast = !!(req.body && req.body.javaFast);
     let executed = false;
     if (initCmd) {
-      try { executeInSession(sess, initCmd); executed = true; } catch (_) {}
+      try { executeInSession(sess, initCmd, { javaFast: initJavaFast }); executed = true; } catch (_) {}
     }
     res.json({ ok: true, executed, session: summarizeSession(sess) });
   });
@@ -437,7 +456,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       } catch (_) {}
     }
     try {
-      const result = executeInSession(sess, rawCmd);
+      const result = executeInSession(sess, rawCmd, { javaFast: !!(req.body && req.body.javaFast) });
       return res.json(result);
     } catch (err) {
       return res.status(500).json({ ok: false, error: err.message });
@@ -655,7 +674,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
   // CRUD de Atajos / Comandos favoritos (PostgreSQL)
   app.get("/api/terminal/atajos", requireLogin, onlyLocalhost, async (req, res) => {
     try {
-      const r = await pool.query("SELECT id, nombre, ruta, comando, icono FROM terminal_atajos ORDER BY id ASC");
+      const r = await pool.query("SELECT id, nombre, ruta, comando, icono, COALESCE(java_rapido, TRUE) AS java_rapido FROM terminal_atajos ORDER BY id ASC");
       res.json({ ok: true, atajos: r.rows });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -668,14 +687,29 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       const ruta = String((req.body && req.body.ruta) || "").trim().slice(0, 400);
       const comando = String((req.body && req.body.comando) || "").trim().slice(0, 500);
       const icono = String((req.body && req.body.icono) || "🚀").trim().slice(0, 8);
+      const javaRapido = req.body && typeof req.body.java_rapido === "boolean" ? req.body.java_rapido : true;
       if (!nombre || (!ruta && !comando)) {
         return res.status(400).json({ ok: false, error: "Indica un nombre y una ruta o comando." });
       }
       const r = await pool.query(
-        "INSERT INTO terminal_atajos (nombre, ruta, comando, icono) VALUES ($1, $2, $3, $4) RETURNING id, nombre, ruta, comando, icono",
-        [nombre, ruta, comando, icono]
+        "INSERT INTO terminal_atajos (nombre, ruta, comando, icono, java_rapido) VALUES ($1, $2, $3, $4, $5) RETURNING id, nombre, ruta, comando, icono, java_rapido",
+        [nombre, ruta, comando, icono, javaRapido]
       );
       res.json({ ok: true, atajo: r.rows[0] });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.patch("/api/terminal/atajos/:id", requireLogin, onlyLocalhost, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const javaRapido = !!(req.body && req.body.java_rapido);
+      const r = await pool.query(
+        "UPDATE terminal_atajos SET java_rapido = $1 WHERE id = $2 RETURNING id, nombre, ruta, comando, icono, java_rapido",
+        [javaRapido, id]
+      );
+      res.json({ ok: true, atajo: r.rows[0] || null });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
     }

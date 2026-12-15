@@ -1323,8 +1323,15 @@
       </div>
       <div>
         <label style="margin:0 0 4px; font-size:11.5px;">Comando a ejecutar (opcional)</label>
-        <input type="text" id="favComando" placeholder="Ej. java -jar .\jaivana.jar">
+        <input type="text" id="favComando" placeholder="Ej. .\lanzar.bat o java -jar .\jaivana.jar">
       </div>
+      <label style="display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:9px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); cursor:pointer; margin:0;">
+        <input type="checkbox" id="favJavaRapido" checked style="width:16px !important; height:16px !important; min-width:16px !important; margin:0 !important; accent-color:#10b981; cursor:pointer;">
+        <span style="display:flex; flex-direction:column; gap:1px;">
+          <strong style="font-size:12px; color:#34d399;">⚡ Arranque Java rápido</strong>
+          <span style="font-size:10.5px; color:#94a3b8;">Acelera el inicio de <code>.bat</code> / <code>.jar</code> sin modificar tus archivos originales</span>
+        </span>
+      </label>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
         <button type="button" class="term-btn" id="btnCancelFav">Cancelar</button>
         <button type="button" class="term-btn active" id="btnSaveFav">💾 Guardar</button>
@@ -2145,10 +2152,11 @@
     return tab;
   }
 
-  async function createTab(initCwd, shell, joinGroupId, initName, initCommand) {
+  async function createTab(initCwd, shell, joinGroupId, initName, initCommand, javaFast) {
     var payload = { cwd: initCwd || DEFAULT_CWD, shell: shell || 'powershell' };
     if (initName) payload.name = String(initName).trim().slice(0, 28);
     if (initCommand) payload.command = String(initCommand).trim();
+    if (javaFast) payload.javaFast = true;
     var res = await fetch('/api/terminal/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2242,7 +2250,7 @@
     renderPanes();
   }
 
-  async function runCommand(cmdText, tabOverride, cwdOverride) {
+  async function runCommand(cmdText, tabOverride, cwdOverride, javaFast) {
     var t = tabOverride || curTab();
     if (!t) return;
     var cmd = String(cmdText || '').trim();
@@ -2251,6 +2259,7 @@
 
     var payload = { command: cmd, shell: t.shell };
     if (cwdOverride) payload.cwd = cwdOverride;
+    if (javaFast) payload.javaFast = true;
     await fetch('/api/terminal/exec/' + t.id, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2616,15 +2625,16 @@
     elFavPop.classList.remove('open');
     var target = curTab();
     var cmdClean = a.comando ? limpiarCmdAcceso(a.comando) : '';
+    var useFast = a.java_rapido !== false;
     // Abrir consola nueva por cada ejecución de acceso (solo reutilizar si la consola actual está totalmente vacía y sin usar)
     var isBlankUnused = target && !target.running && !target.fromAcceso && (!target.history || target.history.length === 0);
     if (forzarNueva || !isBlankUnused) {
       // Crear consola y ejecutar el comando en 1 sola petición HTTP (con respaldo automático si el servidor no se ha reiniciado)
-      target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, null, a.nombre, cmdClean);
+      target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, null, a.nombre, cmdClean, useFast);
       if (target) {
         target.fromAcceso = true;
         if (cmdClean && !target._initExecuted) {
-          await runCommand(cmdClean, target, a.ruta || '');
+          await runCommand(cmdClean, target, a.ruta || '', useFast);
         }
       }
       return;
@@ -2633,7 +2643,7 @@
     target.fromAcceso = true;
     renameTab(target, a.nombre);
     if (cmdClean) {
-      await runCommand(cmdClean, target, a.ruta || '');
+      await runCommand(cmdClean, target, a.ruta || '', useFast);
     } else if (a.ruta) {
       await runCommand('cd "' + a.ruta + '"', target);
     }
@@ -2655,20 +2665,37 @@
       return;
     }
     filtered.forEach(function(a){
+      var fastOn = a.java_rapido !== false;
       var row = document.createElement('div');
       row.className = 'term-fav-row';
-      row.title = (a.ruta ? 'Ruta: ' + a.ruta : '') + (a.comando ? '\nComando: ' + a.comando : '');
+      row.title = (a.ruta ? 'Ruta: ' + a.ruta : '') + (a.comando ? '\nComando: ' + a.comando : '') + (fastOn ? '\n⚡ Java rápido: ACTIVADO' : '\n⚡ Java rápido: Desactivado');
+      var fastStyle = fastOn
+        ? 'background:rgba(245,158,11,0.2)!important; border-color:rgba(245,158,11,0.55)!important; color:#fbbf24!important;'
+        : 'background:rgba(255,255,255,0.04)!important; border-color:rgba(255,255,255,0.12)!important; color:#64748b!important;';
       row.innerHTML =
         '<div class="term-fav-meta">' +
           '<div class="term-fav-name"><span>' + esc(a.icono || '🚀') + '</span><span>' + esc(a.nombre) + '</span></div>' +
           '<div class="term-fav-cmd">' + esc(a.comando || a.ruta || '') + '</div>' +
         '</div>' +
         '<div class="term-fav-acts">' +
+          '<button type="button" class="term-exp-run term-fav-fast" title="' + (fastOn ? '⚡ Java rápido ACTIVADO (clic para desactivar)' : 'Java rápido desactivado (clic para activar)') + '" style="' + fastStyle + '">⚡</button>' +
           '<button type="button" class="term-exp-run term-fav-new" title="Abrir en una consola nueva aparte" style="background:rgba(56,189,248,0.16)!important; border-color:rgba(56,189,248,0.45)!important; color:#38bdf8!important;">＋</button>' +
           '<button type="button" class="term-exp-run term-fav-go" title="Ejecutar acceso (renombra la consola a ' + esc(a.nombre) + ')">▶</button>' +
           '<span class="term-fav-del" title="Eliminar acceso">🗑</span>' +
         '</div>';
       row.addEventListener('click', async function(ev){
+        if (ev.target && ev.target.classList.contains('term-fav-fast')) {
+          ev.stopPropagation();
+          var nextVal = !fastOn;
+          a.java_rapido = nextVal;
+          renderAtajosList();
+          fetch('/api/terminal/atajos/' + a.id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ java_rapido: nextVal })
+          }).catch(function(){});
+          return;
+        }
         if (ev.target && ev.target.classList.contains('term-fav-del')) {
           ev.stopPropagation();
           if (!confirm('¿Eliminar el acceso «' + a.nombre + '»?')) return;
@@ -2724,6 +2751,8 @@
     document.getElementById('favNombre').value = '';
     document.getElementById('favRuta').value = t ? t.cwd : DEFAULT_CWD;
     document.getElementById('favComando').value = (t && t.history.length) ? t.history[t.history.length - 1] : '';
+    var chkFast = document.getElementById('favJavaRapido');
+    if (chkFast) chkFast.checked = true;
     elFavModal.classList.add('open');
     document.getElementById('favNombre').focus();
   }
@@ -2737,11 +2766,13 @@
     var nombre = document.getElementById('favNombre').value.trim();
     var ruta = document.getElementById('favRuta').value.trim();
     var comando = document.getElementById('favComando').value.trim();
+    var chkFast = document.getElementById('favJavaRapido');
+    var javaRapido = chkFast ? !!chkFast.checked : true;
     if (!nombre || (!ruta && !comando)) { alert('Escribe un nombre y al menos una ruta o comando.'); return; }
     await fetch('/api/terminal/atajos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre: nombre, ruta: ruta, comando: comando, icono: '🚀' })
+      body: JSON.stringify({ nombre: nombre, ruta: ruta, comando: comando, icono: '🚀', java_rapido: javaRapido })
     });
     closeFavModal();
     loadAtajos();
