@@ -22,9 +22,13 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         comando TEXT NOT NULL DEFAULT '',
         icono TEXT NOT NULL DEFAULT '🚀',
         java_rapido BOOLEAN NOT NULL DEFAULT TRUE,
+        grupo TEXT NOT NULL DEFAULT '',
+        favorito BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ DEFAULT NOW()
       );
       ALTER TABLE terminal_atajos ADD COLUMN IF NOT EXISTS java_rapido BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE terminal_atajos ADD COLUMN IF NOT EXISTS grupo TEXT NOT NULL DEFAULT '';
+      ALTER TABLE terminal_atajos ADD COLUMN IF NOT EXISTS favorito BOOLEAN NOT NULL DEFAULT FALSE;
     `)
     .catch((e) => console.error("[Terminal] Error creando/actualizando tabla terminal_atajos:", e.message));
 
@@ -170,6 +174,8 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       shell: s.shell,
       running: !!s.proc,
       command: s.currentCommand || "",
+      errorCount: s.errorCount || 0,
+      lastError: s.lastError || "",
       lastLines: s.buffer.slice(-25),
     };
   }
@@ -315,6 +321,8 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     }
 
     sess.currentCommand = rawCmd;
+    sess.errorCount = 0;
+    sess.lastError = "";
     sendEvent(sess, "status", { running: true, command: rawCmd });
 
     const child = spawn(bin, args, {
@@ -326,13 +334,29 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     });
     sess.proc = child;
 
+    const ERROR_RE = /\b(ERROR|FATAL|Exception|Caused by:|OutOfMemoryError)\b/i;
+    function trackErrors(txt, isStderr) {
+      if (!txt) return;
+      if (isStderr || ERROR_RE.test(txt)) {
+        const errLine = txt.split(/\r?\n/).find((l) => ERROR_RE.test(l)) || txt.split(/\r?\n/)[0] || "";
+        if (errLine.trim()) {
+          sess.errorCount = (sess.errorCount || 0) + 1;
+          sess.lastError = errLine.trim().slice(0, 140);
+        }
+      }
+    }
+
     child.stdout.on("data", (chunk) => {
       sess.lastActivity = Date.now();
-      sendEvent(sess, "out", { stream: "out", text: chunk.toString("utf8") });
+      const txt = chunk.toString("utf8");
+      trackErrors(txt, false);
+      sendEvent(sess, "out", { stream: "out", text: txt });
     });
     child.stderr.on("data", (chunk) => {
       sess.lastActivity = Date.now();
-      sendEvent(sess, "out", { stream: "err", text: chunk.toString("utf8") });
+      const txt = chunk.toString("utf8");
+      trackErrors(txt, true);
+      sendEvent(sess, "out", { stream: "err", text: txt });
     });
     child.on("error", (err) => {
       if (sess.proc === child) { sess.proc = null; sess.currentCommand = ""; }
@@ -487,7 +511,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     }
   });
 
-  // Leer archivo de texto/configuración para editar en pestaña dentro de /terminal
+  // Leer archivo de texto/configuración para editar o seguir en vivo (tail) dentro de /terminal
   app.get("/api/terminal/file", requireLogin, onlyLocalhost, (req, res) => {
     const filePath = String(req.query.path || "").trim();
     if (!filePath) return res.status(400).json({ ok: false, error: "Ruta requerida." });
@@ -495,21 +519,115 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       if (!fs.existsSync(filePath)) return res.status(404).json({ ok: false, error: "Archivo no encontrado." });
       const st = fs.statSync(filePath);
       if (st.isDirectory()) return res.status(400).json({ ok: false, error: "Es una carpeta, no un archivo." });
-      if (st.size > 2 * 1024 * 1024) {
-        return res.status(400).json({ ok: false, error: "El archivo supera 2 MB (demasiado grande para editar aquí)." });
+      const since = Number(req.query.since || 0);
+      if (since > 0 && Math.floor(st.mtimeMs) === Math.floor(since)) {
+        return res.json({ ok: true, unchanged: true, mtimeMs: st.mtimeMs, size: st.size });
       }
-      const content = fs.readFileSync(filePath, "utf8");
+      // Si el log pesa más de 2 MB y se pide en modo tail, leemos los últimos 512 KB para no saturar el navegador
+      let content = "";
+      let truncated = false;
+      if (st.size > 2 * 1024 * 1024) {
+        if (req.query.tail === "1") {
+          const tailBytes = 512 * 1024;
+          const fd = fs.openSync(filePath, "r");
+          const buf = Buffer.alloc(tailBytes);
+          fs.readSync(fd, buf, 0, tailBytes, st.size - tailBytes);
+          fs.closeSync(fd);
+          content = buf.toString("utf8");
+          const firstNl = content.indexOf("\n");
+          if (firstNl > 0) content = content.slice(firstNl + 1);
+          truncated = true;
+        } else {
+          return res.status(400).json({ ok: false, error: "El archivo supera 2 MB (demasiado grande para editar aquí)." });
+        }
+      } else {
+        content = fs.readFileSync(filePath, "utf8");
+      }
       res.json({
         ok: true,
         path: filePath,
         name: path.basename(filePath),
         ext: path.extname(filePath).toLowerCase(),
         size: st.size,
+        mtimeMs: st.mtimeMs,
+        truncated,
         content,
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
     }
+  });
+
+  // Limpiar alerta de error en una sesión
+  app.post("/api/terminal/session/:id/ack-error", requireLogin, onlyLocalhost, (req, res) => {
+    const sess = sessions.get(req.params.id);
+    if (sess) { sess.errorCount = 0; sess.lastError = ""; }
+    res.json({ ok: true });
+  });
+
+  // Monitor rápido de procesos Java y puertos TCP activos en Windows (tasklist + netstat, < 80ms)
+  app.get("/api/terminal/java-procs", requireLogin, onlyLocalhost, (req, res) => {
+    const runExec = (bin, args) =>
+      new Promise((resolve) => {
+        execFile(bin, args, { windowsHide: true, timeout: 5000, maxBuffer: 4 * 1024 * 1024 }, (err, out) => {
+          resolve(err ? "" : String(out || ""));
+        });
+      });
+
+    Promise.all([
+      runExec("tasklist", ["/FI", "IMAGENAME eq java.exe", "/FO", "CSV", "/NH"]),
+      runExec("tasklist", ["/FI", "IMAGENAME eq javaw.exe", "/FO", "CSV", "/NH"]),
+      runExec("netstat", ["-ano", "-p", "TCP"]),
+    ])
+      .then(([tl1, tl2, netOut]) => {
+        const portsByPid = new Map();
+        netOut.split(/\r?\n/).forEach((ln) => {
+          const m = /^\s*TCP\s+\S+:(\d+)\s+\S+\s+(LISTENING|ESCUCHANDO)\s+(\d+)/i.exec(ln);
+          if (m) {
+            const port = m[1], pid = Number(m[3]);
+            if (!portsByPid.has(pid)) portsByPid.set(pid, []);
+            if (!portsByPid.get(pid).includes(port)) portsByPid.get(pid).push(port);
+          }
+        });
+
+        const procs = [];
+        const seen = new Set();
+        (tl1 + "\n" + tl2).split(/\r?\n/).forEach((ln) => {
+          const cols = ln.match(/"([^"]*)"/g);
+          if (!cols || cols.length < 5) return;
+          const img = cols[0].replace(/"/g, "");
+          const pid = Number(cols[1].replace(/"/g, ""));
+          const memRaw = cols[4].replace(/"/g, "").replace(/[^\d]/g, "");
+          if (!pid || seen.has(pid)) return;
+          seen.add(pid);
+          const memMb = memRaw ? Math.round(Number(memRaw) / 1024) : 0;
+          // Buscar si coincide con alguna sesión abierta en la terminal
+          let sessName = "";
+          for (const s of sessions.values()) {
+            if (s.proc && s.proc.pid === pid) { sessName = s.name; break; }
+          }
+          procs.push({
+            pid,
+            image: img,
+            memMb,
+            ports: portsByPid.get(pid) || [],
+            sessName,
+          });
+        });
+        procs.sort((a, b) => b.memMb - a.memMb);
+        res.json({ ok: true, procs });
+      })
+      .catch((err) => res.status(500).json({ ok: false, error: err.message }));
+  });
+
+  // Matar un proceso Java específico por PID
+  app.post("/api/terminal/kill-pid/:pid", requireLogin, onlyLocalhost, (req, res) => {
+    const pid = Number(req.params.pid);
+    if (!pid || pid < 10) return res.status(400).json({ ok: false, error: "PID inválido." });
+    execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, (err) => {
+      if (err) return res.status(500).json({ ok: false, error: "No se pudo cerrar el proceso " + pid });
+      res.json({ ok: true, pid });
+    });
   });
 
   // Guardar archivo editado directamente en Windows
@@ -671,10 +789,17 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     }
   });
 
-  // CRUD de Atajos / Comandos favoritos (PostgreSQL)
+  // CRUD de Atajos / Comandos favoritos (PostgreSQL — ordenados por Favoritos primero y luego A-Z)
   app.get("/api/terminal/atajos", requireLogin, onlyLocalhost, async (req, res) => {
     try {
-      const r = await pool.query("SELECT id, nombre, ruta, comando, icono, COALESCE(java_rapido, TRUE) AS java_rapido FROM terminal_atajos ORDER BY id ASC");
+      const r = await pool.query(
+        `SELECT id, nombre, ruta, comando, icono,
+                COALESCE(java_rapido, TRUE) AS java_rapido,
+                COALESCE(grupo, '') AS grupo,
+                COALESCE(favorito, FALSE) AS favorito
+           FROM terminal_atajos
+          ORDER BY COALESCE(favorito, FALSE) DESC, LOWER(nombre) ASC`
+      );
       res.json({ ok: true, atajos: r.rows });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -687,13 +812,17 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       const ruta = String((req.body && req.body.ruta) || "").trim().slice(0, 400);
       const comando = String((req.body && req.body.comando) || "").trim().slice(0, 500);
       const icono = String((req.body && req.body.icono) || "🚀").trim().slice(0, 8);
+      const grupo = String((req.body && req.body.grupo) || "").trim().slice(0, 40);
+      const favorito = !!(req.body && req.body.favorito);
       const javaRapido = req.body && typeof req.body.java_rapido === "boolean" ? req.body.java_rapido : true;
       if (!nombre || (!ruta && !comando)) {
         return res.status(400).json({ ok: false, error: "Indica un nombre y una ruta o comando." });
       }
       const r = await pool.query(
-        "INSERT INTO terminal_atajos (nombre, ruta, comando, icono, java_rapido) VALUES ($1, $2, $3, $4, $5) RETURNING id, nombre, ruta, comando, icono, java_rapido",
-        [nombre, ruta, comando, icono, javaRapido]
+        `INSERT INTO terminal_atajos (nombre, ruta, comando, icono, java_rapido, grupo, favorito)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING id, nombre, ruta, comando, icono, java_rapido, grupo, favorito`,
+        [nombre, ruta, comando, icono, javaRapido, grupo, favorito]
       );
       res.json({ ok: true, atajo: r.rows[0] });
     } catch (err) {
@@ -704,10 +833,23 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
   app.patch("/api/terminal/atajos/:id", requireLogin, onlyLocalhost, async (req, res) => {
     try {
       const id = Number(req.params.id);
-      const javaRapido = !!(req.body && req.body.java_rapido);
+      const b = req.body || {};
+      const sets = [];
+      const vals = [];
+      let n = 1;
+      if (typeof b.nombre === "string" && b.nombre.trim()) { sets.push(`nombre = $${n++}`); vals.push(b.nombre.trim().slice(0, 80)); }
+      if (typeof b.ruta === "string") { sets.push(`ruta = $${n++}`); vals.push(b.ruta.trim().slice(0, 400)); }
+      if (typeof b.comando === "string") { sets.push(`comando = $${n++}`); vals.push(b.comando.trim().slice(0, 500)); }
+      if (typeof b.icono === "string" && b.icono.trim()) { sets.push(`icono = $${n++}`); vals.push(b.icono.trim().slice(0, 8)); }
+      if (typeof b.grupo === "string") { sets.push(`grupo = $${n++}`); vals.push(b.grupo.trim().slice(0, 40)); }
+      if (typeof b.favorito === "boolean") { sets.push(`favorito = $${n++}`); vals.push(b.favorito); }
+      if (typeof b.java_rapido === "boolean") { sets.push(`java_rapido = $${n++}`); vals.push(b.java_rapido); }
+      if (!sets.length) return res.status(400).json({ ok: false, error: "Sin campos para actualizar." });
+      vals.push(id);
       const r = await pool.query(
-        "UPDATE terminal_atajos SET java_rapido = $1 WHERE id = $2 RETURNING id, nombre, ruta, comando, icono, java_rapido",
-        [javaRapido, id]
+        `UPDATE terminal_atajos SET ${sets.join(", ")} WHERE id = $${n}
+         RETURNING id, nombre, ruta, comando, icono, java_rapido, grupo, favorito`,
+        vals
       );
       res.json({ ok: true, atajo: r.rows[0] || null });
     } catch (err) {

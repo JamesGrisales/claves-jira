@@ -17,13 +17,54 @@
     display: none;
     position: fixed;
     z-index: 2147483620 !important;
-    width: 340px;
+    width: 400px;
     max-width: calc(100vw - 24px);
     background: #101522;
     border: 1.5px solid rgba(var(--accent-rgb, 56, 189, 248), 0.55);
     border-radius: 13px;
     box-shadow: 0 20px 52px rgba(0, 0, 0, 0.8), 0 0 24px rgba(var(--accent-rgb, 56, 189, 248), 0.18);
     overflow: hidden;
+  }
+  .term-fav-groups {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    background: #111625;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .term-fav-chip {
+    padding: 2px 8px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    width: auto !important;
+    border-radius: 999px !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #94a3b8 !important;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: none !important;
+  }
+  .term-fav-chip.active {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.22) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+  }
+  .term-fav-grp-tag {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.14);
+    color: var(--accent);
+    font-weight: 700;
+    flex-shrink: 0;
   }
   .term-fav-pop.open { display: block; }
   .term-fav-pop-head {
@@ -111,7 +152,7 @@
   }
   .term-fav-del:hover { background: rgba(239, 68, 68, 0.25); color: #f87171; }
 
-  /* Shell principal MÁS GRANDE y espacioso sin necesidad de ampliar */
+  /* Shell principal MÁS AMPLIO y limpio sin necesidad de ampliar */
   .term-shell {
     display: flex;
     flex-direction: column;
@@ -120,8 +161,8 @@
     background: #0c0e14;
     border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.28);
     box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
-    height: calc(100vh - 118px);
-    min-height: 680px;
+    height: calc(100vh - 94px);
+    min-height: 720px;
   }
   .term-shell.fullscreen {
     position: fixed !important;
@@ -299,9 +340,9 @@
     overflow: hidden;
   }
 
-  /* Panel Izquierdo: Explorador de carpetas */
+  /* Panel Izquierdo: Explorador de carpetas (más compacto para dar mayor amplitud a la consola) */
   .term-explorer {
-    width: 222px;
+    width: 202px;
     flex-shrink: 0;
     background: #0d111a;
     border-right: 1px solid rgba(255, 255, 255, 0.07);
@@ -476,10 +517,10 @@
   .term-screen {
     flex: 1 1 0;
     overflow-y: auto;
-    padding: 14px 18px 28px;
+    padding: 10px 14px 20px;
     font-family: Consolas, 'Cascadia Code', var(--mono), monospace;
     font-size: 13.5px;
-    line-height: 1.55;
+    line-height: 1.52;
     color: #e2e8f0;
     white-space: pre-wrap;
     word-break: break-word;
@@ -648,7 +689,7 @@
 
   /* Panel Derecho estilo VS Code: Lista vertical de Consolas abiertas (plegable con flecha) */
   .term-sessions-bar {
-    width: 175px;
+    width: 162px;
     flex-shrink: 0;
     background: #0e121c;
     border-left: 1px solid rgba(255, 255, 255, 0.08);
@@ -1104,6 +1145,58 @@
     white-space: pre-wrap !important;
     word-break: break-word !important;
   }
+  .term-ed-color {
+    display: none;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 12px 18px;
+    background: #070a12;
+    font-family: Consolas, 'Cascadia Code', var(--mono), monospace;
+    font-size: 12.5px;
+    line-height: 1.52;
+    color: #e2e8f0;
+  }
+  .term-ed-color.open { display: block; }
+  .term-ed-color.wrap-on .tl-txt { white-space: pre-wrap; word-break: break-word; }
+  .term-ed-color:not(.wrap-on) .tl-txt { white-space: pre; word-break: normal; }
+  .term-toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 2147483645 !important;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: #101626;
+    border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.55);
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+  }
+  .term-toast.show { opacity: 1; transform: translateY(0); }
+  .term-toast.err { border-color: rgba(239, 68, 68, 0.7); color: #fecaca; background: #1e0f14; }
+  .term-java-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .term-find-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.1);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
   .term-ed-foot {
     display: flex;
     align-items: center;
@@ -1274,18 +1367,22 @@
           <option value="cmd">CMD</option>
         </select>
         <button type="button" class="term-btn" id="btnSplitTerm" title="Dividir consola actual lado a lado (Split Terminal · Ctrl+Shift+5)">⊞ Dividir</button>
+        <button type="button" class="term-btn" id="btnJavaProcs" title="Ver procesos Java activos, RAM y puertos abiertos">☕ Java</button>
+        <button type="button" class="term-btn" id="btnRestartProc" title="Detener y volver a ejecutar el último comando de esta consola">🔄 Reiniciar</button>
         <button type="button" class="term-btn danger-stop" id="btnKillProc" style="display:none;" title="Detener proceso actual (Ctrl+C)">⏹ Detener</button>
         <button type="button" class="term-btn" id="btnClearTerm" title="Limpiar consola (cls)">🧹 Limpiar</button>
         <button type="button" class="term-btn" id="btnFullTerm" title="Pantalla completa">⤢ Ampliar</button>
       </div>
     </div>
 
-    <!-- Lista desplegable de Accesos Guardados -->
+    <!-- Lista desplegable de Accesos Guardados (orden alfabético, favoritos y grupos) -->
     <div class="term-fav-pop" id="termFavPop">
       <div class="term-fav-pop-head">
-        <input type="text" class="term-fav-search" id="termFavSearch" placeholder="🔍 Buscar acceso guardado…">
+        <input type="text" class="term-fav-search" id="termFavSearch" placeholder="🔍 Buscar acceso (A–Z)…">
+        <button type="button" class="term-btn" id="btnRunGroupFavs" title="Lanzar todos los accesos del grupo seleccionado" style="display:none; padding:0 8px !important; height:27px !important; font-size:11px !important;">▶ Todos</button>
         <button type="button" class="term-btn" id="btnAddTermFav2" title="Nuevo acceso" style="padding:0 8px !important; height:27px !important;">＋</button>
       </div>
+      <div class="term-fav-groups" id="termFavGroups"></div>
       <div class="term-fav-list" id="termFavsList"></div>
     </div>
 
@@ -1316,7 +1413,9 @@
           <div class="term-ed-tabsbar">
             <div class="term-ed-tabs" id="termEdTabs"></div>
             <div style="display:inline-flex; align-items:center; gap:5px; flex-shrink:0; flex-wrap:wrap;">
-              <input type="text" class="term-filter-inp" id="termEdLogFilter" placeholder="🔍 Filtrar logs (ej. ERROR)" style="width:155px !important;">
+              <input type="text" class="term-filter-inp" id="termEdLogFilter" placeholder="🔍 Filtrar logs (ej. ERROR)" style="width:148px !important;">
+              <button type="button" class="term-btn" id="btnEdTail" title="Seguir log en vivo cada 1.5 s (tail -f)">📡 En vivo</button>
+              <button type="button" class="term-btn" id="btnEdColor" title="Vista a color para logs (ERROR, SQL, JSON)" style="padding:0 7px !important;">🎨</button>
               <button type="button" class="term-btn active" id="btnEdWrap" title="Ajustar líneas largas (Word Wrap)" style="padding:0 7px !important;">↩</button>
               <button type="button" class="term-btn" id="btnEdLayout" title="Cambiar distribución: Lado a lado / Arriba y abajo">⬓ Arriba</button>
               <button type="button" class="term-btn" id="btnEdMax" title="Expandir el log a pantalla completa del área central" style="padding:0 7px !important;">⤢</button>
@@ -1326,6 +1425,7 @@
             </div>
           </div>
           <textarea class="term-ed-ta wrap-on" id="termEdTextarea" spellcheck="false" autocomplete="off"></textarea>
+          <div class="term-ed-color wrap-on" id="termEdColorView"></div>
           <div class="term-ed-foot">
             <span id="termEdPath"></span>
             <span id="termEdStatus">Ctrl + S para guardar</span>
@@ -1348,6 +1448,11 @@
               <button type="button" class="term-find-btn" id="btnFindCase" title="Coincidir mayúsculas y minúsculas">Aa</button>
               <button type="button" class="term-find-btn" id="btnFindOnly" title="Mostrar únicamente las líneas que coincidan">⚡ Filtrar</button>
               <button type="button" class="term-find-btn" id="btnFindClear" title="Limpiar búsqueda (Esc)" style="display:none;">✕</button>
+              <span class="term-find-sep"></span>
+              <button type="button" class="term-find-btn" id="btnCopyLastErr" title="Copiar el último bloque de ERROR / Exception de la consola o log">📋 Error</button>
+              <button type="button" class="term-find-btn" id="btnSendSql" title="Enviar el texto seleccionado o la última consulta SQL directo al módulo /sql">🐘 SQL</button>
+              <button type="button" class="term-find-btn" id="btnExportLog" title="Descargar el historial completo de esta consola como .log">💾 Log</button>
+              <button type="button" class="term-find-btn" id="btnErrAlert" title="Avisar con sonido y alerta cuando aparezca un ERROR o Exception">🔔</button>
             </div>
           </div>
         </div>
@@ -1370,17 +1475,25 @@
   </div>
 </div>
 
-<!-- Modal guardar acceso rápido -->
+<!-- Modal guardar / editar acceso rápido -->
 <div class="term-modal-bg" id="termFavModal">
   <div class="term-modal-box">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <strong style="font-size:14.5px;">⚡ Guardar Acceso Rápido (1 clic)</strong>
+      <strong id="favModalTitle" style="font-size:14.5px;">⚡ Guardar Acceso Rápido (1 clic)</strong>
       <button type="button" class="term-btn" id="btnCloseFavModal">✕</button>
     </div>
+    <input type="hidden" id="favEditId" value="">
     <div style="display:flex; flex-direction:column; gap:10px;">
-      <div>
-        <label style="margin:0 0 4px; font-size:11.5px;">Nombre del acceso</label>
-        <input type="text" id="favNombre" placeholder="Ej. Iniciar Jaivaná Arquitecto">
+      <div style="display:grid; grid-template-columns:1.35fr 1fr; gap:8px;">
+        <div>
+          <label style="margin:0 0 4px; font-size:11.5px;">Nombre del acceso</label>
+          <input type="text" id="favNombre" placeholder="Ej. sumatec_varios">
+        </div>
+        <div>
+          <label style="margin:0 0 4px; font-size:11.5px;">Grupo / Cliente (opcional)</label>
+          <input type="text" id="favGrupo" list="favGruposDatalist" placeholder="Ej. Unóa, Sumatec">
+          <datalist id="favGruposDatalist"></datalist>
+        </div>
       </div>
       <div>
         <label style="margin:0 0 4px; font-size:11.5px;">Ruta de carpeta en Windows</label>
@@ -1390,13 +1503,19 @@
         <label style="margin:0 0 4px; font-size:11.5px;">Comando a ejecutar (opcional)</label>
         <input type="text" id="favComando" placeholder="Ej. .\lanzar.bat o java -jar .\jaivana.jar">
       </div>
-      <label style="display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:9px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); cursor:pointer; margin:0;">
-        <input type="checkbox" id="favJavaRapido" checked style="width:16px !important; height:16px !important; min-width:16px !important; margin:0 !important; accent-color:#10b981; cursor:pointer;">
-        <span style="display:flex; flex-direction:column; gap:1px;">
-          <strong style="font-size:12px; color:#34d399;">⚡ Arranque Java rápido</strong>
-          <span style="font-size:10.5px; color:#94a3b8;">Acelera el inicio de <code>.bat</code> / <code>.jar</code> sin modificar tus archivos originales</span>
-        </span>
-      </label>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:stretch;">
+        <label style="display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:9px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); cursor:pointer; margin:0;">
+          <input type="checkbox" id="favJavaRapido" checked style="width:16px !important; height:16px !important; min-width:16px !important; margin:0 !important; accent-color:#10b981; cursor:pointer;">
+          <span style="display:flex; flex-direction:column; gap:1px;">
+            <strong style="font-size:12px; color:#34d399;">⚡ Java rápido</strong>
+            <span style="font-size:10.5px; color:#94a3b8;">Acelera <code>.bat</code> / <code>.jar</code></span>
+          </span>
+        </label>
+        <label style="display:flex; align-items:center; gap:7px; padding:8px 12px; border-radius:9px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); cursor:pointer; margin:0;">
+          <input type="checkbox" id="favFavorito" style="width:16px !important; height:16px !important; min-width:16px !important; margin:0 !important; accent-color:#f59e0b; cursor:pointer;">
+          <strong style="font-size:12px; color:#fbbf24;">⭐ Favorito</strong>
+        </label>
+      </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
         <button type="button" class="term-btn" id="btnCancelFav">Cancelar</button>
         <button type="button" class="term-btn active" id="btnSaveFav">💾 Guardar</button>
@@ -1404,6 +1523,23 @@
     </div>
   </div>
 </div>
+
+<!-- Modal Monitor de Procesos Java y Puertos -->
+<div class="term-modal-bg" id="termJavaModal">
+  <div class="term-modal-box" style="max-width:560px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:14.5px;">☕ Procesos Java y Puertos Activos</strong>
+      <div style="display:inline-flex; gap:6px;">
+        <button type="button" class="term-btn" id="btnRefreshJavaProcs">🔄 Actualizar</button>
+        <button type="button" class="term-btn" id="btnCloseJavaModal">✕</button>
+      </div>
+    </div>
+    <div id="termJavaList" style="display:flex; flex-direction:column; gap:7px; max-height:360px; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- Toast flotante de la Terminal -->
+<div class="term-toast" id="termToast"></div>
 
 <!-- Menú contextual clic derecho en lista de consolas (estilo VS Code) -->
 <div class="term-ctx-menu" id="termSessCtxMenu"></div>
@@ -1453,6 +1589,43 @@
 
   var expCache = { cwd: DEFAULT_CWD, dirs: [], files: [], parent: null, drives: ['C:\\'] };
   var elExpPathLbl = document.getElementById('termExpPathLbl');
+
+  var elToast = document.getElementById('termToast');
+  var toastTimer = null;
+  function termToast(msg, isErr) {
+    if (!elToast) return;
+    if (elToast.parentNode !== document.body) document.body.appendChild(elToast);
+    elToast.textContent = msg;
+    elToast.classList.toggle('err', !!isErr);
+    elToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ elToast.classList.remove('show'); }, 2800);
+  }
+
+  var errAlertOn = false;
+  try { errAlertOn = localStorage.getItem('boveda-term-err-alert') === '1'; } catch (_) {}
+  var lastErrBeepAt = 0;
+  function playErrorBeep() {
+    var now = Date.now();
+    if (now - lastErrBeepAt < 4000) return;
+    lastErrBeepAt = now;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(620, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(420, ctx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.19);
+    } catch (_) {}
+  }
 
   function curTab() { return tabs[activeIdx] || null; }
 
@@ -2185,6 +2358,10 @@
     es.addEventListener('out', function(ev){
       var d = JSON.parse(ev.data);
       appendLines(tab, d.text, d.stream, false);
+      if (errAlertOn && (d.stream === 'err' || /\b(ERROR|FATAL|Exception|Caused by:|OutOfMemoryError)\b/i.test(d.text || ''))) {
+        playErrorBeep();
+        termToast('🔴 Error detectado en «' + tab.name + '»', true);
+      }
     });
     es.addEventListener('cwd', function(ev){
       var d = JSON.parse(ev.data);
@@ -2325,6 +2502,8 @@
     var payload = { command: cmd, shell: t.shell };
     if (cwdOverride) payload.cwd = cwdOverride;
     if (javaFast) payload.javaFast = true;
+    t.lastCmd = cmd;
+    t.lastJavaFast = !!javaFast;
     await fetch('/api/terminal/exec/' + t.id, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2630,6 +2809,176 @@
     var t = curTab();
     if (t) fetch('/api/terminal/kill/' + t.id, { method: 'POST' });
   });
+  var btnRestartProc = document.getElementById('btnRestartProc');
+  if (btnRestartProc) {
+    btnRestartProc.addEventListener('click', async function(){
+      var t = curTab();
+      if (!t) return;
+      var cmd = t.lastCmd || (t.history && t.history.length ? t.history[t.history.length - 1] : '');
+      if (!cmd) { termToast('Esta consola aún no tiene un comando previo para reiniciar.'); return; }
+      if (t.running) {
+        await fetch('/api/terminal/kill/' + t.id, { method: 'POST' }).catch(function(){});
+        await new Promise(function(r){ setTimeout(r, 320); });
+      }
+      termToast('🔄 Reiniciando: ' + cmd);
+      runCommand(cmd, t, '', !!t.lastJavaFast);
+    });
+  }
+
+  // Monitor de Procesos Java y Puertos Activos (☕ Java)
+  var elJavaModal = document.getElementById('termJavaModal');
+  var elJavaList = document.getElementById('termJavaList');
+  async function loadJavaProcs() {
+    if (!elJavaList) return;
+    elJavaList.innerHTML = '<div style="padding:18px; text-align:center; color:var(--muted); font-size:12px;">⏳ Buscando procesos Java y puertos…</div>';
+    try {
+      var d = await fetch('/api/terminal/java-procs').then(function(r){ return r.json(); });
+      var list = (d && d.ok && Array.isArray(d.procs)) ? d.procs : [];
+      if (!list.length) {
+        elJavaList.innerHTML = '<div style="padding:20px; text-align:center; color:var(--muted); font-size:12.5px;">✅ No hay procesos <code>java.exe</code> / <code>javaw.exe</code> abiertos en este equipo.</div>';
+        return;
+      }
+      elJavaList.innerHTML = '';
+      list.forEach(function(p){
+        var row = document.createElement('div');
+        row.className = 'term-java-row';
+        var portsHtml = p.ports && p.ports.length
+          ? p.ports.map(function(pt){ return '<span class="term-fav-grp-tag">:' + esc(pt) + '</span>'; }).join(' ')
+          : '<span style="font-size:10.5px; color:#64748b;">Sin puerto TCP</span>';
+        var sessHtml = p.sessName ? ' <span class="term-fav-grp-tag" style="background:rgba(16,185,129,0.16); color:#34d399;">💻 ' + esc(p.sessName) + '</span>' : '';
+        row.innerHTML =
+          '<div style="display:flex; flex-direction:column; gap:3px; min-width:0;">' +
+            '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+              '<strong style="font-size:12.5px; font-family:var(--mono); color:#f8fafc;">☕ ' + esc(p.image) + '</strong>' +
+              '<span style="font-size:11px; font-family:var(--mono); color:#94a3b8;">PID ' + esc(p.pid) + '</span>' +
+              '<span style="font-size:11px; font-family:var(--mono); color:#fbbf24;">' + esc(p.memMb) + ' MB</span>' +
+              sessHtml +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">' + portsHtml + '</div>' +
+          '</div>' +
+          '<button type="button" class="term-btn danger-stop" data-pid="' + esc(p.pid) + '" style="flex-shrink:0;">✕ Matar</button>';
+        row.querySelector('button').addEventListener('click', async function(){
+          if (!confirm('¿Cerrar a la fuerza el proceso Java PID ' + p.pid + '?')) return;
+          await fetch('/api/terminal/kill-pid/' + p.pid, { method: 'POST' });
+          termToast('⏹ Proceso Java PID ' + p.pid + ' cerrado');
+          setTimeout(loadJavaProcs, 350);
+        });
+        elJavaList.appendChild(row);
+      });
+    } catch (e) {
+      elJavaList.innerHTML = '<div style="padding:14px; color:#f87171; font-size:12px;">❌ ' + esc(e.message) + '</div>';
+    }
+  }
+  var btnJavaProcs = document.getElementById('btnJavaProcs');
+  if (btnJavaProcs && elJavaModal) {
+    btnJavaProcs.addEventListener('click', function(){
+      if (elJavaModal.parentNode !== document.body) document.body.appendChild(elJavaModal);
+      elJavaModal.classList.add('open');
+      loadJavaProcs();
+    });
+    document.getElementById('btnRefreshJavaProcs').addEventListener('click', loadJavaProcs);
+    document.getElementById('btnCloseJavaModal').addEventListener('click', function(){ elJavaModal.classList.remove('open'); });
+    elJavaModal.addEventListener('click', function(ev){ if (ev.target === elJavaModal) elJavaModal.classList.remove('open'); });
+  }
+
+  // Herramientas rápidas en la barra inferior: Copiar último error, Enviar SQL a /sql, Exportar .log, Alerta ERROR
+  function getSourceLinesForTools() {
+    var t = curTab();
+    var lines = (t && t.lines) ? t.lines.map(function(x){ return x.isCmd ? '' : (x.text || ''); }) : [];
+    if (edPanel && edPanel.classList.contains('open') && openFiles[activeFileIdx] && openFiles[activeFileIdx].content) {
+      var edLines = openFiles[activeFileIdx].content.split(/\r?\n/);
+      // Si la consola no tiene error pero el log abierto sí, priorizamos el log abierto
+      var hasConsoleErr = lines.some(function(l){ return /\b(ERROR|FATAL|Exception|Caused by:)\b/i.test(l); });
+      if (!hasConsoleErr) return edLines;
+    }
+    return lines;
+  }
+
+  var btnCopyLastErr = document.getElementById('btnCopyLastErr');
+  if (btnCopyLastErr) {
+    btnCopyLastErr.addEventListener('click', function(){
+      var lines = getSourceLinesForTools();
+      var errRe = /\b(ERROR|FATAL|Exception|Caused by:|OutOfMemoryError)\b/i;
+      var lastIdx = -1;
+      for (var i = lines.length - 1; i >= 0; i--) {
+        if (errRe.test(lines[i] || '')) { lastIdx = i; break; }
+      }
+      if (lastIdx < 0) { termToast('No se encontró ningún ERROR / Exception reciente.'); return; }
+      var start = lastIdx;
+      while (start > 0 && (errRe.test(lines[start - 1] || '') || /^\s+at\s+/.test(lines[start - 1] || ''))) start--;
+      var end = lastIdx;
+      while (end + 1 < lines.length && (errRe.test(lines[end + 1] || '') || /^\s*(at\s+|\.\.\.\s+\d+\s+more|Caused by:|select\b|update\b|insert\b|delete\b)/i.test(lines[end + 1] || ''))) {
+        end++;
+        if (end - start > 60) break;
+      }
+      var block = lines.slice(start, end + 1).join('\n').trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(block).then(function(){
+          termToast('📋 Último error copiado (' + (end - start + 1) + ' líneas)');
+        }).catch(function(){ termToast('No se pudo copiar al portapapeles.', true); });
+      }
+    });
+  }
+
+  var btnSendSql = document.getElementById('btnSendSql');
+  if (btnSendSql) {
+    btnSendSql.addEventListener('click', function(){
+      var sel = window.getSelection ? window.getSelection().toString().trim() : '';
+      var sql = sel;
+      if (!sql) {
+        var lines = getSourceLinesForTools();
+        var sqlStartRe = /\b(select\s+.+|update\s+\w+\s+set\b.+|insert\s+into\s+.+|delete\s+from\s+.+)/i;
+        for (var i = lines.length - 1; i >= 0; i--) {
+          var m = sqlStartRe.exec(lines[i] || '');
+          if (m) {
+            var buf = [m[0]];
+            for (var j = i + 1; j < Math.min(lines.length, i + 18); j++) {
+              var nxt = (lines[j] || '').trim();
+              if (!nxt || /^(\[|\d{4}[-\/]\d{2}|at\s+|Caused by:|--|{"data"|No debe cerrarse)/i.test(nxt)) break;
+              buf.push(nxt);
+            }
+            sql = buf.join('\n').trim();
+            break;
+          }
+        }
+      }
+      if (!sql) { termToast('Selecciona una consulta SQL o espera a que aparezca una en la consola.'); return; }
+      try { localStorage.setItem('boveda-sql-draft', sql); } catch (_) {}
+      termToast('🐘 Consulta enviada al módulo /sql');
+      window.open('/sql', '_blank');
+    });
+  }
+
+  var btnExportLog = document.getElementById('btnExportLog');
+  if (btnExportLog) {
+    btnExportLog.addEventListener('click', function(){
+      var t = curTab();
+      if (!t || !t.lines.length) { termToast('La consola está vacía.'); return; }
+      var txt = t.lines.map(function(x){
+        return x.isCmd ? stripAnsi(x.text.replace(/<[^>]+>/g, '')) : (x.text || '');
+      }).join('\n');
+      var now = new Date();
+      var stamp = now.toISOString().slice(0, 16).replace(/[-:T]/g, '');
+      var safeName = (t.name || 'consola').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'terminal_' + safeName + '_' + stamp + '.log';
+      a.click();
+      termToast('💾 Log exportado: ' + a.download);
+    });
+  }
+
+  var btnErrAlert = document.getElementById('btnErrAlert');
+  if (btnErrAlert) {
+    btnErrAlert.classList.toggle('active', errAlertOn);
+    btnErrAlert.addEventListener('click', function(){
+      errAlertOn = !errAlertOn;
+      btnErrAlert.classList.toggle('active', errAlertOn);
+      try { localStorage.setItem('boveda-term-err-alert', errAlertOn ? '1' : '0'); } catch (_) {}
+      termToast(errAlertOn ? '🔔 Aviso de errores ACTIVADO' : '🔕 Aviso de errores desactivado');
+    });
+  }
   document.getElementById('btnClearTerm').addEventListener('click', function(){
     var t = curTab();
     if (t && t.dom) { t.lines = []; t.lineSeq = 0; t.dom.outBox.innerHTML = ''; t.dom.inp.focus(); }
@@ -2698,6 +3047,7 @@
       target = await createTab(a.ruta || DEFAULT_CWD, elShellType.value, null, a.nombre, cmdClean, useFast);
       if (target) {
         target.fromAcceso = true;
+        if (cmdClean) { target.lastCmd = cmdClean; target.lastJavaFast = useFast; }
         if (cmdClean && !target._initExecuted) {
           await runCommand(cmdClean, target, a.ruta || '', useFast);
         }
@@ -2714,41 +3064,136 @@
     }
   }
 
-  function renderAtajosList() {
-    elFavsList.innerHTML = '';
+  var elFavGroups = document.getElementById('termFavGroups');
+  var btnRunGroupFavs = document.getElementById('btnRunGroupFavs');
+  var activeFavGroup = '__ALL__';
+
+  function sortAtajosAlpha(list) {
+    return (list || []).slice().sort(function(a, b){
+      var fa = a.favorito ? 1 : 0, fb = b.favorito ? 1 : 0;
+      if (fa !== fb) return fb - fa;
+      return String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' });
+    });
+  }
+
+  function renderFavGroupsBar() {
+    if (!elFavGroups) return;
+    var groupsMap = {};
+    var favCount = 0;
+    atajosCache.forEach(function(a){
+      if (a.favorito) favCount++;
+      var g = String(a.grupo || '').trim();
+      if (g) groupsMap[g] = (groupsMap[g] || 0) + 1;
+    });
+    var groups = Object.keys(groupsMap).sort(function(a, b){ return a.localeCompare(b, 'es', { sensitivity: 'base' }); });
+    var dl = document.getElementById('favGruposDatalist');
+    if (dl) dl.innerHTML = groups.map(function(g){ return '<option value="' + esc(g) + '">'; }).join('');
+
+    if (!groups.length && !favCount) {
+      elFavGroups.style.display = 'none';
+      activeFavGroup = '__ALL__';
+      return;
+    }
+    elFavGroups.style.display = 'flex';
+    elFavGroups.innerHTML = '';
+    var chips = [{ key: '__ALL__', label: 'Todos (' + atajosCache.length + ')' }];
+    if (favCount > 0) chips.push({ key: '__FAV__', label: '⭐ Favoritos (' + favCount + ')' });
+    groups.forEach(function(g){ chips.push({ key: g, label: g + ' (' + groupsMap[g] + ')' }); });
+
+    chips.forEach(function(ch){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'term-fav-chip' + (activeFavGroup === ch.key ? ' active' : '');
+      b.textContent = ch.label;
+      b.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        activeFavGroup = ch.key;
+        renderFavGroupsBar();
+        renderAtajosList();
+      });
+      elFavGroups.appendChild(b);
+    });
+  }
+
+  function getFilteredAtajos() {
     var q = (elFavSearch && elFavSearch.value || '').trim().toLowerCase();
-    var filtered = atajosCache.filter(function(a){
+    return sortAtajosAlpha(atajosCache).filter(function(a){
+      if (activeFavGroup === '__FAV__' && !a.favorito) return false;
+      if (activeFavGroup !== '__ALL__' && activeFavGroup !== '__FAV__' && String(a.grupo || '').trim() !== activeFavGroup) return false;
       if (!q) return true;
       return (a.nombre || '').toLowerCase().indexOf(q) >= 0 ||
+             (a.grupo || '').toLowerCase().indexOf(q) >= 0 ||
              (a.ruta || '').toLowerCase().indexOf(q) >= 0 ||
              (a.comando || '').toLowerCase().indexOf(q) >= 0;
     });
+  }
+
+  if (btnRunGroupFavs) {
+    btnRunGroupFavs.addEventListener('click', async function(ev){
+      ev.stopPropagation();
+      var list = getFilteredAtajos();
+      if (!list.length) return;
+      if (list.length > 5 && !confirm('¿Lanzar los ' + list.length + ' accesos de este grupo a la vez?')) return;
+      elFavPop.classList.remove('open');
+      for (var i = 0; i < list.length; i++) {
+        await ejecutarAcceso(list[i], i > 0);
+      }
+      termToast('🚀 Lanzados ' + list.length + ' accesos del grupo');
+    });
+  }
+
+  function renderAtajosList() {
+    elFavsList.innerHTML = '';
+    var q = (elFavSearch && elFavSearch.value || '').trim().toLowerCase();
+    var filtered = getFilteredAtajos();
+    if (btnRunGroupFavs) {
+      btnRunGroupFavs.style.display = (activeFavGroup !== '__ALL__' && filtered.length > 1) ? '' : 'none';
+    }
     if (!filtered.length) {
       elFavsList.innerHTML = '<div style="padding:14px 10px; font-size:12px; color:var(--muted); text-align:center;">' +
-        (atajosCache.length ? 'Sin coincidencias para «' + esc(q) + '».' : 'Aún no tienes accesos guardados.<br>Pulsa <b>➕ Guardar</b> para agregar el primero.') +
+        (atajosCache.length ? 'Sin coincidencias para «' + esc(q || activeFavGroup) + '».' : 'Aún no tienes accesos guardados.<br>Pulsa <b>➕ Guardar</b> para agregar el primero.') +
       '</div>';
       return;
     }
     filtered.forEach(function(a){
       var fastOn = a.java_rapido !== false;
+      var favOn = !!a.favorito;
       var row = document.createElement('div');
       row.className = 'term-fav-row';
-      row.title = (a.ruta ? 'Ruta: ' + a.ruta : '') + (a.comando ? '\nComando: ' + a.comando : '') + (fastOn ? '\n⚡ Java rápido: ACTIVADO' : '\n⚡ Java rápido: Desactivado');
+      row.title = (a.grupo ? 'Grupo: ' + a.grupo + '\n' : '') + (a.ruta ? 'Ruta: ' + a.ruta : '') + (a.comando ? '\nComando: ' + a.comando : '') + (fastOn ? '\n⚡ Java rápido: ACTIVADO' : '\n⚡ Java rápido: Desactivado');
       var fastStyle = fastOn
-        ? 'background:rgba(245,158,11,0.2)!important; border-color:rgba(245,158,11,0.55)!important; color:#fbbf24!important;'
+        ? 'background:rgba(16,185,129,0.18)!important; border-color:rgba(16,185,129,0.55)!important; color:#34d399!important;'
         : 'background:rgba(255,255,255,0.04)!important; border-color:rgba(255,255,255,0.12)!important; color:#64748b!important;';
+      var starStyle = favOn
+        ? 'background:rgba(245,158,11,0.22)!important; border-color:rgba(245,158,11,0.55)!important; color:#fbbf24!important;'
+        : 'background:rgba(255,255,255,0.04)!important; border-color:rgba(255,255,255,0.12)!important; color:#64748b!important;';
+      var grpHtml = a.grupo ? '<span class="term-fav-grp-tag">' + esc(a.grupo) + '</span>' : '';
       row.innerHTML =
         '<div class="term-fav-meta">' +
-          '<div class="term-fav-name"><span>' + esc(a.icono || '🚀') + '</span><span>' + esc(a.nombre) + '</span></div>' +
+          '<div class="term-fav-name"><span>' + esc(a.icono || '🚀') + '</span><span style="overflow:hidden;text-overflow:ellipsis;">' + esc(a.nombre) + '</span>' + grpHtml + '</div>' +
           '<div class="term-fav-cmd">' + esc(a.comando || a.ruta || '') + '</div>' +
         '</div>' +
         '<div class="term-fav-acts">' +
+          '<button type="button" class="term-exp-run term-fav-star" title="' + (favOn ? 'Quitar de favoritos' : 'Marcar como favorito (aparece arriba)') + '" style="' + starStyle + '">★</button>' +
           '<button type="button" class="term-exp-run term-fav-fast" title="' + (fastOn ? '⚡ Java rápido ACTIVADO (clic para desactivar)' : 'Java rápido desactivado (clic para activar)') + '" style="' + fastStyle + '">⚡</button>' +
-          '<button type="button" class="term-exp-run term-fav-new" title="Abrir en una consola nueva aparte" style="background:rgba(56,189,248,0.16)!important; border-color:rgba(56,189,248,0.45)!important; color:#38bdf8!important;">＋</button>' +
+          '<button type="button" class="term-exp-run term-fav-edit" title="Editar acceso" style="background:rgba(148,163,184,0.12)!important; border-color:rgba(148,163,184,0.3)!important; color:#cbd5e1!important;">✏️</button>' +
           '<button type="button" class="term-exp-run term-fav-go" title="Ejecutar acceso (renombra la consola a ' + esc(a.nombre) + ')">▶</button>' +
           '<span class="term-fav-del" title="Eliminar acceso">🗑</span>' +
         '</div>';
       row.addEventListener('click', async function(ev){
+        if (ev.target && ev.target.classList.contains('term-fav-star')) {
+          ev.stopPropagation();
+          var nextFav = !favOn;
+          a.favorito = nextFav;
+          renderFavGroupsBar();
+          renderAtajosList();
+          fetch('/api/terminal/atajos/' + a.id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ favorito: nextFav })
+          }).catch(function(){});
+          return;
+        }
         if (ev.target && ev.target.classList.contains('term-fav-fast')) {
           ev.stopPropagation();
           var nextVal = !fastOn;
@@ -2761,16 +3206,16 @@
           }).catch(function(){});
           return;
         }
+        if (ev.target && ev.target.classList.contains('term-fav-edit')) {
+          ev.stopPropagation();
+          openFavModal(a);
+          return;
+        }
         if (ev.target && ev.target.classList.contains('term-fav-del')) {
           ev.stopPropagation();
           if (!confirm('¿Eliminar el acceso «' + a.nombre + '»?')) return;
           await fetch('/api/terminal/atajos/' + a.id, { method: 'DELETE' });
           loadAtajos();
-          return;
-        }
-        if (ev.target && ev.target.classList.contains('term-fav-new')) {
-          ev.stopPropagation();
-          ejecutarAcceso(a, true);
           return;
         }
         ejecutarAcceso(a, false);
@@ -2782,8 +3227,9 @@
   async function loadAtajos() {
     try {
       var d = await fetch('/api/terminal/atajos').then(function(r){ return r.json(); });
-      atajosCache = (d && d.ok && Array.isArray(d.atajos)) ? d.atajos : [];
+      atajosCache = sortAtajosAlpha((d && d.ok && Array.isArray(d.atajos)) ? d.atajos : []);
       if (elFavCount) elFavCount.textContent = String(atajosCache.length);
+      renderFavGroupsBar();
       renderAtajosList();
     } catch (_) {}
   }
@@ -2809,38 +3255,52 @@
   });
   if (elFavSearch) elFavSearch.addEventListener('input', renderAtajosList);
 
-  function openFavModal() {
+  function openFavModal(editItem) {
     elFavPop.classList.remove('open');
     if (elFavModal.parentNode !== document.body) document.body.appendChild(elFavModal);
     var t = curTab();
-    document.getElementById('favNombre').value = '';
-    document.getElementById('favRuta').value = t ? t.cwd : DEFAULT_CWD;
-    document.getElementById('favComando').value = (t && t.history.length) ? t.history[t.history.length - 1] : '';
+    var isEdit = !!(editItem && editItem.id);
+    var tit = document.getElementById('favModalTitle');
+    if (tit) tit.textContent = isEdit ? '✏️ Editar Acceso Rápido' : '⚡ Guardar Acceso Rápido (1 clic)';
+    document.getElementById('favEditId').value = isEdit ? String(editItem.id) : '';
+    document.getElementById('favNombre').value = isEdit ? (editItem.nombre || '') : '';
+    document.getElementById('favGrupo').value = isEdit ? (editItem.grupo || '') : '';
+    document.getElementById('favRuta').value = isEdit ? (editItem.ruta || '') : (t ? t.cwd : DEFAULT_CWD);
+    document.getElementById('favComando').value = isEdit ? (editItem.comando || '') : ((t && t.history.length) ? t.history[t.history.length - 1] : '');
     var chkFast = document.getElementById('favJavaRapido');
-    if (chkFast) chkFast.checked = true;
+    if (chkFast) chkFast.checked = isEdit ? (editItem.java_rapido !== false) : true;
+    var chkFav = document.getElementById('favFavorito');
+    if (chkFav) chkFav.checked = isEdit ? !!editItem.favorito : false;
     elFavModal.classList.add('open');
     document.getElementById('favNombre').focus();
   }
-  document.getElementById('btnAddTermFav').addEventListener('click', openFavModal);
-  document.getElementById('btnAddTermFav2').addEventListener('click', openFavModal);
+  document.getElementById('btnAddTermFav').addEventListener('click', function(){ openFavModal(null); });
+  document.getElementById('btnAddTermFav2').addEventListener('click', function(){ openFavModal(null); });
   function closeFavModal(){ elFavModal.classList.remove('open'); }
   document.getElementById('btnCloseFavModal').addEventListener('click', closeFavModal);
   document.getElementById('btnCancelFav').addEventListener('click', closeFavModal);
   elFavModal.addEventListener('click', function(ev){ if (ev.target === elFavModal) closeFavModal(); });
   document.getElementById('btnSaveFav').addEventListener('click', async function(){
+    var editId = (document.getElementById('favEditId').value || '').trim();
     var nombre = document.getElementById('favNombre').value.trim();
+    var grupo = (document.getElementById('favGrupo').value || '').trim();
     var ruta = document.getElementById('favRuta').value.trim();
     var comando = document.getElementById('favComando').value.trim();
     var chkFast = document.getElementById('favJavaRapido');
     var javaRapido = chkFast ? !!chkFast.checked : true;
+    var chkFav = document.getElementById('favFavorito');
+    var favorito = chkFav ? !!chkFav.checked : false;
     if (!nombre || (!ruta && !comando)) { alert('Escribe un nombre y al menos una ruta o comando.'); return; }
-    await fetch('/api/terminal/atajos', {
-      method: 'POST',
+    var url = editId ? ('/api/terminal/atajos/' + editId) : '/api/terminal/atajos';
+    var method = editId ? 'PATCH' : 'POST';
+    await fetch(url, {
+      method: method,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre: nombre, ruta: ruta, comando: comando, icono: '🚀', java_rapido: javaRapido })
+      body: JSON.stringify({ nombre: nombre, grupo: grupo, ruta: ruta, comando: comando, icono: '🚀', java_rapido: javaRapido, favorito: favorito })
     });
     closeFavModal();
     loadAtajos();
+    termToast(editId ? '✏️ Acceso actualizado' : '✅ Acceso guardado');
   });
 
   // =========================================================================
@@ -2849,37 +3309,131 @@
   var edPanel = document.getElementById('termEditorPanel');
   var edTabsEl = document.getElementById('termEdTabs');
   var edTa = document.getElementById('termEdTextarea');
+  var edColorView = document.getElementById('termEdColorView');
   var edPathEl = document.getElementById('termEdPath');
   var edStatusEl = document.getElementById('termEdStatus');
   var edLogFilterEl = document.getElementById('termEdLogFilter');
+  var btnEdTail = document.getElementById('btnEdTail');
+  var btnEdColor = document.getElementById('btnEdColor');
   var openFiles = [];
   var activeFileIdx = -1;
+  var edTailTimer = null;
+  var edColorMode = false;
 
-  function applyEdLogFilter() {
+  function renderEdColorView(linesArr, lineNumsArr) {
+    if (!edColorView) return;
+    var frag = document.createDocumentFragment();
+    var start = Math.max(0, linesArr.length - 1800);
+    for (var i = start; i < linesArr.length; i++) {
+      var ln = linesArr[i];
+      var num = lineNumsArr ? lineNumsArr[i] : (i + 1);
+      var row = document.createElement('div');
+      row.className = 'tl-row';
+      var lnSp = document.createElement('span');
+      lnSp.className = 'tl-ln';
+      lnSp.textContent = String(num);
+      var txtSp = document.createElement('span');
+      txtSp.className = 'tl-txt';
+      txtSp.innerHTML = colorizeOutputLine(ln, 'out');
+      row.appendChild(lnSp);
+      row.appendChild(txtSp);
+      frag.appendChild(row);
+    }
+    edColorView.innerHTML = '';
+    edColorView.appendChild(frag);
+  }
+
+  function applyEdLogFilter(scrollToBottom) {
     var f = openFiles[activeFileIdx];
     if (!f) return;
     var q = (edLogFilterEl && edLogFilterEl.value || '').trim();
+    var allLines = (f.content || '').split(/\r?\n/);
+    if (edColorMode && edColorView) {
+      edTa.style.display = 'none';
+      edColorView.classList.add('open');
+      if (!q) {
+        renderEdColorView(allLines, null);
+        edStatusEl.style.color = edTailTimer ? '#34d399' : '#38bdf8';
+        edStatusEl.textContent = (edTailTimer ? '📡 En vivo · ' : '🎨 Vista a color · ') + allLines.length + ' líneas (pulsa 🎨 para editar)';
+      } else {
+        var ql = q.toLowerCase();
+        var mLines = [], mNums = [];
+        for (var i = 0; i < allLines.length; i++) {
+          if (allLines[i].toLowerCase().indexOf(ql) >= 0) { mLines.push(allLines[i]); mNums.push(i + 1); }
+        }
+        renderEdColorView(mLines, mNums);
+        edStatusEl.style.color = mLines.length ? '#38bdf8' : '#f87171';
+        edStatusEl.textContent = '🔍 Filtrado a color: ' + mLines.length + ' de ' + allLines.length + ' líneas';
+      }
+      if (scrollToBottom) edColorView.scrollTop = edColorView.scrollHeight;
+      return;
+    }
+
+    if (edColorView) edColorView.classList.remove('open');
+    edTa.style.display = '';
     if (!q) {
       edTa.readOnly = false;
       edTa.value = f.content;
-      edStatusEl.style.color = f.dirty ? '#fbbf24' : '#64748b';
-      edStatusEl.textContent = f.dirty ? '● Modificado · Pulsa Ctrl + S para guardar' : 'Sin cambios · Ctrl + S para guardar';
+      edStatusEl.style.color = f.dirty ? '#fbbf24' : (edTailTimer ? '#34d399' : '#64748b');
+      edStatusEl.textContent = edTailTimer
+        ? ('📡 En vivo (' + allLines.length + ' líneas) · Actualizando cada 1.5 s')
+        : (f.dirty ? '● Modificado · Pulsa Ctrl + S para guardar' : 'Sin cambios · Ctrl + S para guardar');
+      if (scrollToBottom) edTa.scrollTop = edTa.scrollHeight;
       return;
     }
-    var ql = q.toLowerCase();
-    var allLines = f.content.split(/\r?\n/);
+    var ql2 = q.toLowerCase();
     var matched = [];
-    for (var i = 0; i < allLines.length; i++) {
-      if (allLines[i].toLowerCase().indexOf(ql) >= 0) {
-        matched.push((i + 1) + ' | ' + allLines[i]);
+    for (var j = 0; j < allLines.length; j++) {
+      if (allLines[j].toLowerCase().indexOf(ql2) >= 0) {
+        matched.push((j + 1) + ' | ' + allLines[j]);
       }
     }
     edTa.readOnly = true;
     edTa.value = matched.length ? matched.join('\n') : '(Sin líneas que coincidan con «' + q + '»)';
     edStatusEl.style.color = matched.length ? '#38bdf8' : '#f87171';
     edStatusEl.textContent = '🔍 Filtrado: ' + matched.length + ' de ' + allLines.length + ' líneas (borra el filtro para editar)';
+    if (scrollToBottom) edTa.scrollTop = edTa.scrollHeight;
   }
-  if (edLogFilterEl) edLogFilterEl.addEventListener('input', applyEdLogFilter);
+  if (edLogFilterEl) edLogFilterEl.addEventListener('input', function(){ applyEdLogFilter(false); });
+
+  function stopEdTail() {
+    if (edTailTimer) { clearInterval(edTailTimer); edTailTimer = null; }
+    if (btnEdTail) btnEdTail.classList.remove('active');
+  }
+  function startEdTail() {
+    stopEdTail();
+    var f = openFiles[activeFileIdx];
+    if (!f) return;
+    if (btnEdTail) btnEdTail.classList.add('active');
+    termToast('📡 Siguiendo «' + f.name + '» en vivo cada 1.5 s');
+    edTailTimer = setInterval(async function(){
+      var curF = openFiles[activeFileIdx];
+      if (!curF || !edPanel.classList.contains('open')) { stopEdTail(); return; }
+      try {
+        var url = '/api/terminal/file?path=' + encodeURIComponent(curF.path) + '&tail=1&since=' + encodeURIComponent(curF.mtimeMs || 0);
+        var d = await fetch(url).then(function(r){ return r.json(); });
+        if (d && d.ok && !d.unchanged && typeof d.content === 'string') {
+          curF.content = d.content;
+          curF.mtimeMs = d.mtimeMs || Date.now();
+          curF.dirty = false;
+          applyEdLogFilter(true);
+        }
+      } catch (_) {}
+    }, 1500);
+  }
+  if (btnEdTail) {
+    btnEdTail.addEventListener('click', function(){
+      if (edTailTimer) { stopEdTail(); applyEdLogFilter(false); termToast('📡 Seguimiento en vivo detenido'); }
+      else startEdTail();
+    });
+  }
+  if (btnEdColor) {
+    btnEdColor.addEventListener('click', function(){
+      edColorMode = !edColorMode;
+      btnEdColor.classList.toggle('active', edColorMode);
+      applyEdLogFilter(false);
+    });
+  }
 
   function renderEdTabs() {
     edTabsEl.innerHTML = '';
@@ -2919,15 +3473,14 @@
     var f = openFiles[activeFileIdx];
     if (!f) return;
     edPathEl.textContent = f.path;
-    if (edLogFilterEl && edLogFilterEl.value.trim()) {
-      applyEdLogFilter();
-    } else {
-      edTa.readOnly = false;
-      edTa.value = f.content;
-      edStatusEl.style.color = f.dirty ? '#fbbf24' : '#64748b';
-      edStatusEl.textContent = f.dirty ? '● Modificado · Pulsa Ctrl + S para guardar' : 'Sin cambios · Ctrl + S para guardar';
-      edTa.focus();
+    var isLog = /\.(log|out)$/i.test(f.name || '') || /\.log-\d/i.test(f.name || '');
+    if (typeof f._colorInit === 'undefined') {
+      f._colorInit = true;
+      edColorMode = isLog;
+      if (btnEdColor) btnEdColor.classList.toggle('active', edColorMode);
     }
+    applyEdLogFilter(isLog);
+    if (!edColorMode) edTa.focus();
   }
 
   async function openFileInEditor(fullPath) {
@@ -2938,12 +3491,12 @@
       return;
     }
     try {
-      var d = await fetch('/api/terminal/file?path=' + encodeURIComponent(fullPath)).then(function(r){ return r.json(); });
+      var d = await fetch('/api/terminal/file?tail=1&path=' + encodeURIComponent(fullPath)).then(function(r){ return r.json(); });
       if (!d || !d.ok) {
         alert((d && d.error) || 'No se pudo abrir el archivo.');
         return;
       }
-      openFiles.push({ path: d.path, name: d.name, ext: d.ext, content: d.content, dirty: false });
+      openFiles.push({ path: d.path, name: d.name, ext: d.ext, mtimeMs: d.mtimeMs || 0, content: d.content, dirty: false });
       activeFileIdx = openFiles.length - 1;
       syncActiveFile();
     } catch (e) {
@@ -3037,6 +3590,7 @@
   }
   function applyEdWrap(on) {
     edTa.classList.toggle('wrap-on', !!on);
+    if (edColorView) edColorView.classList.toggle('wrap-on', !!on);
     if (btnEdWrap) btnEdWrap.classList.toggle('active', !!on);
     try { localStorage.setItem('boveda-term-ed-wrap', on ? '1' : '0'); } catch (_) {}
   }
@@ -3102,6 +3656,7 @@
   }
 
   document.getElementById('btnCloseEdPanel').addEventListener('click', function(){
+    stopEdTail();
     setEdMax(false);
     edPanel.classList.remove('open');
   });
