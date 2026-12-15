@@ -11,22 +11,55 @@ process.on("uncaughtException", (err) => {
 
 const express = require("express");
 
-function getAppVersion() {
+// =========================================================================
+// VERSIÓN Y COMMIT EN CACHÉ (antes se ejecutaba `git` de forma síncrona en CADA petición,
+// bloqueando todo el servidor ~90 ms por cada página, fetch o actualización en vivo)
+// =========================================================================
+const VERSION_FALLBACK = "2.12.29";
+const versionInfo = { version: VERSION_FALLBACK, commit: "", refreshedAt: 0, refreshing: false };
+
+function leerVersionPackage() {
   try {
-    delete require.cache[require.resolve("./package.json")];
-    return require("./package.json").version || "2.12.28";
-  } catch(e) {
-    return "2.12.28";
-  }
+    const raw = require("fs").readFileSync(require("path").join(__dirname, "package.json"), "utf8");
+    versionInfo.version = JSON.parse(raw).version || VERSION_FALLBACK;
+  } catch (_) {}
+}
+
+function refrescarVersionInfo() {
+  if (versionInfo.refreshing) return;
+  versionInfo.refreshing = true;
+  leerVersionPackage();
+  require("child_process").execFile(
+    "git",
+    ["rev-parse", "--short", "HEAD"],
+    { cwd: __dirname, timeout: 4000, windowsHide: true },
+    (err, stdout) => {
+      if (!err && stdout) versionInfo.commit = String(stdout).trim();
+      versionInfo.refreshedAt = Date.now();
+      versionInfo.refreshing = false;
+    }
+  );
+}
+
+// Carga inicial síncrona (una sola vez al arrancar) para que la primera página ya muestre el commit
+leerVersionPackage();
+try {
+  versionInfo.commit = require("child_process")
+    .execSync("git rev-parse --short HEAD", { cwd: __dirname, timeout: 3000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"] })
+    .toString()
+    .trim();
+} catch (_) {}
+versionInfo.refreshedAt = Date.now();
+
+function getAppVersion() {
+  // Refresco en segundo plano (no bloqueante) como máximo cada 30 s
+  if (Date.now() - versionInfo.refreshedAt > 30000) refrescarVersionInfo();
+  return versionInfo.version;
 }
 
 function getGitCommit() {
-  try {
-    const { execSync } = require("child_process");
-    return execSync("git rev-parse --short HEAD", { cwd: __dirname, timeout: 2000 }).toString().trim();
-  } catch(e) {
-    return "";
-  }
+  if (Date.now() - versionInfo.refreshedAt > 30000) refrescarVersionInfo();
+  return versionInfo.commit;
 }
 
 const compression = require("compression");
@@ -172,8 +205,25 @@ app.use(
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
-// Cache de plantillas compiladas en memoria (evita leer y compilar disco en cada petición)
-app.set("view cache", false);
+// Cache de plantillas compiladas en memoria (evita leer y compilar ~500 KB de EJS en cada petición).
+// Se invalida sola al guardar cualquier archivo de /views, así los cambios visuales se ven con Ctrl + F5 sin reiniciar.
+app.set("view cache", true);
+try {
+  const ejsLib = require("ejs");
+  let clearTimer = null;
+  fs.watch(path.join(__dirname, "views"), { recursive: true }, () => {
+    clearTimeout(clearTimer);
+    clearTimer = setTimeout(() => {
+      try {
+        ejsLib.clearCache();
+        if (app.cache) Object.keys(app.cache).forEach((k) => delete app.cache[k]);
+      } catch (_) {}
+    }, 120);
+  });
+} catch (e) {
+  console.warn("No se pudo vigilar /views; se desactiva la caché de plantillas:", e.message);
+  app.set("view cache", false);
+}
 
 app.use(expressLayouts);
 app.set("layout", "layout");
@@ -199,12 +249,65 @@ app.get("/xlsx.min.js", (req, res) => {
   res.sendFile(require.resolve("xlsx/dist/xlsx.full.min.js"));
 });
 
+// Store de sesiones PostgreSQL con caché en memoria:
+// - get(): reutiliza la sesión leída hace < 5 s (evita 1 SELECT por cada fetch/polling)
+// - touch(): renueva la expiración en BD como máximo 1 vez por minuto (evita 1 UPDATE por cada petición)
+// - set()/destroy(): actualizan/invalidan la caché al instante (login, logout y flashes siguen exactos)
+const sessionStore = new pgSession({
+  pool,
+  createTableIfMissing: true,
+});
+(function aplicarCacheSesiones(store) {
+  const cache = new Map(); // sid -> { json, at }
+  const lastTouch = new Map(); // sid -> timestamp
+  const GET_TTL = 5000;
+  const TOUCH_EVERY = 60000;
+  const origGet = store.get.bind(store);
+  const origSet = store.set.bind(store);
+  const origDestroy = store.destroy.bind(store);
+  const origTouch = store.touch ? store.touch.bind(store) : null;
+
+  store.get = function (sid, cb) {
+    const hit = cache.get(sid);
+    if (hit && Date.now() - hit.at < GET_TTL) {
+      try { return cb(null, JSON.parse(hit.json)); } catch (_) {}
+    }
+    origGet(sid, (err, sess) => {
+      if (!err && sess) cache.set(sid, { json: JSON.stringify(sess), at: Date.now() });
+      else cache.delete(sid);
+      cb(err, sess);
+    });
+  };
+  store.set = function (sid, sess, cb) {
+    try { cache.set(sid, { json: JSON.stringify(sess), at: Date.now() }); } catch (_) { cache.delete(sid); }
+    lastTouch.set(sid, Date.now());
+    origSet(sid, sess, cb);
+  };
+  store.destroy = function (sid, cb) {
+    cache.delete(sid);
+    lastTouch.delete(sid);
+    origDestroy(sid, cb);
+  };
+  if (origTouch) {
+    store.touch = function (sid, sess, cb) {
+      const now = Date.now();
+      const prev = lastTouch.get(sid) || 0;
+      if (now - prev < TOUCH_EVERY) return cb && cb(null);
+      lastTouch.set(sid, now);
+      origTouch(sid, sess, cb);
+    };
+  }
+  // Limpieza periódica de entradas viejas para no acumular memoria
+  setInterval(() => {
+    const limite = Date.now() - 10 * 60 * 1000;
+    for (const [k, v] of cache) if (v.at < limite) cache.delete(k);
+    for (const [k, v] of lastTouch) if (v < limite) lastTouch.delete(k);
+  }, 5 * 60 * 1000).unref();
+})(sessionStore);
+
 app.use(
   session({
-    store: new pgSession({
-      pool,
-      createTableIfMissing: true,
-    }),
+    store: sessionStore,
     secret: process.env.SESSION_SECRET || "cambia-esto",
     resave: false,
     saveUninitialized: false,
