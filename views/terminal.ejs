@@ -964,10 +964,22 @@
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
   }
 
-  /* Columna central: Editor de archivos con pestañas (arriba) + Terminal (abajo) */
+  /* Columna central: Editor de logs/archivos + Divisor arrastrable + Consola (Lado a lado o Arriba/Abajo) */
   .term-center-col {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .term-center-col.layout-side {
+    flex-direction: row;
+  }
+  .term-console-col {
+    flex: 1 1 0;
+    min-width: 240px;
+    min-height: 140px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -975,30 +987,73 @@
   .term-editor-panel {
     display: none;
     flex-direction: column;
-    height: 48%;
-    min-height: 210px;
-    border-bottom: 2px solid rgba(var(--accent-rgb, 56, 189, 248), 0.35);
+    flex: 0 0 var(--ed-size, 50%);
+    min-height: 150px;
+    min-width: 240px;
     background: #0a0d16;
     overflow: hidden;
   }
   .term-editor-panel.open {
     display: flex;
   }
+  .term-ed-resizer {
+    display: none;
+    flex: 0 0 6px;
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.14);
+    position: relative;
+    z-index: 5;
+    transition: background 0.15s ease;
+    cursor: row-resize;
+  }
+  .term-ed-resizer::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 36px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.55);
+  }
+  .term-center-col.layout-side .term-ed-resizer {
+    cursor: col-resize;
+  }
+  .term-center-col.layout-side .term-ed-resizer::after {
+    width: 2px;
+    height: 36px;
+  }
+  .term-ed-resizer:hover,
+  .term-ed-resizer.dragging {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.42);
+  }
+  .term-editor-panel.open + .term-ed-resizer {
+    display: block;
+  }
+  .term-center-col.ed-max .term-editor-panel.open {
+    flex: 1 1 auto !important;
+  }
+  .term-center-col.ed-max .term-ed-resizer,
+  .term-center-col.ed-max .term-console-col {
+    display: none !important;
+  }
   .term-ed-tabsbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 5px 10px;
+    gap: 6px;
+    padding: 5px 8px;
     background: #121726;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
   }
   .term-ed-tabs {
     display: flex;
     align-items: center;
     gap: 4px;
     overflow-x: auto;
-    flex: 1 1 auto;
+    flex: 1 1 120px;
+    min-width: 0;
   }
   .term-ed-tab {
     display: inline-flex;
@@ -1036,14 +1091,18 @@
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    padding: 12px 16px !important;
+    padding: 12px 14px !important;
     font-family: Consolas, 'Cascadia Code', var(--mono), monospace !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
     line-height: 1.55 !important;
     white-space: pre !important;
     overflow: auto !important;
     tab-size: 4 !important;
     margin: 0 !important;
+  }
+  .term-ed-ta.wrap-on {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
   }
   .term-ed-foot {
     display: flex;
@@ -1251,39 +1310,45 @@
         <div class="term-exp-list" id="termExpList"></div>
       </div>
 
-      <!-- Centro: Editor de archivos en pestañas (arriba) + Consolas interactivas (abajo) -->
-      <div class="term-center-col">
+      <!-- Centro: Editor de logs/archivos + Divisor arrastrable + Consolas interactivas -->
+      <div class="term-center-col layout-side" id="termCenterCol">
         <div class="term-editor-panel" id="termEditorPanel">
           <div class="term-ed-tabsbar">
             <div class="term-ed-tabs" id="termEdTabs"></div>
-            <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
-              <input type="text" class="term-filter-inp" id="termEdLogFilter" placeholder="🔍 Filtrar logs (ej. ERROR)" style="width:185px !important;">
-              <button type="button" class="term-btn" id="btnReloadEdFile" title="Recargar archivo desde disco (ideal para ver logs nuevos)">🔄 Recargar</button>
+            <div style="display:inline-flex; align-items:center; gap:5px; flex-shrink:0; flex-wrap:wrap;">
+              <input type="text" class="term-filter-inp" id="termEdLogFilter" placeholder="🔍 Filtrar logs (ej. ERROR)" style="width:155px !important;">
+              <button type="button" class="term-btn active" id="btnEdWrap" title="Ajustar líneas largas (Word Wrap)" style="padding:0 7px !important;">↩</button>
+              <button type="button" class="term-btn" id="btnEdLayout" title="Cambiar distribución: Lado a lado / Arriba y abajo">⬓ Arriba</button>
+              <button type="button" class="term-btn" id="btnEdMax" title="Expandir el log a pantalla completa del área central" style="padding:0 7px !important;">⤢</button>
+              <button type="button" class="term-btn" id="btnReloadEdFile" title="Recargar archivo desde disco (ideal para ver logs nuevos)" style="padding:0 8px !important;">🔄</button>
               <button type="button" class="term-btn active" id="btnSaveEdFile" title="Guardar cambios en disco (Ctrl + S)">💾 Guardar</button>
-              <button type="button" class="term-btn" id="btnCloseEdPanel" title="Ocultar editor de archivos">✕</button>
+              <button type="button" class="term-btn" id="btnCloseEdPanel" title="Ocultar editor de archivos" style="padding:0 7px !important;">✕</button>
             </div>
           </div>
-          <textarea class="term-ed-ta" id="termEdTextarea" spellcheck="false" autocomplete="off"></textarea>
+          <textarea class="term-ed-ta wrap-on" id="termEdTextarea" spellcheck="false" autocomplete="off"></textarea>
           <div class="term-ed-foot">
             <span id="termEdPath"></span>
             <span id="termEdStatus">Ctrl + S para guardar</span>
           </div>
         </div>
-        <div class="term-panes" id="termPanes"></div>
-        <!-- Barra inferior profesional de búsqueda en consola -->
-        <div class="term-find-bar" id="termFindBar">
-          <div class="term-find-box">
-            <span class="term-find-ico">🔍</span>
-            <input type="text" class="term-find-inp" id="termFindInput" placeholder="Buscar en la consola… (ej. ERROR, Pedido, SELECT)" autocomplete="off" spellcheck="false">
-            <span class="term-find-count" id="termFindCount">0 / 0</span>
-            <span class="term-find-kbd">Ctrl+F</span>
-          </div>
-          <div class="term-find-controls">
-            <button type="button" class="term-find-btn" id="btnFindPrev" title="Coincidencia anterior (Shift + Enter)">▲</button>
-            <button type="button" class="term-find-btn" id="btnFindNext" title="Siguiente coincidencia (Enter)">▼</button>
-            <button type="button" class="term-find-btn" id="btnFindCase" title="Coincidir mayúsculas y minúsculas">Aa</button>
-            <button type="button" class="term-find-btn" id="btnFindOnly" title="Mostrar únicamente las líneas que coincidan">⚡ Filtrar</button>
-            <button type="button" class="term-find-btn" id="btnFindClear" title="Limpiar búsqueda (Esc)" style="display:none;">✕</button>
+        <div class="term-ed-resizer" id="termEdResizer" title="Arrastra para agrandar o reducir el panel de logs"></div>
+        <div class="term-console-col" id="termConsoleCol">
+          <div class="term-panes" id="termPanes"></div>
+          <!-- Barra inferior profesional de búsqueda en consola -->
+          <div class="term-find-bar" id="termFindBar">
+            <div class="term-find-box">
+              <span class="term-find-ico">🔍</span>
+              <input type="text" class="term-find-inp" id="termFindInput" placeholder="Buscar en la consola… (ej. ERROR, Pedido, SELECT)" autocomplete="off" spellcheck="false">
+              <span class="term-find-count" id="termFindCount">0 / 0</span>
+              <span class="term-find-kbd">Ctrl+F</span>
+            </div>
+            <div class="term-find-controls">
+              <button type="button" class="term-find-btn" id="btnFindPrev" title="Coincidencia anterior (Shift + Enter)">▲</button>
+              <button type="button" class="term-find-btn" id="btnFindNext" title="Siguiente coincidencia (Enter)">▼</button>
+              <button type="button" class="term-find-btn" id="btnFindCase" title="Coincidir mayúsculas y minúsculas">Aa</button>
+              <button type="button" class="term-find-btn" id="btnFindOnly" title="Mostrar únicamente las líneas que coincidan">⚡ Filtrar</button>
+              <button type="button" class="term-find-btn" id="btnFindClear" title="Limpiar búsqueda (Esc)" style="display:none;">✕</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2819,6 +2884,7 @@
   function renderEdTabs() {
     edTabsEl.innerHTML = '';
     if (!openFiles.length) {
+      if (typeof setEdMax === 'function') setEdMax(false);
       edPanel.classList.remove('open');
       return;
     }
@@ -2950,7 +3016,93 @@
     } catch (_) {}
   });
   document.getElementById('btnSaveEdFile').addEventListener('click', saveActiveFile);
+
+  // Distribución inteligente del panel de Logs/Archivos vs Consola (Lado a lado / Arriba-Abajo / Expandir / Redimensionar)
+  var elCenterCol = document.getElementById('termCenterCol');
+  var elEdResizer = document.getElementById('termEdResizer');
+  var btnEdLayout = document.getElementById('btnEdLayout');
+  var btnEdMax = document.getElementById('btnEdMax');
+  var btnEdWrap = document.getElementById('btnEdWrap');
+
+  function applyEdLayout(mode) {
+    var isSide = mode !== 'stack';
+    if (elCenterCol) elCenterCol.classList.toggle('layout-side', isSide);
+    if (btnEdLayout) {
+      btnEdLayout.textContent = isSide ? '⬓ Arriba' : '◫ Lado a lado';
+      btnEdLayout.title = isSide
+        ? 'Cambiar a vista Arriba / Abajo (logs arriba y consola abajo)'
+        : 'Cambiar a vista Lado a lado (logs a la izquierda y consola a la derecha a altura completa)';
+    }
+    try { localStorage.setItem('boveda-term-ed-layout', isSide ? 'side' : 'stack'); } catch (_) {}
+  }
+  function applyEdWrap(on) {
+    edTa.classList.toggle('wrap-on', !!on);
+    if (btnEdWrap) btnEdWrap.classList.toggle('active', !!on);
+    try { localStorage.setItem('boveda-term-ed-wrap', on ? '1' : '0'); } catch (_) {}
+  }
+  function setEdMax(on) {
+    if (!elCenterCol) return;
+    elCenterCol.classList.toggle('ed-max', !!on);
+    if (btnEdMax) {
+      btnEdMax.textContent = on ? '⤡' : '⤢';
+      btnEdMax.classList.toggle('active', !!on);
+      btnEdMax.title = on ? 'Restaurar vista compartida con la consola' : 'Expandir el log a toda el área central';
+    }
+  }
+  try {
+    applyEdLayout(localStorage.getItem('boveda-term-ed-layout') || 'side');
+    applyEdWrap(localStorage.getItem('boveda-term-ed-wrap') !== '0');
+    var savedSz = parseFloat(localStorage.getItem('boveda-term-ed-size') || '');
+    if (savedSz >= 20 && savedSz <= 80) edPanel.style.setProperty('--ed-size', savedSz + '%');
+  } catch (_) {}
+
+  if (btnEdLayout) {
+    btnEdLayout.addEventListener('click', function(){
+      setEdMax(false);
+      var isSide = elCenterCol && elCenterCol.classList.contains('layout-side');
+      applyEdLayout(isSide ? 'stack' : 'side');
+    });
+  }
+  if (btnEdMax) {
+    btnEdMax.addEventListener('click', function(){
+      setEdMax(!(elCenterCol && elCenterCol.classList.contains('ed-max')));
+    });
+  }
+  if (btnEdWrap) {
+    btnEdWrap.addEventListener('click', function(){
+      applyEdWrap(!edTa.classList.contains('wrap-on'));
+    });
+  }
+  if (elEdResizer && elCenterCol) {
+    elEdResizer.addEventListener('mousedown', function(ev){
+      ev.preventDefault();
+      var isSide = elCenterCol.classList.contains('layout-side');
+      var rect = elCenterCol.getBoundingClientRect();
+      elEdResizer.classList.add('dragging');
+      document.body.style.cursor = isSide ? 'col-resize' : 'row-resize';
+      document.body.style.userSelect = 'none';
+      function onMove(e) {
+        var pct = isSide
+          ? ((e.clientX - rect.left) / rect.width) * 100
+          : ((e.clientY - rect.top) / rect.height) * 100;
+        pct = Math.max(20, Math.min(80, pct));
+        edPanel.style.setProperty('--ed-size', pct.toFixed(1) + '%');
+        try { localStorage.setItem('boveda-term-ed-size', pct.toFixed(1)); } catch (_) {}
+      }
+      function onUp() {
+        elEdResizer.classList.remove('dragging');
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      }
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+  }
+
   document.getElementById('btnCloseEdPanel').addEventListener('click', function(){
+    setEdMax(false);
     edPanel.classList.remove('open');
   });
 
