@@ -1403,7 +1403,66 @@ actualizarVistaFirma();
     });
   });
 
+  function sugerirNombreZip() {
+    var l = leerL() || {};
+    var a = leerA() || {};
+    var ciudad = String(l.ciudad || a.ciudad || '').trim();
+    var empresa = String(l.empresa || a.empresa || '').trim();
+    var fecha = String(l.fecha || a.fecha || new Date().toISOString().slice(0, 10)).trim();
+    var partes = ['Viaticos'];
+    if (ciudad) partes.push(ciudad);
+    else if (empresa) partes.push(empresa);
+    if (fecha) partes.push(fecha);
+    return partes.join('_').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 80) || 'Paquete_Viaticos';
+  }
+
+  function pedirNombreZip(sugerido) {
+    return new Promise(function(resolve){
+      var bg = document.createElement('div');
+      bg.style.cssText = 'position:fixed; inset:0; z-index:2147483640; background:rgba(4,6,12,0.74); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:16px;';
+      bg.innerHTML =
+        '<div style="width:100%; max-width:440px; background:#111520; border:1px solid rgba(16,185,129,0.5); border-radius:16px; padding:18px 20px; box-shadow:0 24px 60px rgba(0,0,0,0.78); color:var(--text);">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+            '<strong style="font-size:14.5px; color:#f8fafc;">📦 Nombre del archivo comprimido</strong>' +
+            '<button type="button" id="vtZipModX" style="background:none; border:none; color:#94a3b8; font-size:15px; cursor:pointer; padding:2px 6px;">✕</button>' +
+          '</div>' +
+          '<div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Escribe el nombre con el que deseas descargar la carpeta <code>.zip</code>:</div>' +
+          '<div style="display:flex; align-items:center; gap:0; border-radius:10px; overflow:hidden; border:1px solid rgba(16,185,129,0.45); background:#080c15;">' +
+            '<input type="text" id="vtZipModInp" style="flex:1 1 auto; min-width:0; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important; color:#f8fafc !important; padding:9px 11px !important; margin:0 !important; font-size:13px !important; font-family:var(--mono) !important;">' +
+            '<span style="padding:0 11px; font-family:var(--mono); font-size:12.5px; font-weight:800; color:#34d399; background:rgba(16,185,129,0.12); height:38px; display:inline-flex; align-items:center; border-left:1px solid rgba(16,185,129,0.25);">.zip</span>' +
+          '</div>' +
+          '<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">' +
+            '<button type="button" id="vtZipModCancel" style="padding:7px 14px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.05); color:#cbd5e1; font-weight:700; font-size:12px; cursor:pointer;">Cancelar</button>' +
+            '<button type="button" id="vtZipModOk" style="padding:7px 15px; border-radius:9px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#042014; font-weight:800; font-size:12.5px; cursor:pointer;">📦 Descargar .ZIP</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(bg);
+      var inpEl = bg.querySelector('#vtZipModInp');
+      inpEl.value = sugerido;
+      setTimeout(function(){ inpEl.focus(); inpEl.select(); }, 20);
+
+      function cerrar(val) {
+        bg.remove();
+        resolve(val);
+      }
+      function confirmar() {
+        var raw = String(inpEl.value || '').trim().replace(/\.zip$/i, '').replace(/[\\/:*?"<>|]+/g, '').trim();
+        cerrar((raw || sugerido || 'Paquete_Viaticos') + '.zip');
+      }
+      bg.querySelector('#vtZipModX').addEventListener('click', function(){ cerrar(null); });
+      bg.querySelector('#vtZipModCancel').addEventListener('click', function(){ cerrar(null); });
+      bg.querySelector('#vtZipModOk').addEventListener('click', confirmar);
+      bg.addEventListener('click', function(ev){ if (ev.target === bg) cerrar(null); });
+      inpEl.addEventListener('keydown', function(ev){
+        if (ev.key === 'Enter') { ev.preventDefault(); confirmar(); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); cerrar(null); }
+      });
+    });
+  }
+
   btnZip.addEventListener('click', async function(){
+    var nombreElegido = await pedirNombreZip(sugerirNombreZip());
+    if (!nombreElegido) return;
     var prev = btnZip.textContent;
     btnZip.disabled = true;
     btnZip.textContent = '⏳ Empaquetando carpeta .ZIP…';
@@ -1423,9 +1482,7 @@ actualizarVistaFirma();
         throw new Error(errJ.error || 'No se pudo generar el ZIP');
       }
       var blob = await res.blob();
-      var cd = res.headers.get('content-disposition') || '';
-      var m = /filename="?([^"]+)"?/i.exec(cd);
-      var fname = m ? m[1] : 'Paquete_Viaticos.zip';
+      var fname = nombreElegido;
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = fname;
