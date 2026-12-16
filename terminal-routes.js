@@ -174,6 +174,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       shell: s.shell,
       running: !!s.proc,
       command: s.currentCommand || "",
+      lastCommand: s.lastCommand || s.currentCommand || "",
       errorCount: s.errorCount || 0,
       lastError: s.lastError || "",
       lastLines: s.buffer.slice(-25),
@@ -321,6 +322,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     }
 
     sess.currentCommand = rawCmd;
+    sess.lastCommand = rawCmd;
     sess.errorCount = 0;
     sess.lastError = "";
     sendEvent(sess, "status", { running: true, command: rawCmd });
@@ -445,6 +447,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         shell: sess.shell,
         running: !!sess.proc,
         command: sess.currentCommand || "",
+        lastCommand: sess.lastCommand || sess.currentCommand || "",
         buffer: sess.buffer,
       })}\n\n`
     );
