@@ -2440,6 +2440,104 @@
     border-radius: 999px !important;
     box-shadow: 0 0 14px rgba(var(--accent-rgb, 16, 185, 129), 0.3) !important;
   }
+
+  /* ======================================================================
+     SINCRONIZACIÓN DE GRÁFICOS (BARRAS Y DONA) CON LINEAR / BENTO / METAL / OLED
+     ====================================================================== */
+  /* 1. LINEAR */
+  #topFrecuentesRibbon.cstyle-linear .tfr-bar-row,
+  #topFrecuentesRibbon.cstyle-linear .tfr-leg-item {
+    background: linear-gradient(175deg, #151821 0%, #0d0f15 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+  #topFrecuentesRibbon.cstyle-linear .tfr-donut-center {
+    background: #10131c !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  }
+  #topFrecuentesRibbon.cstyle-linear .tfr-mini-copy {
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.14) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.45) !important;
+    color: var(--accent) !important;
+    border-radius: 8px !important;
+  }
+
+  /* 2. BENTO */
+  #topFrecuentesRibbon.cstyle-bento .tfr-bar-row,
+  #topFrecuentesRibbon.cstyle-bento .tfr-leg-item {
+    background:
+      radial-gradient(220px circle at 0% 0%, rgba(var(--accent-rgb, 16, 185, 129), 0.24), transparent 64%),
+      radial-gradient(180px circle at 100% 100%, rgba(var(--accent-rgb, 16, 185, 129), 0.12), transparent 60%),
+      linear-gradient(155deg, rgba(28, 32, 44, 0.88), rgba(12, 15, 23, 0.95)) !important;
+    border: 1px solid rgba(var(--accent-rgb, 16, 185, 129), 0.3) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  }
+  #topFrecuentesRibbon.cstyle-bento .tfr-donut-center {
+    background: radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb, 16, 185, 129), 0.28), rgba(12, 15, 23, 0.95)) !important;
+    border: 1px solid rgba(var(--accent-rgb, 16, 185, 129), 0.45) !important;
+    box-shadow: 0 0 24px rgba(var(--accent-rgb, 16, 185, 129), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  }
+  #topFrecuentesRibbon.cstyle-bento .tfr-mini-copy {
+    background: linear-gradient(135deg, var(--p1, var(--accent)), var(--p2, var(--accent))) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
+    border-radius: 11px !important;
+    box-shadow: 0 4px 14px rgba(var(--accent-rgb, 16, 185, 129), 0.35) !important;
+  }
+
+  /* 3. METAL */
+  #topFrecuentesRibbon.cstyle-metal .tfr-bar-row,
+  #topFrecuentesRibbon.cstyle-metal .tfr-leg-item {
+    background:
+      repeating-linear-gradient(125deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px),
+      linear-gradient(135deg, #272c38 0%, #13161e 48%, #202531 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-left: 5px solid var(--bar-col, var(--seg-col, var(--accent))) !important;
+    border-radius: 11px !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  }
+  #topFrecuentesRibbon.cstyle-metal .tfr-bar-row::before,
+  #topFrecuentesRibbon.cstyle-metal .tfr-leg-item::before {
+    display: none !important;
+  }
+  #topFrecuentesRibbon.cstyle-metal .tfr-donut-center {
+    background: linear-gradient(135deg, #272c38, #13161e) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+  }
+  #topFrecuentesRibbon.cstyle-metal .tfr-mini-copy {
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.15) !important;
+    border-color: rgba(var(--accent-rgb, 16, 185, 129), 0.45) !important;
+    color: var(--accent) !important;
+  }
+
+  /* 4. OLED */
+  #topFrecuentesRibbon.cstyle-oled .tfr-bar-row,
+  #topFrecuentesRibbon.cstyle-oled .tfr-leg-item {
+    background: #000000 !important;
+    border: 1.5px solid rgba(var(--accent-rgb, 16, 185, 129), 0.36) !important;
+    border-radius: 15px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.88), inset 0 0 18px rgba(var(--accent-rgb, 16, 185, 129), 0.06) !important;
+  }
+  #topFrecuentesRibbon.cstyle-oled .tfr-bar-row:hover,
+  #topFrecuentesRibbon.cstyle-oled .tfr-leg-item:hover,
+  #topFrecuentesRibbon.cstyle-oled .tfr-leg-item.hl {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 1px var(--accent), 0 14px 36px rgba(0, 0, 0, 0.95), 0 0 26px rgba(var(--accent-rgb, 16, 185, 129), 0.38) !important;
+  }
+  #topFrecuentesRibbon.cstyle-oled .tfr-donut-center {
+    background: #000000 !important;
+    border: 1.5px solid var(--accent) !important;
+    box-shadow: 0 0 20px rgba(var(--accent-rgb, 16, 185, 129), 0.32) !important;
+  }
+  #topFrecuentesRibbon.cstyle-oled .tfr-mini-copy {
+    background: rgba(var(--accent-rgb, 16, 185, 129), 0.18) !important;
+    border: 1.5px solid var(--accent) !important;
+    color: #ffffff !important;
+    border-radius: 999px !important;
+    box-shadow: 0 0 14px rgba(var(--accent-rgb, 16, 185, 129), 0.3) !important;
+  }
   .edit-modal-head {
     display: flex;
     align-items: center;
