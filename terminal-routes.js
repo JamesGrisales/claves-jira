@@ -648,7 +648,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
     }
   });
 
-  // Detener proceso actual (Ctrl+C / taskkill árbol)
+  // Detener proceso actual (Ctrl+C / taskkill árbol — espera a que termine de cerrar para liberar el puerto antes de relanzar)
   app.post("/api/terminal/kill/:id", requireLogin, onlyLocalhost, (req, res) => {
     const sess = sessions.get(req.params.id);
     if (!sess) return res.status(404).json({ ok: false, error: "Sesión no encontrada" });
@@ -656,9 +656,14 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       const p = sess.proc;
       sess.proc = null;
       sess.currentCommand = "";
-      killProcessTree(p);
       sendEvent(sess, "out", { stream: "warn", text: "\n^C Proceso detenido por el usuario.\n" });
       sendEvent(sess, "status", { running: false, code: 130 });
+      if (process.platform === "win32" && p && p.pid) {
+        return execFile("taskkill", ["/PID", String(p.pid), "/T", "/F"], { windowsHide: true, timeout: 4000 }, () => {
+          res.json({ ok: true });
+        });
+      }
+      try { p.kill("SIGKILL"); } catch (_) {}
     }
     res.json({ ok: true });
   });
