@@ -1547,12 +1547,161 @@
     transition: width 0.5s ease;
   }
 
+  /* Vista Gráfico de Columnas Verticales */
+  .tfr-cols-wrap {
+    display: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 10px 4px 2px;
+    align-items: end;
+  }
+  .tfr-col-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 10px 10px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(15, 23, 42, 0.35) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tfr-col-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.5);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+  }
+  .tfr-col-stage {
+    width: 100%;
+    height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 5px;
+    position: relative;
+    background: repeating-linear-gradient(180deg, rgba(148, 163, 184, 0.08) 0 1px, transparent 1px 28px);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 8px 8px 0 0;
+    padding-top: 4px;
+  }
+  .tfr-col-val {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .tfr-col-pillar {
+    width: 38px;
+    border-radius: 9px 9px 3px 3px;
+    position: relative;
+    overflow: hidden;
+    transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 16px rgba(var(--accent-rgb, 56, 189, 248), 0.32);
+  }
+  .tfr-col-pillar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, transparent 45%);
+  }
+  .tfr-col-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text);
+    text-align: center;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Vista Medidores Radiales (Gauges KPI) */
+  .tfr-gauges-wrap {
+    display: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 8px 2px 2px;
+  }
+  .tfr-gauge-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 10px 10px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(15, 23, 42, 0.35) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tfr-gauge-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.5);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+  }
+  .tfr-gauge-svg {
+    width: 126px;
+    height: 76px;
+    overflow: visible;
+  }
+  .tfr-gauge-val {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 900;
+    fill: var(--text);
+  }
+  .tfr-gauge-sub {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    fill: var(--muted);
+  }
+
+  /* Vista Radar SVG */
+  .tfr-radar-wrap {
+    display: none;
+    grid-template-columns: 210px 1fr;
+    align-items: center;
+    gap: 20px;
+    padding: 8px 10px 2px;
+  }
+  .tfr-radar-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 196px;
+    height: 176px;
+    margin: 0 auto;
+  }
+  .tfr-radar-svg {
+    width: 196px;
+    height: 176px;
+    overflow: visible;
+  }
+  .tfr-radar-dot {
+    cursor: pointer;
+    transition: r 0.18s ease, filter 0.18s ease;
+  }
+  .tfr-radar-dot:hover {
+    filter: drop-shadow(0 0 8px currentColor);
+  }
+
   /* Alternancia de modos dentro de #topFrecuentesRibbon */
   #topFrecuentesRibbon.mode-bars #tfrGrid { display: none !important; }
   #topFrecuentesRibbon.mode-bars #tfrBarsWrap { display: flex !important; }
   #topFrecuentesRibbon.mode-donut #tfrGrid { display: none !important; }
   #topFrecuentesRibbon.mode-donut #tfrDonutWrap { display: grid !important; }
+  #topFrecuentesRibbon.mode-cols #tfrGrid { display: none !important; }
+  #topFrecuentesRibbon.mode-cols #tfrColsWrap { display: grid !important; }
+  #topFrecuentesRibbon.mode-gauges #tfrGrid { display: none !important; }
+  #topFrecuentesRibbon.mode-gauges #tfrGaugesWrap { display: grid !important; }
+  #topFrecuentesRibbon.mode-radar #tfrGrid { display: none !important; }
+  #topFrecuentesRibbon.mode-radar #tfrRadarWrap { display: grid !important; }
 
+  @media (max-width: 900px) {
+    .tfr-cols-wrap, .tfr-gauges-wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tfr-radar-wrap { grid-template-columns: 1fr; }
+  }
   @media (max-width: 780px) {
     .tfr-bar-row { grid-template-columns: 28px 1fr auto; }
     .tfr-bar-track, .tfr-bar-val { display: none; }
@@ -1572,7 +1721,10 @@
       <div class="tfr-style-sw" id="tfrStyleSwitcher" title="Cambiar estilo visual de Empresas Más Frecuentes">
         <button type="button" class="tfr-style-btn active" data-tfr-mode="cards">⊞ Tarjetas</button>
         <button type="button" class="tfr-style-btn" data-tfr-mode="bars">📊 Barras</button>
+        <button type="button" class="tfr-style-btn" data-tfr-mode="cols">📶 Columnas</button>
         <button type="button" class="tfr-style-btn" data-tfr-mode="donut">🍩 Dona</button>
+        <button type="button" class="tfr-style-btn" data-tfr-mode="gauges">🎯 Medidores</button>
+        <button type="button" class="tfr-style-btn" data-tfr-mode="radar">🕸️ Radar</button>
       </div>
     </div>
   </div>
@@ -1607,8 +1759,14 @@
   </div>
   <!-- Vista alternativa 1: Gráfico de Barras interactivo -->
   <div class="tfr-bars-wrap" id="tfrBarsWrap"></div>
-  <!-- Vista alternativa 2: Gráfico de Dona interactivo -->
+  <!-- Vista alternativa 2: Gráfico de Columnas verticales -->
+  <div class="tfr-cols-wrap" id="tfrColsWrap"></div>
+  <!-- Vista alternativa 3: Gráfico de Dona interactivo -->
   <div class="tfr-donut-wrap" id="tfrDonutWrap"></div>
+  <!-- Vista alternativa 4: Medidores Radiales KPI -->
+  <div class="tfr-gauges-wrap" id="tfrGaugesWrap"></div>
+  <!-- Vista alternativa 5: Gráfico Radar SVG -->
+  <div class="tfr-radar-wrap" id="tfrRadarWrap"></div>
 </div>
 <script>
 (function(){
@@ -1620,9 +1778,18 @@
     'linear-gradient(90deg, #7c3aed, #c084fc)',
     'linear-gradient(90deg, #d97706, #fbbf24)'
   ];
+  var VGRADIENTS = [
+    'linear-gradient(180deg, var(--accent, #38bdf8), rgba(var(--accent-rgb, 56, 189, 248), 0.45))',
+    'linear-gradient(180deg, #34d399, #059669)',
+    'linear-gradient(180deg, #c084fc, #7c3aed)',
+    'linear-gradient(180deg, #fbbf24, #d97706)'
+  ];
   var ribbon = document.getElementById('topFrecuentesRibbon');
   var barsWrap = document.getElementById('tfrBarsWrap');
+  var colsWrap = document.getElementById('tfrColsWrap');
   var donutWrap = document.getElementById('tfrDonutWrap');
+  var gaugesWrap = document.getElementById('tfrGaugesWrap');
+  var radarWrap = document.getElementById('tfrRadarWrap');
   var sw = document.getElementById('tfrStyleSwitcher');
   var currentData = INITIAL_TOP.slice();
 
@@ -1632,10 +1799,10 @@
 
   function applyTfrMode(mode) {
     if (!ribbon) return;
-    var m = (mode === 'bars' || mode === 'donut') ? mode : 'cards';
-    ribbon.classList.remove('mode-bars', 'mode-donut');
-    if (m === 'bars') ribbon.classList.add('mode-bars');
-    if (m === 'donut') ribbon.classList.add('mode-donut');
+    var valid = ['cards', 'bars', 'cols', 'donut', 'gauges', 'radar'];
+    var m = valid.indexOf(mode) >= 0 ? mode : 'cards';
+    ribbon.classList.remove('mode-bars', 'mode-cols', 'mode-donut', 'mode-gauges', 'mode-radar');
+    if (m !== 'cards') ribbon.classList.add('mode-' + m);
     if (sw) {
       sw.querySelectorAll('.tfr-style-btn').forEach(function(b){
         b.classList.toggle('active', b.getAttribute('data-tfr-mode') === m);
@@ -1650,7 +1817,10 @@
     if (!barsWrap || !donutWrap) return;
     if (!top4.length) {
       barsWrap.innerHTML = '';
+      if (colsWrap) colsWrap.innerHTML = '';
       donutWrap.innerHTML = '';
+      if (gaugesWrap) gaugesWrap.innerHTML = '';
+      if (radarWrap) radarWrap.innerHTML = '';
       return;
     }
     var total = top4.reduce(function(acc, x){ return acc + (Number(x.copias) || 0); }, 0) || 1;
@@ -1738,6 +1908,87 @@
       el.addEventListener('mouseenter', function(){ hlIdx(idx); });
       el.addEventListener('mouseleave', function(){ hlIdx(null); });
     });
+
+    // 3. Render Columnas Verticales
+    if (colsWrap) {
+      colsWrap.innerHTML = top4.map(function(item, idx){
+        var c = Number(item.copias) || 0;
+        var hPx = Math.max(18, Math.round((c / maxC) * 78));
+        var share = Math.round((c / total) * 100);
+        var col = PALETTE[idx % 4];
+        var safeJs = String(item.empresa || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return '<div class="tfr-col-card" style="--seg-col:' + col + ';">' +
+          '<div class="tfr-col-stage">' +
+            '<span class="tfr-col-val" style="color:' + col + ';">' + c + ' <small style="opacity:0.7;font-size:10px;">(' + share + '%)</small></span>' +
+            '<div class="tfr-col-pillar" style="height:' + hPx + 'px; background:' + VGRADIENTS[idx % 4] + ';"></div>' +
+          '</div>' +
+          '<span class="tfr-col-name" title="' + escH(item.empresa) + '">' + (MEDALS[idx] || ('#' + (idx + 1))) + ' ' + escH(item.empresa) + '</span>' +
+          '<button type="button" class="tfr-mini-copy" style="width:100% !important; justify-content:center;" onclick="copiarClaveDirecta(' + item.id + ', \'' + safeJs + '\', this)">📋 Copiar clave</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    // 4. Render Medidores Radiales (Semi-Circle Gauges)
+    if (gaugesWrap) {
+      var gR = 46, gHalf = Math.PI * gR;
+      gaugesWrap.innerHTML = top4.map(function(item, idx){
+        var c = Number(item.copias) || 0;
+        var share = Math.round((c / total) * 100);
+        var fillLen = Math.max(6, (c / maxC) * gHalf);
+        var col = PALETTE[idx % 4];
+        var safeJs = String(item.empresa || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return '<div class="tfr-gauge-card" style="--seg-col:' + col + ';">' +
+          '<svg class="tfr-gauge-svg" viewBox="0 0 126 74">' +
+            '<path d="M 17 62 A 46 46 0 0 1 109 62" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="11" stroke-linecap="round"></path>' +
+            '<path d="M 17 62 A 46 46 0 0 1 109 62" fill="none" stroke="' + col + '" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + fillLen.toFixed(1) + ' ' + gHalf.toFixed(1) + '" style="filter:drop-shadow(0 0 6px ' + col + ');"></path>' +
+            '<text x="63" y="49" text-anchor="middle" class="tfr-gauge-val">' + c + '</text>' +
+            '<text x="63" y="64" text-anchor="middle" class="tfr-gauge-sub">' + share + '% DEL TOP</text>' +
+          '</svg>' +
+          '<span class="tfr-col-name" title="' + escH(item.empresa) + '">' + (MEDALS[idx] || ('#' + (idx + 1))) + ' ' + escH(item.empresa) + '</span>' +
+          '<button type="button" class="tfr-mini-copy" style="width:100% !important; justify-content:center;" onclick="copiarClaveDirecta(' + item.id + ', \'' + safeJs + '\', this)">📋 Copiar clave</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    // 5. Render Radar SVG interactivo
+    if (radarWrap) {
+      var cx = 98, cy = 88, rMax = 66;
+      var nAxes = Math.max(3, top4.length);
+      var rings = [0.33, 0.66, 1].map(function(k){
+        var pts = [];
+        for (var a = 0; a < nAxes; a++) {
+          var ang = (Math.PI * 2 * a / nAxes) - Math.PI / 2;
+          pts.push((cx + Math.cos(ang) * rMax * k).toFixed(1) + ',' + (cy + Math.sin(ang) * rMax * k).toFixed(1));
+        }
+        return '<polygon points="' + pts.join(' ') + '" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="1"></polygon>';
+      }).join('');
+      var axes = '', polyPts = [], dots = '';
+      for (var i = 0; i < nAxes; i++) {
+        var ang = (Math.PI * 2 * i / nAxes) - Math.PI / 2;
+        var ex = cx + Math.cos(ang) * rMax, ey = cy + Math.sin(ang) * rMax;
+        axes += '<line x1="' + cx + '" y1="' + cy + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '" stroke="rgba(148,163,184,0.16)" stroke-width="1"></line>';
+        var item = top4[i];
+        var ratio = item ? Math.max(0.2, (Number(item.copias) || 0) / maxC) : 0.15;
+        var px = cx + Math.cos(ang) * rMax * ratio;
+        var py = cy + Math.sin(ang) * rMax * ratio;
+        polyPts.push(px.toFixed(1) + ',' + py.toFixed(1));
+        if (item) {
+          var lx = cx + Math.cos(ang) * (rMax + 14);
+          var ly = cy + Math.sin(ang) * (rMax + 12) + 3;
+          dots += '<circle class="tfr-radar-dot" cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5" fill="' + PALETTE[i % 4] + '" style="color:' + PALETTE[i % 4] + ';"><title>' + escH(item.empresa) + ': ' + item.copias + '</title></circle>';
+          dots += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" style="font-size:10px; font-weight:800; font-family:var(--mono); fill:' + PALETTE[i % 4] + ';">#' + (i + 1) + '</text>';
+        }
+      }
+      radarWrap.innerHTML =
+        '<div class="tfr-radar-box">' +
+          '<svg class="tfr-radar-svg" viewBox="0 0 196 176">' +
+            rings + axes +
+            '<polygon points="' + polyPts.join(' ') + '" fill="rgba(var(--accent-rgb, 56, 189, 248), 0.22)" stroke="var(--accent, #38bdf8)" stroke-width="2" style="filter:drop-shadow(0 0 8px rgba(var(--accent-rgb, 56, 189, 248), 0.45));"></polygon>' +
+            dots +
+          '</svg>' +
+        '</div>' +
+        '<div class="tfr-donut-legend">' + legendHtml + '</div>';
+    }
   };
 
   if (sw) {
@@ -2442,11 +2693,13 @@
   }
 
   /* ======================================================================
-     SINCRONIZACIÓN DE GRÁFICOS (BARRAS Y DONA) CON LINEAR / BENTO / METAL / OLED
+     SINCRONIZACIÓN DE GRÁFICOS (BARRAS, COLUMNAS, DONA, MEDIDORES, RADAR) CON LINEAR / BENTO / METAL / OLED
      ====================================================================== */
   /* 1. LINEAR */
   #topFrecuentesRibbon.cstyle-linear .tfr-bar-row,
-  #topFrecuentesRibbon.cstyle-linear .tfr-leg-item {
+  #topFrecuentesRibbon.cstyle-linear .tfr-leg-item,
+  #topFrecuentesRibbon.cstyle-linear .tfr-col-card,
+  #topFrecuentesRibbon.cstyle-linear .tfr-gauge-card {
     background: linear-gradient(175deg, #151821 0%, #0d0f15 100%) !important;
     border: 1px solid rgba(255, 255, 255, 0.09) !important;
     border-radius: 12px !important;
@@ -2465,7 +2718,9 @@
 
   /* 2. BENTO */
   #topFrecuentesRibbon.cstyle-bento .tfr-bar-row,
-  #topFrecuentesRibbon.cstyle-bento .tfr-leg-item {
+  #topFrecuentesRibbon.cstyle-bento .tfr-leg-item,
+  #topFrecuentesRibbon.cstyle-bento .tfr-col-card,
+  #topFrecuentesRibbon.cstyle-bento .tfr-gauge-card {
     background:
       radial-gradient(220px circle at 0% 0%, rgba(var(--accent-rgb, 16, 185, 129), 0.24), transparent 64%),
       radial-gradient(180px circle at 100% 100%, rgba(var(--accent-rgb, 16, 185, 129), 0.12), transparent 60%),
@@ -2489,7 +2744,9 @@
 
   /* 3. METAL */
   #topFrecuentesRibbon.cstyle-metal .tfr-bar-row,
-  #topFrecuentesRibbon.cstyle-metal .tfr-leg-item {
+  #topFrecuentesRibbon.cstyle-metal .tfr-leg-item,
+  #topFrecuentesRibbon.cstyle-metal .tfr-col-card,
+  #topFrecuentesRibbon.cstyle-metal .tfr-gauge-card {
     background:
       repeating-linear-gradient(125deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px),
       linear-gradient(135deg, #272c38 0%, #13161e 48%, #202531 100%) !important;
@@ -2514,7 +2771,9 @@
 
   /* 4. OLED */
   #topFrecuentesRibbon.cstyle-oled .tfr-bar-row,
-  #topFrecuentesRibbon.cstyle-oled .tfr-leg-item {
+  #topFrecuentesRibbon.cstyle-oled .tfr-leg-item,
+  #topFrecuentesRibbon.cstyle-oled .tfr-col-card,
+  #topFrecuentesRibbon.cstyle-oled .tfr-gauge-card {
     background: #000000 !important;
     border: 1.5px solid rgba(var(--accent-rgb, 16, 185, 129), 0.36) !important;
     border-radius: 15px !important;
@@ -2522,7 +2781,9 @@
   }
   #topFrecuentesRibbon.cstyle-oled .tfr-bar-row:hover,
   #topFrecuentesRibbon.cstyle-oled .tfr-leg-item:hover,
-  #topFrecuentesRibbon.cstyle-oled .tfr-leg-item.hl {
+  #topFrecuentesRibbon.cstyle-oled .tfr-leg-item.hl,
+  #topFrecuentesRibbon.cstyle-oled .tfr-col-card:hover,
+  #topFrecuentesRibbon.cstyle-oled .tfr-gauge-card:hover {
     border-color: var(--accent) !important;
     box-shadow: 0 0 0 1px var(--accent), 0 14px 36px rgba(0, 0, 0, 0.95), 0 0 26px rgba(var(--accent-rgb, 16, 185, 129), 0.38) !important;
   }
