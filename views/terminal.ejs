@@ -2735,8 +2735,42 @@
   document.getElementById('btnNewSplit').addEventListener('click', function(){
     splitFromTab(curTab());
   });
-  btnSplit.addEventListener('click', function(){
-    splitFromTab(curTab());
+  var splitBusy = false;
+  btnSplit.addEventListener('click', async function(){
+    if (splitBusy) return;
+    var t = curTab();
+    if (!t) return;
+    var grp = getGroupTabs(t.groupId);
+    if (grp.length > 1) {
+      // Ya está dividida: desactivar división limpiamente
+      // Si alguna consola extra del grupo está vacía y sin uso, cerrarla; si tiene actividad o proceso, separarla sin perder nada
+      var keepTab = grp[0];
+      var extras = grp.slice(1);
+      extras.forEach(function(ex){
+        var isUnused = !ex.running && (!ex.history || ex.history.length === 0) && !ex.fromAcceso;
+        if (isUnused && tabs.length > 1) {
+          var i = tabs.indexOf(ex);
+          if (i >= 0) {
+            try { if (ex.es) ex.es.close(); } catch (_) {}
+            fetch('/api/terminal/session/' + ex.id, { method: 'DELETE' }).catch(function(){});
+            tabs.splice(i, 1);
+          }
+        } else {
+          ex.groupId = ex.id;
+        }
+      });
+      keepTab.groupId = keepTab.id;
+      activeIdx = Math.max(0, tabs.indexOf(keepTab));
+      saveSplitMap();
+      renderPanes();
+      return;
+    }
+    splitBusy = true;
+    try {
+      await splitFromTab(t);
+    } finally {
+      splitBusy = false;
+    }
   });
   elShellType.addEventListener('change', function(){
     var t = curTab();
