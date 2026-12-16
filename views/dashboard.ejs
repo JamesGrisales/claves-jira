@@ -1262,62 +1262,93 @@
     color: var(--accent) !important;
   }
 
-  /* Vista Gráfico de Barras */
+  /* Vista Gráfico de Barras (Acabado Glass Pro + Shimmer) */
   .tfr-bars-wrap {
     display: none;
     flex-direction: column;
-    gap: 9px;
-    padding: 4px 2px 2px;
+    gap: 10px;
+    padding: 6px 2px 2px;
   }
   .tfr-bar-row {
+    position: relative;
+    overflow: hidden;
     display: grid;
-    grid-template-columns: 32px minmax(150px, 230px) 1fr auto auto;
+    grid-template-columns: 36px minmax(155px, 235px) 1fr auto auto;
     align-items: center;
     gap: 12px;
-    padding: 8px 12px;
-    border-radius: 11px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    transition: all 0.18s ease;
+    padding: 10px 14px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0%, rgba(15, 23, 42, 0.35) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  .tfr-bar-row::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 18%; bottom: 18%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--bar-col, var(--accent));
+    box-shadow: 0 0 10px var(--bar-col, var(--accent));
+    opacity: 0.85;
   }
   .tfr-bar-row:hover {
-    background: rgba(var(--accent-rgb, 56, 189, 248), 0.08);
-    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.4);
-    transform: translateX(3px);
+    background: linear-gradient(135deg, rgba(var(--accent-rgb, 56, 189, 248), 0.11) 0%, rgba(15, 23, 42, 0.5) 100%);
+    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.48);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 0 18px rgba(var(--accent-rgb, 56, 189, 248), 0.12);
+    transform: translateY(-1px) translateX(2px);
   }
   .tfr-bar-rank {
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 800;
-    background: rgba(var(--accent-rgb, 56, 189, 248), 0.14);
-    color: var(--accent);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
   .tfr-bar-name {
     font-size: 12.5px;
     font-weight: 800;
+    letter-spacing: 0.01em;
     color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .tfr-bar-track {
-    height: 12px;
+    height: 11px;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.12);
+    background: rgba(148, 163, 184, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.05);
     overflow: hidden;
     position: relative;
   }
   .tfr-bar-fill {
     height: 100%;
     border-radius: 999px;
-    transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-    box-shadow: 0 0 12px rgba(var(--accent-rgb, 56, 189, 248), 0.35);
+    position: relative;
+    overflow: hidden;
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 14px rgba(var(--accent-rgb, 56, 189, 248), 0.38);
+  }
+  .tfr-bar-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.32) 50%, transparent 100%);
+    transform: translateX(-100%);
+    animation: tfrShimmer 3.2s ease-in-out infinite;
+  }
+  @keyframes tfrShimmer {
+    0% { transform: translateX(-100%); }
+    55%, 100% { transform: translateX(130%); }
   }
   .tfr-bar-val {
     font-family: var(--mono);
@@ -1325,127 +1356,157 @@
     font-weight: 800;
     color: var(--text);
     white-space: nowrap;
-    min-width: 105px;
-    text-align: right;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    min-width: 112px;
+    text-align: center;
   }
   .tfr-bar-val small {
-    color: var(--muted);
-    font-weight: 600;
-    margin-left: 4px;
+    color: var(--bar-col, var(--accent));
+    font-weight: 800;
+    margin-left: 5px;
   }
   .tfr-mini-copy {
-    padding: 5px 10px !important;
-    height: 28px !important;
-    min-height: 28px !important;
+    padding: 5px 11px !important;
+    height: 29px !important;
+    min-height: 29px !important;
     width: auto !important;
-    border-radius: 8px !important;
-    border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.4) !important;
-    background: rgba(var(--accent-rgb, 56, 189, 248), 0.12) !important;
-    background-image: none !important;
+    border-radius: 9px !important;
+    border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.42) !important;
+    background: linear-gradient(135deg, rgba(var(--accent-rgb, 56, 189, 248), 0.16), rgba(var(--accent-rgb, 56, 189, 248), 0.07)) !important;
     color: var(--text) !important;
     font-size: 11.5px !important;
     font-weight: 700 !important;
     cursor: pointer;
-    box-shadow: none !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
     display: inline-flex !important;
     align-items: center;
     gap: 5px;
     white-space: nowrap;
+    transition: all 0.16s ease;
   }
   .tfr-mini-copy:hover {
-    background: rgba(var(--accent-rgb, 56, 189, 248), 0.26) !important;
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.28) !important;
     border-color: var(--accent) !important;
+    box-shadow: 0 0 14px rgba(var(--accent-rgb, 56, 189, 248), 0.35) !important;
     transform: none !important;
   }
 
-  /* Vista Gráfico de Dona */
+  /* Vista Gráfico de Dona (Acabado Analytics Pro + Spotlight) */
   .tfr-donut-wrap {
     display: none;
-    grid-template-columns: 180px 1fr;
+    grid-template-columns: 196px 1fr;
     align-items: center;
-    gap: 20px;
-    padding: 6px 8px 2px;
+    gap: 22px;
+    padding: 10px 10px 4px;
   }
   .tfr-donut-box {
     position: relative;
-    width: 156px;
-    height: 156px;
+    width: 168px;
+    height: 168px;
     margin: 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--accent-rgb, 56, 189, 248), 0.12) 0%, transparent 72%);
   }
   .tfr-donut-svg {
-    width: 156px;
-    height: 156px;
+    width: 164px;
+    height: 164px;
     transform: rotate(-90deg);
     overflow: visible;
   }
   .tfr-donut-seg {
     fill: none;
-    stroke-width: 18;
-    stroke-linecap: butt;
+    stroke-width: 17;
+    stroke-linecap: round;
     cursor: pointer;
-    transition: stroke-width 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+    transition: stroke-width 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
   }
   .tfr-donut-seg.hl {
     stroke-width: 22;
-    filter: drop-shadow(0 0 8px currentColor);
+    filter: drop-shadow(0 0 10px currentColor);
   }
   .tfr-donut-center {
     position: absolute;
-    inset: 0;
+    width: 102px;
+    height: 102px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, rgba(30, 41, 59, 0.85), rgba(8, 12, 22, 0.94));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55), 0 0 20px rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
     pointer-events: none;
-    padding: 14px;
+    padding: 10px;
   }
   .tfr-donut-big {
     font-family: var(--mono);
-    font-size: 22px;
+    font-size: 23px;
     font-weight: 900;
     color: var(--text);
     line-height: 1.05;
+    text-shadow: 0 0 14px rgba(var(--accent-rgb, 56, 189, 248), 0.35);
   }
   .tfr-donut-lbl {
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 700;
     color: var(--muted);
-    margin-top: 2px;
-    max-width: 96px;
+    margin-top: 3px;
+    max-width: 84px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
   .tfr-donut-legend {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: 10px;
   }
   .tfr-leg-item {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 9px 12px;
-    border-radius: 11px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    transition: all 0.18s ease;
+    padding: 10px 13px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(15, 23, 42, 0.35) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tfr-leg-item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 18%; bottom: 18%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--seg-col, var(--accent));
+    box-shadow: 0 0 8px var(--seg-col, var(--accent));
   }
   .tfr-leg-item.hl,
   .tfr-leg-item:hover {
-    background: rgba(var(--accent-rgb, 56, 189, 248), 0.1);
-    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.45);
+    background: linear-gradient(135deg, rgba(var(--accent-rgb, 56, 189, 248), 0.12) 0%, rgba(15, 23, 42, 0.52) 100%);
+    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.48);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
   }
   .tfr-leg-left {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     min-width: 0;
+    flex: 1;
   }
   .tfr-leg-dot {
     width: 10px;
@@ -1456,7 +1517,9 @@
   .tfr-leg-meta {
     display: flex;
     flex-direction: column;
+    gap: 3px;
     min-width: 0;
+    flex: 1;
   }
   .tfr-leg-name {
     font-size: 12px;
@@ -1470,6 +1533,18 @@
     font-size: 11px;
     font-family: var(--mono);
     color: var(--muted);
+  }
+  .tfr-leg-mini-bar {
+    height: 4px;
+    width: 100%;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.12);
+    overflow: hidden;
+  }
+  .tfr-leg-mini-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.5s ease;
   }
 
   /* Alternancia de modos dentro de #topFrecuentesRibbon */
@@ -1582,43 +1657,47 @@
     var maxC = Math.max.apply(null, top4.map(function(x){ return Number(x.copias) || 0; })) || 1;
 
     // 1. Render Barras
+    var MEDALS = ['🥇', '🥈', '🥉', '#4'];
     barsWrap.innerHTML = top4.map(function(item, idx){
       var c = Number(item.copias) || 0;
-      var wPct = Math.max(6, Math.round((c / maxC) * 100));
+      var wPct = Math.max(8, Math.round((c / maxC) * 100));
       var share = Math.round((c / total) * 100);
+      var col = PALETTE[idx % 4];
       var safeJs = String(item.empresa || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      return '<div class="tfr-bar-row">' +
-        '<span class="tfr-bar-rank" style="color:' + PALETTE[idx % 4] + ';">#' + (idx + 1) + '</span>' +
+      return '<div class="tfr-bar-row" style="--bar-col:' + col + ';">' +
+        '<span class="tfr-bar-rank" style="color:' + col + ';">' + (MEDALS[idx] || ('#' + (idx + 1))) + '</span>' +
         '<span class="tfr-bar-name" title="' + escH(item.empresa) + '">' + escH(item.empresa) + '</span>' +
         '<div class="tfr-bar-track"><div class="tfr-bar-fill" style="width:' + wPct + '%; background:' + GRADIENTS[idx % 4] + ';"></div></div>' +
-        '<span class="tfr-bar-val">' + c + ' ' + (c === 1 ? 'copia' : 'copias') + '<small>(' + share + '%)</small></span>' +
+        '<span class="tfr-bar-val">' + c + ' ' + (c === 1 ? 'copia' : 'copias') + '<small>' + share + '%</small></span>' +
         '<button type="button" class="tfr-mini-copy" onclick="copiarClaveDirecta(' + item.id + ', \'' + safeJs + '\', this)" title="Copiar clave de ' + escH(item.empresa) + '">📋 Copiar</button>' +
       '</div>';
     }).join('');
 
-    // 2. Render Dona SVG interactiva
-    var R = 58, C = 2 * Math.PI * R;
+    // 2. Render Dona SVG interactiva (arcos redondeados con separación elegante y mini-barra por tarjeta)
+    var R = 62, C = 2 * Math.PI * R;
     var offset = 0;
     var segs = top4.map(function(item, idx){
       var c = Number(item.copias) || 0;
       var frac = c / total;
-      var len = Math.max(2, frac * C - 3);
+      var len = Math.max(4, frac * C - 12);
       var dash = len.toFixed(2) + ' ' + (C - len).toFixed(2);
-      var curOff = (-offset).toFixed(2);
+      var curOff = (-offset - 4).toFixed(2);
       offset += frac * C;
-      return '<circle class="tfr-donut-seg" data-idx="' + idx + '" cx="78" cy="78" r="' + R + '" stroke="' + PALETTE[idx % 4] + '" style="color:' + PALETTE[idx % 4] + ';" stroke-dasharray="' + dash + '" stroke-dashoffset="' + curOff + '"></circle>';
+      return '<circle class="tfr-donut-seg" data-idx="' + idx + '" cx="82" cy="82" r="' + R + '" stroke="' + PALETTE[idx % 4] + '" style="color:' + PALETTE[idx % 4] + ';" stroke-dasharray="' + dash + '" stroke-dashoffset="' + curOff + '"></circle>';
     }).join('');
 
     var legendHtml = top4.map(function(item, idx){
       var c = Number(item.copias) || 0;
       var share = Math.round((c / total) * 100);
+      var col = PALETTE[idx % 4];
       var safeJs = String(item.empresa || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      return '<div class="tfr-leg-item" data-idx="' + idx + '">' +
+      return '<div class="tfr-leg-item" data-idx="' + idx + '" style="--seg-col:' + col + ';">' +
         '<div class="tfr-leg-left">' +
-          '<span class="tfr-leg-dot" style="background:' + PALETTE[idx % 4] + '; box-shadow:0 0 8px ' + PALETTE[idx % 4] + ';"></span>' +
+          '<span class="tfr-leg-dot" style="background:' + col + '; box-shadow:0 0 9px ' + col + ';"></span>' +
           '<div class="tfr-leg-meta">' +
             '<span class="tfr-leg-name" title="' + escH(item.empresa) + '">' + escH(item.empresa) + '</span>' +
-            '<span class="tfr-leg-sub">' + c + ' ' + (c === 1 ? 'copia' : 'copias') + ' · ' + share + '%</span>' +
+            '<span class="tfr-leg-sub">' + c + ' ' + (c === 1 ? 'copia' : 'copias') + ' · <strong style="color:' + col + ';">' + share + '%</strong></span>' +
+            '<div class="tfr-leg-mini-bar"><div class="tfr-leg-mini-fill" style="width:' + Math.max(8, share) + '%; background:' + GRADIENTS[idx % 4] + ';"></div></div>' +
           '</div>' +
         '</div>' +
         '<button type="button" class="tfr-mini-copy" onclick="copiarClaveDirecta(' + item.id + ', \'' + safeJs + '\', this)" title="Copiar clave de ' + escH(item.empresa) + '">📋</button>' +
@@ -1627,8 +1706,8 @@
 
     donutWrap.innerHTML =
       '<div class="tfr-donut-box">' +
-        '<svg class="tfr-donut-svg" viewBox="0 0 156 156">' +
-          '<circle cx="78" cy="78" r="' + R + '" fill="none" stroke="rgba(148,163,184,0.1)" stroke-width="18"></circle>' +
+        '<svg class="tfr-donut-svg" viewBox="0 0 164 164">' +
+          '<circle cx="82" cy="82" r="' + R + '" fill="none" stroke="rgba(148,163,184,0.09)" stroke-width="17"></circle>' +
           segs +
         '</svg>' +
         '<div class="tfr-donut-center">' +
