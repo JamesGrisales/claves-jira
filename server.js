@@ -15,7 +15,7 @@ const express = require("express");
 // VERSIÓN Y COMMIT EN CACHÉ (antes se ejecutaba `git` de forma síncrona en CADA petición,
 // bloqueando todo el servidor ~90 ms por cada página, fetch o actualización en vivo)
 // =========================================================================
-const VERSION_FALLBACK = "2.12.42";
+const VERSION_FALLBACK = "2.12.43";
 const versionInfo = { version: VERSION_FALLBACK, commit: "", refreshedAt: 0, refreshing: false };
 
 function leerVersionPackage() {
@@ -195,7 +195,7 @@ app.use(
   compression({
     level: 6,
     filter: (req, res) => {
-      if (req.path && req.path.startsWith("/api/terminal/stream/")) return false;
+      if (req.path && req.path.startsWith("/api/terminal/stream")) return false;
       const ct = res.getHeader("Content-Type");
       if (ct && String(ct).includes("text/event-stream")) return false;
       return compression.filter(req, res);

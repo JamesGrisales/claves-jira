@@ -2309,6 +2309,81 @@
     });
   }
 
+  function applyTabInitBuffer(tab, d) {
+    if (!tab || !d) return;
+    tab.cwd = d.cwd || tab.cwd;
+    tab.shell = d.shell || tab.shell;
+    tab.running = !!d.running;
+    if (d.lastCommand || d.command) tab.lastCmd = d.lastCommand || d.command;
+    tab.lines = [];
+    tab.lineSeq = 0;
+    if (tab.dom) tab.dom.outBox.innerHTML = '';
+    var buf = Array.isArray(d.buffer) ? d.buffer : (Array.isArray(d.lastLines) ? d.lastLines : []);
+    buf.forEach(function(item){
+      if (item.type === 'cmd') {
+        appendLines(tab, formatCommandHtml(item.prompt, item.command), 'cmd', true);
+        if (item.command && tab.history[tab.history.length - 1] !== item.command) tab.history.push(item.command);
+      } else if (item.type === 'out') {
+        appendLines(tab, item.text, item.stream, false);
+      }
+    });
+    tab.histIdx = tab.history.length;
+    updateTabPrompt(tab);
+    if (tab === curTab()) syncActiveUI();
+    else renderSessionsList();
+  }
+
+  function handleTabEvent(tab, type, d) {
+    if (!tab) return;
+    if (type === 'cmd') {
+      appendLines(tab, formatCommandHtml(d.prompt, d.command), 'cmd', true);
+      if (d.command && tab.history[tab.history.length - 1] !== d.command) tab.history.push(d.command);
+      tab.histIdx = tab.history.length;
+    } else if (type === 'out') {
+      appendLines(tab, d.text, d.stream, false);
+      if (errAlertOn && (d.stream === 'err' || /\b(ERROR|FATAL|Exception|Caused by:|OutOfMemoryError)\b/i.test(d.text || ''))) {
+        playErrorBeep();
+        termToast('🔴 Error detectado en «' + tab.name + '»', true);
+      }
+    } else if (type === 'cwd') {
+      tab.cwd = d.cwd;
+      updateTabPrompt(tab);
+      if (tab === curTab()) syncActiveUI();
+      else renderSessionsList();
+    } else if (type === 'clear') {
+      tab.lines = [];
+      tab.lineSeq = 0;
+      if (tab.dom) tab.dom.outBox.innerHTML = '';
+    } else if (type === 'status') {
+      tab.running = !!d.running;
+      if (!tab.running && typeof d.code === 'number' && d.code !== 0 && d.code !== 130) {
+        appendLines(tab, '[Proceso finalizado con código ' + d.code + ']\n', 'warn', false);
+      }
+      updateTabPrompt(tab);
+      if (tab === curTab()) syncActiveUI();
+      else renderSessionsList();
+    }
+  }
+
+  // Conexión SSE ÚNICA multiplexada para TODAS las consolas (libera los 6 sockets de Chrome para que abrir consolas sea instantáneo)
+  var globalEs = null;
+  function connectGlobalStream() {
+    if (globalEs) return;
+    globalEs = new EventSource('/api/terminal/stream-all');
+    globalEs.addEventListener('init_all', function(ev){
+      var d = JSON.parse(ev.data);
+      (d.sessions || []).forEach(function(s){
+        var tab = tabs.find(function(x){ return x.id === s.id; });
+        if (tab) applyTabInitBuffer(tab, s);
+      });
+    });
+    globalEs.addEventListener('msg', function(ev){
+      var msg = JSON.parse(ev.data);
+      var tab = tabs.find(function(x){ return x.id === msg.sessionId; });
+      if (tab) handleTabEvent(tab, msg.type, msg.payload || {});
+    });
+  }
+
   function attachSessionObj(sData, groupIdOverride, insertAfterIdx) {
     var tab = {
       id: sData.id,
@@ -2317,6 +2392,7 @@
       cwd: sData.cwd || DEFAULT_CWD,
       shell: sData.shell || 'powershell',
       running: !!sData.running,
+      lastCmd: sData.lastCommand || sData.command || '',
       lines: [],
       history: [],
       histIdx: -1,
@@ -2324,66 +2400,7 @@
       dom: null
     };
     buildPaneDOM(tab);
-
-    var es = new EventSource('/api/terminal/stream/' + tab.id);
-    tab.es = es;
-    es.addEventListener('init', function(ev){
-      var d = JSON.parse(ev.data);
-      tab.cwd = d.cwd || tab.cwd;
-      tab.shell = d.shell || tab.shell;
-      tab.running = !!d.running;
-      tab.lines = [];
-      tab.lineSeq = 0;
-      if (tab.dom) tab.dom.outBox.innerHTML = '';
-      (d.buffer || []).forEach(function(item){
-        if (item.type === 'cmd') {
-          appendLines(tab, formatCommandHtml(item.prompt, item.command), 'cmd', true);
-          if (item.command && tab.history[tab.history.length - 1] !== item.command) tab.history.push(item.command);
-        } else if (item.type === 'out') {
-          appendLines(tab, item.text, item.stream, false);
-        }
-      });
-      tab.histIdx = tab.history.length;
-      updateTabPrompt(tab);
-      if (tab === curTab()) syncActiveUI();
-      else renderSessionsList();
-    });
-    es.addEventListener('cmd', function(ev){
-      var d = JSON.parse(ev.data);
-      appendLines(tab, formatCommandHtml(d.prompt, d.command), 'cmd', true);
-      if (d.command && tab.history[tab.history.length - 1] !== d.command) tab.history.push(d.command);
-      tab.histIdx = tab.history.length;
-    });
-    es.addEventListener('out', function(ev){
-      var d = JSON.parse(ev.data);
-      appendLines(tab, d.text, d.stream, false);
-      if (errAlertOn && (d.stream === 'err' || /\b(ERROR|FATAL|Exception|Caused by:|OutOfMemoryError)\b/i.test(d.text || ''))) {
-        playErrorBeep();
-        termToast('🔴 Error detectado en «' + tab.name + '»', true);
-      }
-    });
-    es.addEventListener('cwd', function(ev){
-      var d = JSON.parse(ev.data);
-      tab.cwd = d.cwd;
-      updateTabPrompt(tab);
-      if (tab === curTab()) syncActiveUI();
-      else renderSessionsList();
-    });
-    es.addEventListener('clear', function(){
-      tab.lines = [];
-      tab.lineSeq = 0;
-      if (tab.dom) tab.dom.outBox.innerHTML = '';
-    });
-    es.addEventListener('status', function(ev){
-      var d = JSON.parse(ev.data);
-      tab.running = !!d.running;
-      if (!tab.running && typeof d.code === 'number' && d.code !== 0 && d.code !== 130) {
-        appendLines(tab, '[Proceso finalizado con código ' + d.code + ']\n', 'warn', false);
-      }
-      updateTabPrompt(tab);
-      if (tab === curTab()) syncActiveUI();
-      else renderSessionsList();
-    });
+    applyTabInitBuffer(tab, sData);
 
     if (typeof insertAfterIdx === 'number' && insertAfterIdx >= 0 && insertAfterIdx < tabs.length) {
       tabs.splice(insertAfterIdx + 1, 0, tab);
@@ -3669,14 +3686,12 @@
     edPanel.classList.remove('open');
   });
 
-  // Al salir de /terminal, NO matar los procesos: solo cerrar los SSE para que sigan corriendo en segundo plano
+  // Al salir de /terminal, NO matar los procesos: solo cerrar el SSE para que sigan corriendo en segundo plano
   window.addEventListener('beforeunload', function(){
-    tabs.forEach(function(t){
-      try { if (t.es) t.es.close(); } catch (_) {}
-    });
+    try { if (globalEs) globalEs.close(); } catch (_) {}
   });
 
   loadAtajos();
-  initSessions();
+  initSessions().then(connectGlobalStream);
 })();
 </script>

@@ -49,6 +49,7 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
   }
 
   const sessions = new Map();
+  const globalClients = new Set();
   let seqCounter = 1;
   const BASE_ENV = Object.assign({}, process.env, { FORCE_COLOR: "0" });
 
@@ -131,6 +132,15 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
         client.write(data);
         if (typeof client.flush === "function") client.flush();
       } catch (_) {}
+    }
+    if (globalClients.size > 0) {
+      const gData = `event: msg\ndata: ${JSON.stringify({ sessionId: sess.id, type: eventName, payload })}\n\n`;
+      for (const gc of globalClients) {
+        try {
+          gc.write(gData);
+          if (typeof gc.flush === "function") gc.flush();
+        } catch (_) {}
+      }
     }
   }
 
@@ -422,6 +432,42 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       sess.shell = req.body.shell;
     }
     res.json({ ok: true, session: summarizeSession(sess) });
+  });
+
+  // Stream SSE único multiplexado para TODAS las consolas (evita el límite de 6 conexiones HTTP/1.1 de Chrome)
+  app.get("/api/terminal/stream-all", requireLogin, onlyLocalhost, (req, res) => {
+    if (req.socket && req.socket.setNoDelay) req.socket.setNoDelay(true);
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    if (res.flushHeaders) res.flushHeaders();
+
+    globalClients.add(res);
+    const snap = [];
+    for (const s of sessions.values()) {
+      snap.push({
+        id: s.id,
+        name: s.name,
+        cwd: s.cwd,
+        shell: s.shell,
+        running: !!s.proc,
+        command: s.currentCommand || "",
+        lastCommand: s.lastCommand || s.currentCommand || "",
+        buffer: s.buffer,
+      });
+    }
+    res.write(`event: init_all\ndata: ${JSON.stringify({ sessions: snap })}\n\n`);
+    if (typeof res.flush === "function") res.flush();
+
+    const hb = setInterval(() => {
+      try { res.write(": ping\n\n"); } catch (_) {}
+    }, 20000);
+
+    req.on("close", () => {
+      clearInterval(hb);
+      globalClients.delete(res);
+    });
   });
 
   // Stream SSE en tiempo real (reproduce el buffer previo al reconectar)
