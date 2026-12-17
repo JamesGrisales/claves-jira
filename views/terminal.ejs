@@ -1608,49 +1608,49 @@
 
 <!-- Modal guardar / editar acceso rápido -->
 <div class="term-modal-bg" id="termFavModal">
-  <div class="term-modal-box">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <strong id="favModalTitle" style="font-size:14.5px;">⚡ Guardar Acceso Rápido (1 clic)</strong>
-      <button type="button" class="term-btn" id="btnCloseFavModal">✕</button>
+  <div class="term-modal-box" style="max-width:620px; padding:22px 24px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <strong id="favModalTitle" style="font-size:16px; color:#f8fafc; letter-spacing:0.01em;">⚡ Guardar Acceso Rápido (1 clic)</strong>
+      <button type="button" class="term-btn" id="btnCloseFavModal" style="padding:0 9px !important;">✕</button>
     </div>
     <input type="hidden" id="favEditId" value="">
-    <div style="display:flex; flex-direction:column; gap:10px;">
-      <div style="display:grid; grid-template-columns:1.35fr 1fr; gap:8px;">
+    <div style="display:flex; flex-direction:column; gap:13px;">
+      <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:12px; align-items:end;">
         <div>
-          <label style="margin:0 0 4px; font-size:11.5px;">Nombre del acceso</label>
-          <input type="text" id="favNombre" placeholder="Ej. sumatec_varios">
+          <label style="margin:0 0 6px; font-size:11.5px; font-weight:700; color:#cbd5e1; display:block;">Nombre del acceso</label>
+          <input type="text" id="favNombre" placeholder="Ej. sumatec_varios" style="font-size:13.5px !important; padding:10px 12px !important; margin:0 !important;">
         </div>
         <div>
-          <label style="margin:0 0 4px; font-size:11.5px;">Grupo / Cliente (opcional)</label>
-          <input type="text" id="favGrupo" list="favGruposDatalist" placeholder="Ej. Unóa, Sumatec">
+          <label style="margin:0 0 6px; font-size:11.5px; font-weight:700; color:#cbd5e1; display:block;">Grupo / Cliente <span style="color:#64748b; font-weight:500;">(opcional)</span></label>
+          <input type="text" id="favGrupo" list="favGruposDatalist" placeholder="Ej. Unóa, Sumatec, Interfaces" style="font-size:13.5px !important; padding:10px 12px !important; margin:0 !important;">
           <datalist id="favGruposDatalist"></datalist>
         </div>
       </div>
       <div>
-        <label style="margin:0 0 4px; font-size:11.5px;">Ruta de carpeta en Windows</label>
-        <input type="text" id="favRuta" placeholder="Ej. C:\Jaivana\jaivana\jaivana_arquitecto\bin">
+        <label style="margin:0 0 6px; font-size:11.5px; font-weight:700; color:#cbd5e1; display:block;">Ruta de carpeta en Windows</label>
+        <input type="text" id="favRuta" placeholder="Ej. C:\Jaivana\jaivana\jaivana_arquitecto\bin" style="font-family:var(--mono) !important; font-size:13px !important; padding:10px 12px !important; margin:0 !important;">
       </div>
       <div>
-        <label style="margin:0 0 4px; font-size:11.5px;">Comando a ejecutar (opcional)</label>
-        <input type="text" id="favComando" placeholder="Ej. .\lanzar.bat o java -jar interfaz.jar fecha devcheques">
-        <div style="font-size:10.5px; color:#64748b; margin-top:3px;">💡 Si escribes <code>fecha</code> (o <code>{fecha}</code>, <code>{param}</code>), la terminal te pedirá el valor automáticamente antes de ejecutar.</div>
+        <label style="margin:0 0 6px; font-size:11.5px; font-weight:700; color:#cbd5e1; display:block;">Comando a ejecutar <span style="color:#64748b; font-weight:500;">(opcional)</span></label>
+        <input type="text" id="favComando" placeholder="Ej. .\lanzar.bat o java -jar interfaz.jar fecha devcheques" style="font-family:var(--mono) !important; font-size:13px !important; padding:10px 12px !important; margin:0 !important;">
+        <div style="font-size:11px; color:#94a3b8; margin-top:6px;">💡 Si escribes <code style="color:#38bdf8;">fecha</code> (o <code style="color:#38bdf8;">{fecha}</code>, <code style="color:#38bdf8;">{param}</code>), la terminal te abrirá el calendario antes de ejecutar.</div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:stretch;">
-        <label style="display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:9px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); cursor:pointer; margin:0;">
-          <input type="checkbox" id="favJavaRapido" checked style="width:16px !important; height:16px !important; min-width:16px !important; margin:0 !important; accent-color:#10b981; cursor:pointer;">
-          <span style="display:flex; flex-direction:column; gap:1px;">
-            <strong style="font-size:12px; color:#34d399;">⚡ Java rápido</strong>
-            <span style="font-size:10.5px; color:#94a3b8;">Acelera <code>.bat</code> / <code>.jar</code></span>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:stretch; margin-top:2px;">
+        <label style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:11px; background:rgba(16,185,129,0.09); border:1px solid rgba(16,185,129,0.32); cursor:pointer; margin:0;">
+          <input type="checkbox" id="favJavaRapido" checked style="width:17px !important; height:17px !important; min-width:17px !important; margin:0 !important; accent-color:#10b981; cursor:pointer;">
+          <span style="display:flex; flex-direction:column; gap:2px;">
+            <strong style="font-size:12.5px; color:#34d399;">⚡ Arranque Java rápido</strong>
+            <span style="font-size:11px; color:#94a3b8;">Acelera <code>.bat</code> / <code>.jar</code> sin modificar tus archivos</span>
           </span>
         </label>
-        <label style="display:flex; align-items:center; gap:7px; padding:8px 12px; border-radius:9px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); cursor:pointer; margin:0;">
-          <input type="checkbox" id="favFavorito" style="width:16px !important; height:16px !important; min-width:16px !important; margin:0 !important; accent-color:#f59e0b; cursor:pointer;">
-          <strong style="font-size:12px; color:#fbbf24;">⭐ Favorito</strong>
+        <label style="display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:11px; background:rgba(245,158,11,0.09); border:1px solid rgba(245,158,11,0.35); cursor:pointer; margin:0;">
+          <input type="checkbox" id="favFavorito" style="width:17px !important; height:17px !important; min-width:17px !important; margin:0 !important; accent-color:#f59e0b; cursor:pointer;">
+          <strong style="font-size:12.5px; color:#fbbf24;">⭐ Favorito</strong>
         </label>
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
-        <button type="button" class="term-btn" id="btnCancelFav">Cancelar</button>
-        <button type="button" class="term-btn active" id="btnSaveFav">💾 Guardar</button>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.07);">
+        <button type="button" class="term-btn" id="btnCancelFav" style="height:34px !important; padding:0 16px !important; font-size:12.5px !important;">Cancelar</button>
+        <button type="button" class="term-btn active" id="btnSaveFav" style="height:34px !important; padding:0 18px !important; font-size:12.5px !important;">💾 Guardar Acceso</button>
       </div>
     </div>
   </div>
