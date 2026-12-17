@@ -1197,6 +1197,137 @@
     margin: 0 2px;
     flex-shrink: 0;
   }
+
+  /* Calendario personalizado oscuro-cristal para parámetros de interfaces (.jar) */
+  .tp-cal-wrap {
+    background: linear-gradient(165deg, rgba(16, 22, 36, 0.96), rgba(9, 13, 23, 0.98));
+    border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.34);
+    border-radius: 13px;
+    padding: 10px 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .tp-cal-quick {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+  }
+  .tp-cal-qbtn {
+    padding: 3px 9px !important;
+    height: 23px !important;
+    min-height: 23px !important;
+    width: auto !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #cbd5e1 !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    transition: all 0.14s ease;
+  }
+  .tp-cal-qbtn:hover {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.22) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+    transform: none !important;
+  }
+  .tp-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .tp-cal-month {
+    font-size: 13px;
+    font-weight: 800;
+    color: #f8fafc;
+    text-transform: capitalize;
+    letter-spacing: 0.02em;
+  }
+  .tp-cal-nav {
+    width: 26px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e2e8f0 !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    cursor: pointer;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none !important;
+  }
+  .tp-cal-nav:hover {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.22) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+    transform: none !important;
+  }
+  .tp-cal-dow {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    margin-bottom: 4px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: #64748b;
+    letter-spacing: 0.04em;
+  }
+  .tp-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .tp-cal-day {
+    height: 29px !important;
+    min-height: 29px !important;
+    width: 100% !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    background-image: none !important;
+    color: #e2e8f0 !important;
+    font-family: var(--mono) !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none !important;
+    transition: all 0.12s ease;
+  }
+  .tp-cal-day.other {
+    color: #475569 !important;
+    opacity: 0.55;
+  }
+  .tp-cal-day:hover {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.18) !important;
+    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.45) !important;
+    color: #ffffff !important;
+    transform: none !important;
+  }
+  .tp-cal-day.today:not(.sel) {
+    border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.6) !important;
+    color: var(--accent) !important;
+  }
+  .tp-cal-day.sel {
+    background: linear-gradient(135deg, var(--p1, var(--accent)), var(--p2, var(--accent))) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 14px rgba(var(--accent-rgb, 56, 189, 248), 0.55) !important;
+  }
   .term-ed-foot {
     display: flex;
     align-items: center;
@@ -3132,11 +3263,25 @@
 
       var fieldsHtml = params.map(function(p, idx){
         if (p.isDate) {
-          return '<div style="display:flex; flex-direction:column; gap:5px;">' +
-            '<label style="margin:0; font-size:11.5px; color:#cbd5e1; font-weight:700;">📅 ' + esc(p.label) + '</label>' +
-            '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
-              '<input type="date" class="tp-date-pick" data-idx="' + idx + '" value="' + esc(savedIso) + '" style="margin:0 !important;">' +
-              '<input type="text" class="tp-val-inp" data-idx="' + idx + '" value="' + esc(formatearFechaParam(savedIso, savedFmt)) + '" placeholder="Digita o elige fecha" style="margin:0 !important; font-family:var(--mono) !important;">' +
+          return '<div style="display:flex; flex-direction:column; gap:7px;">' +
+            '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">' +
+              '<label style="margin:0; font-size:11.5px; color:#cbd5e1; font-weight:700;">📅 ' + esc(p.label) + '</label>' +
+              '<input type="text" class="tp-val-inp" data-idx="' + idx + '" value="' + esc(formatearFechaParam(savedIso, savedFmt)) + '" placeholder="Digita o elige fecha" style="width:185px !important; height:29px !important; padding:0 10px !important; margin:0 !important; font-family:var(--mono) !important; font-size:12.5px !important; font-weight:800 !important; text-align:center;">' +
+            '</div>' +
+            '<div class="tp-cal-wrap" data-cal-idx="' + idx + '">' +
+              '<div class="tp-cal-quick">' +
+                '<button type="button" class="tp-cal-qbtn" data-q="0">Hoy</button>' +
+                '<button type="button" class="tp-cal-qbtn" data-q="-1">Ayer</button>' +
+                '<button type="button" class="tp-cal-qbtn" data-q="-2">Hace 2 días</button>' +
+                '<button type="button" class="tp-cal-qbtn" data-q="monthStart">Inicio de mes</button>' +
+              '</div>' +
+              '<div class="tp-cal-head">' +
+                '<button type="button" class="tp-cal-nav tp-cal-prev" title="Mes anterior">‹</button>' +
+                '<span class="tp-cal-month"></span>' +
+                '<button type="button" class="tp-cal-nav tp-cal-next" title="Mes siguiente">›</button>' +
+              '</div>' +
+              '<div class="tp-cal-dow"><span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span><span>DO</span></div>' +
+              '<div class="tp-cal-grid"></div>' +
             '</div>' +
           '</div>';
         }
@@ -3147,14 +3292,14 @@
       }).join('');
 
       bg.innerHTML =
-        '<div class="term-modal-box" style="max-width:520px;">' +
+        '<div class="term-modal-box" style="max-width:480px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
             '<strong style="font-size:14.5px;">📅 Parámetros — ' + esc(nombreAcceso || 'Ejecutar interfaz') + '</strong>' +
             '<button type="button" class="term-btn" id="tpBtnClose">✕</button>' +
           '</div>' +
           '<div style="display:flex; flex-direction:column; gap:10px;">' +
             (hasDate
-              ? '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:9px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.22);">' +
+              ? '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:9px; background:rgba(var(--accent-rgb, 56, 189, 248), 0.09); border:1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.28);">' +
                   '<span style="font-size:11.5px; color:#93c5fd; font-weight:700;">Formato de fecha del .jar:</span>' +
                   '<select id="tpDateFmt" style="width:140px !important; height:27px !important; padding:0 8px !important; margin:0 !important; font-size:11.5px !important; font-family:var(--mono) !important;">' + fmtOpts + '</select>' +
                 '</div>'
@@ -3170,31 +3315,103 @@
       document.body.appendChild(bg);
 
       var valInps = Array.prototype.slice.call(bg.querySelectorAll('.tp-val-inp'));
-      var datePicks = Array.prototype.slice.call(bg.querySelectorAll('.tp-date-pick'));
+      var calWraps = Array.prototype.slice.call(bg.querySelectorAll('.tp-cal-wrap'));
       var fmtSel = bg.querySelector('#tpDateFmt');
       var previewEl = bg.querySelector('#tpPreview');
+      var MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+      var todayIso = new Date().toISOString().slice(0, 10);
+      var selectedIsos = {};
 
+      function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+      function toIso(y, m0, d) { return y + '-' + pad2(m0 + 1) + '-' + pad2(d); }
       function getVals() { return valInps.map(function(el){ return el.value.trim(); }); }
       function updatePreview() {
         var finalCmd = sustituirParametrosCmd(cmd, params, getVals());
         if (previewEl) previewEl.textContent = '> ' + finalCmd;
       }
 
-      datePicks.forEach(function(dp){
-        dp.addEventListener('change', function(){
-          var idx = Number(dp.getAttribute('data-idx'));
+      calWraps.forEach(function(cw){
+        var idx = Number(cw.getAttribute('data-cal-idx'));
+        var pIso = savedIso.split('-');
+        var viewY = Number(pIso[0]) || new Date().getFullYear();
+        var viewM = (Number(pIso[1]) || (new Date().getMonth() + 1)) - 1;
+        selectedIsos[idx] = savedIso;
+
+        var monthLbl = cw.querySelector('.tp-cal-month');
+        var gridEl = cw.querySelector('.tp-cal-grid');
+
+        function setIso(isoStr) {
+          selectedIsos[idx] = isoStr;
+          var pts = isoStr.split('-');
+          viewY = Number(pts[0]);
+          viewM = Number(pts[1]) - 1;
           var fmt = fmtSel ? fmtSel.value : savedFmt;
-          if (valInps[idx]) valInps[idx].value = formatearFechaParam(dp.value, fmt);
-          try { localStorage.setItem('boveda-term-last-date', dp.value); } catch (_) {}
+          if (valInps[idx]) valInps[idx].value = formatearFechaParam(isoStr, fmt);
+          try { localStorage.setItem('boveda-term-last-date', isoStr); } catch (_) {}
+          renderCal();
           updatePreview();
+        }
+
+        function renderCal() {
+          if (monthLbl) monthLbl.textContent = MESES_ES[viewM] + ' ' + viewY;
+          if (!gridEl) return;
+          gridEl.innerHTML = '';
+          var firstDay = new Date(viewY, viewM, 1);
+          var startOffset = (firstDay.getDay() + 6) % 7; // Lunes = 0
+          var daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+          var prevMonthDays = new Date(viewY, viewM, 0).getDate();
+
+          for (var i = 0; i < 42; i++) {
+            var dNum, dY = viewY, dM = viewM, isOther = false;
+            if (i < startOffset) {
+              dNum = prevMonthDays - startOffset + 1 + i;
+              dM = viewM - 1;
+              if (dM < 0) { dM = 11; dY--; }
+              isOther = true;
+            } else if (i >= startOffset + daysInMonth) {
+              dNum = i - (startOffset + daysInMonth) + 1;
+              dM = viewM + 1;
+              if (dM > 11) { dM = 0; dY++; }
+              isOther = true;
+            } else {
+              dNum = i - startOffset + 1;
+            }
+            var cellIso = toIso(dY, dM, dNum);
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tp-cal-day' + (isOther ? ' other' : '') + (cellIso === todayIso ? ' today' : '') + (cellIso === selectedIsos[idx] ? ' sel' : '');
+            btn.textContent = String(dNum);
+            (function(isoTarget){
+              btn.addEventListener('click', function(){ setIso(isoTarget); });
+            })(cellIso);
+            gridEl.appendChild(btn);
+          }
+        }
+
+        cw.querySelector('.tp-cal-prev').addEventListener('click', function(){
+          viewM--; if (viewM < 0) { viewM = 11; viewY--; } renderCal();
         });
+        cw.querySelector('.tp-cal-next').addEventListener('click', function(){
+          viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCal();
+        });
+        cw.querySelectorAll('.tp-cal-qbtn').forEach(function(qb){
+          qb.addEventListener('click', function(){
+            var q = qb.getAttribute('data-q');
+            var dt = new Date();
+            if (q === 'monthStart') { dt.setDate(1); }
+            else { dt.setDate(dt.getDate() + Number(q || 0)); }
+            setIso(toIso(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+          });
+        });
+        renderCal();
       });
+
       if (fmtSel) {
         fmtSel.addEventListener('change', function(){
           try { localStorage.setItem('boveda-term-date-fmt', fmtSel.value); } catch (_) {}
-          datePicks.forEach(function(dp){
-            var idx = Number(dp.getAttribute('data-idx'));
-            if (valInps[idx] && dp.value) valInps[idx].value = formatearFechaParam(dp.value, fmtSel.value);
+          calWraps.forEach(function(cw){
+            var idx = Number(cw.getAttribute('data-cal-idx'));
+            if (valInps[idx] && selectedIsos[idx]) valInps[idx].value = formatearFechaParam(selectedIsos[idx], fmtSel.value);
           });
           updatePreview();
         });
