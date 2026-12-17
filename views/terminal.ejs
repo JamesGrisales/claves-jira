@@ -702,19 +702,37 @@
   .term-ac-tag.jar { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
   .term-ac-tag.dir { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
 
-  /* Panel Derecho estilo VS Code: Lista vertical de Consolas abiertas (plegable con flecha) */
+  /* Panel Derecho estilo VS Code: Lista vertical de Consolas abiertas (plegable con flecha y redimensionable) */
   .term-sessions-bar {
-    width: 162px;
+    width: var(--sess-w, 228px);
+    min-width: 150px;
+    max-width: 380px;
     flex-shrink: 0;
     background: #0e121c;
     border-left: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: width 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .term-sessions-bar.resizing {
+    transition: none;
   }
   .term-sessions-bar.collapsed {
-    width: 42px;
+    width: 42px !important;
+    min-width: 42px !important;
+  }
+  .term-sess-resizer {
+    flex: 0 0 5px;
+    cursor: col-resize;
+    background: transparent;
+    transition: background 0.14s ease;
+    position: relative;
+    z-index: 4;
+  }
+  .term-sess-resizer:hover,
+  .term-sess-resizer.dragging {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.42);
   }
   .term-sessions-bar.collapsed .term-sess-title,
   .term-sessions-bar.collapsed #btnNewPs,
@@ -1606,6 +1624,7 @@
       </div>
 
       <!-- Panel derecho estilo VS Code: lista de consolas abiertas + flecha para plegar -->
+      <div class="term-sess-resizer" id="termSessResizer" title="Arrastra para ampliar o reducir el panel de consolas"></div>
       <div class="term-sessions-bar" id="termSessionsBar">
         <div class="term-sess-head">
           <span class="term-sess-title">Consolas</span>
@@ -2384,12 +2403,46 @@
   function applySessCollapsed(col) {
     if (!elSessBar) return;
     elSessBar.classList.toggle('collapsed', !!col);
+    var sRes = document.getElementById('termSessResizer');
+    if (sRes) sRes.style.display = col ? 'none' : '';
     if (btnToggleSessBar) {
       btnToggleSessBar.textContent = col ? '❮' : '❯';
       btnToggleSessBar.title = col ? 'Mostrar lista completa de consolas' : 'Esconder panel de consolas';
     }
     try { localStorage.setItem('boveda-term-sess-collapsed', col ? '1' : '0'); } catch (_) {}
   }
+  (function initSessResizer(){
+    var sRes = document.getElementById('termSessResizer');
+    if (!elSessBar || !sRes) return;
+    try {
+      var savedW = parseInt(localStorage.getItem('boveda-term-sess-w') || '', 10);
+      if (savedW >= 150 && savedW <= 380) elSessBar.style.setProperty('--sess-w', savedW + 'px');
+    } catch (_) {}
+    sRes.addEventListener('mousedown', function(ev){
+      ev.preventDefault();
+      var startX = ev.clientX;
+      var startW = elSessBar.getBoundingClientRect().width;
+      sRes.classList.add('dragging');
+      elSessBar.classList.add('resizing');
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+      function onMove(e) {
+        var nw = Math.max(150, Math.min(380, Math.round(startW + (startX - e.clientX))));
+        elSessBar.style.setProperty('--sess-w', nw + 'px');
+        try { localStorage.setItem('boveda-term-sess-w', String(nw)); } catch (_) {}
+      }
+      function onUp() {
+        sRes.classList.remove('dragging');
+        elSessBar.classList.remove('resizing');
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      }
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+  })();
   if (btnToggleSessBar) {
     btnToggleSessBar.addEventListener('click', function(){
       applySessCollapsed(!elSessBar.classList.contains('collapsed'));
