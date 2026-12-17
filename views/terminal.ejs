@@ -340,9 +340,11 @@
     overflow: hidden;
   }
 
-  /* Panel Izquierdo: Explorador de carpetas (más compacto para dar mayor amplitud a la consola) */
+  /* Panel Izquierdo: Explorador de carpetas (más amplio y redimensionable arrastrando el borde) */
   .term-explorer {
-    width: 202px;
+    width: var(--exp-w, 272px);
+    min-width: 180px;
+    max-width: 480px;
     flex-shrink: 0;
     background: #0d111a;
     border-right: 1px solid rgba(255, 255, 255, 0.07);
@@ -351,6 +353,19 @@
     overflow: hidden;
   }
   .term-explorer.collapsed { display: none; }
+  .term-explorer.collapsed + .term-exp-resizer { display: none; }
+  .term-exp-resizer {
+    flex: 0 0 5px;
+    cursor: col-resize;
+    background: transparent;
+    transition: background 0.14s ease;
+    position: relative;
+    z-index: 4;
+  }
+  .term-exp-resizer:hover,
+  .term-exp-resizer.dragging {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.42);
+  }
   .term-exp-head {
     padding: 7px 8px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -1537,6 +1552,7 @@
         <div id="termExpPathLbl" style="padding:4px 9px; font-size:10.5px; font-family:var(--mono); color:#64748b; border-bottom:1px solid rgba(255,255,255,0.05); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="Carpeta actual del explorador"></div>
         <div class="term-exp-list" id="termExpList"></div>
       </div>
+      <div class="term-exp-resizer" id="termExpResizer" title="Arrastra para ampliar o reducir el panel de carpetas"></div>
 
       <!-- Centro: Editor de logs/archivos + Divisor arrastrable + Consolas interactivas -->
       <div class="term-center-col layout-side" id="termCenterCol">
@@ -2903,6 +2919,37 @@
     var col = document.getElementById('termExplorer').classList.toggle('collapsed');
     this.classList.toggle('active', !col);
   });
+  (function initExpResizer(){
+    var expEl = document.getElementById('termExplorer');
+    var resEl = document.getElementById('termExpResizer');
+    if (!expEl || !resEl) return;
+    try {
+      var savedW = parseInt(localStorage.getItem('boveda-term-exp-w') || '', 10);
+      if (savedW >= 180 && savedW <= 480) expEl.style.setProperty('--exp-w', savedW + 'px');
+    } catch (_) {}
+    resEl.addEventListener('mousedown', function(ev){
+      ev.preventDefault();
+      var startX = ev.clientX;
+      var startW = expEl.getBoundingClientRect().width;
+      resEl.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+      function onMove(e) {
+        var nw = Math.max(180, Math.min(480, Math.round(startW + (e.clientX - startX))));
+        expEl.style.setProperty('--exp-w', nw + 'px');
+        try { localStorage.setItem('boveda-term-exp-w', String(nw)); } catch (_) {}
+      }
+      function onUp() {
+        resEl.classList.remove('dragging');
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      }
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+  })();
   document.getElementById('btnExpUp').addEventListener('click', function(){
     if (expCache && expCache.parent) {
       elExpFilter.value = '';
