@@ -709,7 +709,7 @@
     --t-kw:#1d4ed8; --t-ty:#0e7490; --t-fn:#a21caf; --t-st:#b91c1c; --t-nu:#047857; --t-cm:#15803d; --t-qi:#6d28d9; --t-pa:#c2410c;
   }
   :root[data-theme="dark"] .ed-frame, :root[data-theme="dark"] .code-block, :root[data-theme="dark"] .sn-prev{
-    --ed-bg:#02040a; --ed-fg:#d6e0f5; --ed-gut-bg:#050811; --ed-gut-fg:#64748b; --ed-gut-edge:rgba(148,163,184,0.14);
+    --ed-bg:#02040a; --ed-fg:#d6e0f5; --ed-gut-bg:#02040a; --ed-gut-fg:#64748b; --ed-gut-edge:rgba(148,163,184,0.14);
     --ed-cur:rgba(79,143,247,.09); --ed-sel:rgba(79,143,247,.34);
     --ed-brk:rgba(79,143,247,.22); --ed-brk-line:rgba(120,170,255,.85); --ed-brk-mal:rgba(251,113,133,.2); --ed-brk-mal-line:rgba(251,113,133,.85);
     --ed-ph:rgba(251,191,36,.18); --ed-ph-line:rgba(251,191,36,.7); --ed-mark:#a16207; --ed-mark-fg:#fff;
@@ -719,7 +719,7 @@
     :root:not([data-theme="light"]):not([data-theme="oled"]) .ed-frame,
     :root:not([data-theme="light"]):not([data-theme="oled"]) .code-block,
     :root:not([data-theme="light"]):not([data-theme="oled"]) .sn-prev{
-      --ed-bg:#02040a; --ed-fg:#d6e0f5; --ed-gut-bg:#050811; --ed-gut-fg:#64748b; --ed-gut-edge:rgba(148,163,184,0.14);
+      --ed-bg:#02040a; --ed-fg:#d6e0f5; --ed-gut-bg:#02040a; --ed-gut-fg:#64748b; --ed-gut-edge:rgba(148,163,184,0.14);
       --ed-cur:rgba(79,143,247,.09); --ed-sel:rgba(79,143,247,.34);
       --ed-brk:rgba(79,143,247,.22); --ed-brk-line:rgba(120,170,255,.85); --ed-brk-mal:rgba(251,113,133,.2); --ed-brk-mal-line:rgba(251,113,133,.85);
       --ed-ph:rgba(251,191,36,.18); --ed-ph-line:rgba(251,191,36,.7); --ed-mark:#a16207; --ed-mark-fg:#fff;
@@ -730,10 +730,15 @@
   :root[data-theme="oled"] .ed-box,
   :root[data-theme="oled"] .ed-code,
   :root[data-theme="oled"] .code-block,
-  :root[data-theme="oled"] .sn-prev{
-    --ed-bg:#050608 !important;
+  :root[data-theme="oled"] .sn-prev,
+  :root[data-theme-preset="oled-black"] .ed-frame,
+  :root[data-theme-preset="oled-black"] .ed-box,
+  :root[data-theme-preset="oled-black"] .ed-code,
+  :root[data-theme-preset="oled-black"] .code-block,
+  :root[data-theme-preset="oled-black"] .sn-prev{
+    --ed-bg:#000000 !important;
     --ed-fg:#f8fafc !important;
-    --ed-gut-bg:#020304 !important;
+    --ed-gut-bg:#000000 !important;
     --ed-gut-fg:#64748b !important;
     --ed-gut-edge:rgba(255,255,255,0.08) !important;
     --ed-cur:rgba(132,204,22,.08) !important;
@@ -823,8 +828,35 @@
   }
   :root[data-theme="oled"] .ed-frame,
   :root[data-theme="oled"] .ed-box,
-  :root[data-theme="oled"] .ed-code {
-    background:#050608 !important;
+  :root[data-theme="oled"] .ed-code,
+  :root[data-theme="oled"] .gut,
+  :root[data-theme="oled"] .code-block,
+  :root[data-theme="oled"] .sn-prev,
+  :root[data-theme="oled"] .sqlhl-wrap,
+  :root[data-theme="oled"] .sqlhl-gut,
+  :root[data-theme="oled"] #mxEntrada,
+  :root[data-theme="oled"] #lsEntrada,
+  :root[data-theme="oled"] #pqEntrada,
+  :root[data-theme="oled"] #ewEntrada,
+  :root[data-theme-preset="oled-black"] .ed-frame,
+  :root[data-theme-preset="oled-black"] .ed-box,
+  :root[data-theme-preset="oled-black"] .ed-code,
+  :root[data-theme-preset="oled-black"] .gut,
+  :root[data-theme-preset="oled-black"] .code-block,
+  :root[data-theme-preset="oled-black"] .sn-prev,
+  :root[data-theme-preset="oled-black"] .sqlhl-wrap,
+  :root[data-theme-preset="oled-black"] .sqlhl-gut,
+  :root[data-theme-preset="oled-black"] #mxEntrada,
+  :root[data-theme-preset="oled-black"] #lsEntrada,
+  :root[data-theme-preset="oled-black"] #pqEntrada,
+  :root[data-theme-preset="oled-black"] #ewEntrada {
+    background:#000000 !important;
+  }
+  :root[data-theme="dark"]:not([data-theme-preset="oled-black"]) #mxEntrada,
+  :root[data-theme="dark"]:not([data-theme-preset="oled-black"]) #lsEntrada,
+  :root[data-theme="dark"]:not([data-theme-preset="oled-black"]) #pqEntrada,
+  :root[data-theme="dark"]:not([data-theme-preset="oled-black"]) #ewEntrada {
+    background:#02040a !important;
   }
   .tk-kw{ color:var(--t-kw); font-weight:600; } .tk-ty{ color:var(--t-ty); font-weight:500; } .tk-fn{ color:var(--t-fn); font-weight:500; }
   .tk-st{ color:var(--t-st); } .tk-nu{ color:var(--t-nu); } .tk-cm{ color:var(--t-cm); font-style:italic; }
