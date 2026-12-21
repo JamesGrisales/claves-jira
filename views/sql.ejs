@@ -606,27 +606,42 @@
   .mx-tabla-wrap { position: relative; width: 100%; }
   .mx-tabla-wrap input { width: 100%; box-sizing: border-box; }
   .mx-tabla-drop {
-    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 9999;
-    display: none; flex-direction: column; gap: 2px;
-    max-height: 230px; overflow-y: auto; padding: 5px;
+    position: fixed; z-index: 2147483640;
+    display: none; flex-direction: column; gap: 3px;
+    width: 480px; max-width: calc(100vw - 24px);
+    max-height: 380px; overflow-y: auto; padding: 7px;
     background: var(--panel, #0d1526); border: 1px solid var(--accent, #38bdf8);
-    border-radius: 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.65), 0 0 16px rgba(var(--accent-rgb,56,189,248),0.2);
+    border-radius: 12px; box-shadow: 0 18px 46px rgba(0,0,0,0.72), 0 0 18px rgba(var(--accent-rgb,56,189,248),0.22);
+    box-sizing: border-box;
   }
   .mx-tabla-drop.open { display: flex; }
   .mx-tabla-opt {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 6px 9px; border-radius: 7px; cursor: pointer;
-    font-family: var(--mono); font-size: 11.8px; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 7px 11px; border-radius: 8px; cursor: pointer;
+    font-family: var(--mono); font-size: 12.5px; color: var(--text);
     transition: background 0.12s ease;
   }
   .mx-tabla-opt:hover, .mx-tabla-opt.sel {
     background: rgba(var(--accent-rgb, 56,189,248), 0.18);
     color: #fff;
   }
-  .mx-tabla-opt .t-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-theme="light"] .mx-tabla-drop {
+    background: #ffffff !important;
+    border-color: var(--accent, #2563eb) !important;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18) !important;
+  }
+  :root[data-theme="light"] .mx-tabla-opt {
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .mx-tabla-opt:hover,
+  :root[data-theme="light"] .mx-tabla-opt.sel {
+    background: rgba(var(--accent-rgb, 37,99,235), 0.12) !important;
+    color: #0f172a !important;
+  }
+  .mx-tabla-opt .t-name { overflow-wrap: anywhere; word-break: break-word; line-height: 1.3; }
   .mx-tabla-opt mark { background: transparent; color: var(--accent, #38bdf8); font-weight: 800; text-decoration: underline; }
-  .mx-tabla-opt .t-cols { font-family: var(--sans); font-size: 10px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
-  .mx-tabla-empty { padding: 8px 10px; font-size: 11px; color: var(--muted); text-align: center; }
+  .mx-tabla-opt .t-cols { font-family: var(--sans); font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+  .mx-tabla-empty { padding: 10px 12px; font-size: 12px; color: var(--muted); text-align: center; }
 
   .ed-tools-sidebar .rp-row { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin:0; width:100%; }
   .ed-tools-sidebar .rp-row > input[type=text], .ed-tools-sidebar .rp-row > select, .ed-tools-sidebar .rp-row > button { width:100%; margin:0; font-size:11.5px; padding:6px 8px; }
@@ -4731,6 +4746,27 @@ $('mxTabla').addEventListener('change', function(){
 
 // Autocompletado interactivo de tablas para #mxTabla
 var mxTablaSugLista = [], mxTablaSugIdx = -1;
+function mxPosicionarSugerenciasTabla() {
+  var drop = $('mxTablaDrop'), inp = $('mxTabla');
+  if (!drop || !inp) return;
+  if (drop.parentNode !== document.body) document.body.appendChild(drop);
+  var r = inp.getBoundingClientRect();
+  var dropW = Math.min(480, window.innerWidth - 24);
+  var left = Math.max(12, Math.min(r.right - dropW, window.innerWidth - dropW - 12));
+  var spaceBelow = window.innerHeight - r.bottom - 14;
+  var spaceAbove = r.top - 14;
+  drop.style.width = dropW + 'px';
+  drop.style.left = left + 'px';
+  if (spaceBelow >= 220 || spaceBelow >= spaceAbove) {
+    drop.style.top = (r.bottom + 5) + 'px';
+    drop.style.bottom = 'auto';
+    drop.style.maxHeight = Math.min(380, Math.max(160, spaceBelow)) + 'px';
+  } else {
+    drop.style.top = 'auto';
+    drop.style.bottom = (window.innerHeight - r.top + 5) + 'px';
+    drop.style.maxHeight = Math.min(380, Math.max(160, spaceAbove)) + 'px';
+  }
+}
 function mxCerrarSugerenciasTabla() {
   var drop = $('mxTablaDrop');
   if (drop) drop.classList.remove('open');
@@ -4751,16 +4787,17 @@ function mxMostrarSugerenciasTabla() {
   var starts = [], contains = [];
   for (var i = 0; i < TABLAS.length; i++) {
     var t = TABLAS[i], tl = t.toLowerCase();
-    if (!q) { starts.push(t); if (starts.length >= 25) break; }
+    if (!q) { starts.push(t); if (starts.length >= 60) break; }
     else if (tl.indexOf(q) === 0) starts.push(t);
     else if (tl.indexOf(q) > 0) contains.push(t);
   }
-  mxTablaSugLista = starts.concat(contains).slice(0, 30);
+  mxTablaSugLista = starts.concat(contains).slice(0, 80);
   // Si coincide exactamente con la única opción y no está vacía, cerrar
   if (mxTablaSugLista.length === 1 && mxTablaSugLista[0].toLowerCase() === q) {
     mxCerrarSugerenciasTabla();
     return;
   }
+  mxPosicionarSugerenciasTabla();
   if (!mxTablaSugLista.length) {
     drop.innerHTML = '<div class="mx-tabla-empty">Sin coincidencias en BD (puedes escribirla manualmente)</div>';
     drop.classList.add('open');
@@ -4779,7 +4816,7 @@ function mxMostrarSugerenciasTabla() {
       }
     }
     var nCols = (window.SQL_COLUMNAS && window.SQL_COLUMNAS[tb.toLowerCase()]) ? window.SQL_COLUMNAS[tb.toLowerCase()].length : 0;
-    html += '<div class="mx-tabla-opt' + (j === 0 ? ' sel' : '') + '" data-tb="' + esc(tb) + '" role="option">' +
+    html += '<div class="mx-tabla-opt' + (j === 0 ? ' sel' : '') + '" data-tb="' + esc(tb) + '" title="' + esc(tb) + '" role="option">' +
       '<span class="t-name">' + label + '</span>' +
       (nCols ? '<span class="t-cols">' + nCols + ' cols</span>' : '') +
     '</div>';
@@ -4824,8 +4861,16 @@ if ($('mxTablaDrop')) {
   });
 }
 document.addEventListener('click', function(e){
-  if (!e.target.closest('.mx-tabla-wrap')) mxCerrarSugerenciasTabla();
+  if (!e.target.closest('.mx-tabla-wrap') && !e.target.closest('#mxTablaDrop')) mxCerrarSugerenciasTabla();
 });
+window.addEventListener('resize', function(){
+  var drop = $('mxTablaDrop');
+  if (drop && drop.classList.contains('open')) mxPosicionarSugerenciasTabla();
+});
+window.addEventListener('scroll', function(){
+  var drop = $('mxTablaDrop');
+  if (drop && drop.classList.contains('open')) mxPosicionarSugerenciasTabla();
+}, true);
 if ($('mxBtnReconocer')) {
   $('mxBtnReconocer').addEventListener('click', function(){
     var d = mxParsear();
