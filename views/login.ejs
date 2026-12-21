@@ -1524,12 +1524,12 @@
     background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 48%, #ede9fe 100%) !important;
     color: #0f172a !important;
   }
-  :root[data-theme="light"] .db-theme-backdrop {
-    opacity: 0.22 !important;
-    filter: brightness(1.35) saturate(1.1) !important;
-  }
-  :root[data-theme="light"] .db-vignette-overlay {
-    background: radial-gradient(circle at 35% 45%, rgba(255, 255, 255, 0.25) 0%, rgba(241, 245, 249, 0.82) 72%, rgba(226, 232, 240, 0.94) 100%) !important;
+  :root[data-theme="light"] .earth-canvas-wrap,
+  :root[data-theme="light"] #earthCanvasWrap,
+  :root[data-theme="light"] .db-theme-backdrop,
+  :root[data-theme="light"] .db-vignette-overlay,
+  :root[data-theme="light"] .hud-wave-box {
+    display: none !important;
   }
   :root[data-theme="light"] .hud-planet-header {
     color: var(--accent-dark, #1d4ed8) !important;
@@ -1600,11 +1600,17 @@
   :root[data-theme="light"] .auth-card-links a.link-action {
     color: var(--accent-dark, #1d4ed8) !important;
   }
+  :root[data-theme="light"] .auth-trust-badges .atb-chip,
   :root[data-theme="light"] .auth-sec-pills span,
   :root[data-theme="light"] .sec-pill {
     background: #f1f5f9 !important;
-    border-color: #cbd5e1 !important;
+    border: 1px solid #cbd5e1 !important;
     color: #334155 !important;
+  }
+  :root[data-theme="light"] .hud-term-chip {
+    background: rgba(var(--accent-rgb, 37, 99, 235), 0.12) !important;
+    border-color: rgba(var(--accent-rgb, 37, 99, 235), 0.35) !important;
+    color: var(--accent-dark, #1d4ed8) !important;
   }
   :root[data-theme="light"] .hud-plsql-terminal {
     background: rgba(255, 255, 255, 0.92) !important;
