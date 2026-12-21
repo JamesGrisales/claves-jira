@@ -1431,6 +1431,116 @@
     border: 1px solid var(--panel-edge);
   }
 
+  /* ======================================================================
+     MODO CLARO (LIGHT MODE) COMPLETO PARA CALENDARIO Y TODOS SUS TEMAS
+     ====================================================================== */
+  :root[data-theme="light"] .cal-wrapper-app,
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="slate"],
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="aurora"],
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="bento"],
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="fintech"],
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="cyber"] {
+    --panel: #ffffff !important;
+    --panel-alt: #f8fafc !important;
+    --panel-edge: #cbd5e1 !important;
+    --text: #0f172a !important;
+    --muted: #475569 !important;
+  }
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="aurora"] {
+    background: radial-gradient(circle at 15% 20%, rgba(139, 92, 246, 0.08), transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.08), transparent 45%) !important;
+  }
+  :root[data-theme="light"] .cal-grid,
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="slate"] .cal-grid,
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="aurora"] .cal-grid,
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="cyber"] .cal-grid {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.07) !important;
+  }
+  :root[data-theme="light"] .cal-side,
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="slate"] .cal-side,
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="aurora"] .cal-side {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.07) !important;
+  }
+  :root[data-theme="light"] .cal-head {
+    background: #f8fafc !important;
+    color: #334155 !important;
+    border-color: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .cal-head.finde-head {
+    background: #fef2f2 !important;
+    color: #dc2626 !important;
+  }
+  :root[data-theme="light"] .cal-day {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .cal-day:hover {
+    background: #f1f5f9 !important;
+  }
+  :root[data-theme="light"] .cal-day.otro {
+    background: #f8fafc !important;
+    color: #94a3b8 !important;
+  }
+  :root[data-theme="light"] .cal-day.fin-semana,
+  :root[data-theme="light"] .cal-wrapper-app[data-cal-theme="slate"] .cal-day.fin-semana {
+    background: #fff7f7 !important;
+    border-color: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .cal-day.fin-semana:hover {
+    background: #fef2f2 !important;
+  }
+  :root[data-theme="light"] .cal-day .num {
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .cal-day.fin-semana .num {
+    color: #dc2626 !important;
+  }
+  :root[data-theme="light"] .cal-day.hoy .num,
+  :root[data-theme="light"] .cal-day.festivo .num {
+    color: #ffffff !important;
+  }
+  :root[data-theme="light"] .cal-day .mas {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .cal-day .mas:hover {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .cal-side h3 {
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .cal-side-filters {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+  }
+  :root[data-theme="light"] .cal-side-filters button {
+    color: #475569 !important;
+  }
+  :root[data-theme="light"] .cal-side-filters button.active {
+    background: #ffffff !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08) !important;
+  }
+  :root[data-theme="light"] .cal-theme-menu {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16) !important;
+  }
+  :root[data-theme="light"] .ced-badge {
+    color: #1e293b !important;
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+  }
+
 </style>
 
 
