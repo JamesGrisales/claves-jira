@@ -1512,6 +1512,155 @@
     .term-sessions-bar { width: 145px; }
     .term-find-kbd { display: none; }
   }
+
+  /* ======================================================================
+     MODO CLARO (LIGHT MODE) COMPLETO PARA TERMINAL, EDITOR Y SINTAXIS
+     ====================================================================== */
+  :root[data-theme="light"] .term-shell {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, 0.08) !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .term-topbar,
+  :root[data-theme="light"] .term-pathbar,
+  :root[data-theme="light"] .term-pane-hdr,
+  :root[data-theme="light"] .term-ed-bar,
+  :root[data-theme="light"] .term-find-bar,
+  :root[data-theme="light"] .term-sess-head {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .term-explorer,
+  :root[data-theme="light"] .term-sessions-bar {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .term-pane,
+  :root[data-theme="light"] .term-out,
+  :root[data-theme="light"] .term-ed-panel,
+  :root[data-theme="light"] .term-ed-ta,
+  :root[data-theme="light"] .term-ed-view {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .term-btn,
+  :root[data-theme="light"] .term-drive-btn,
+  :root[data-theme="light"] .term-crumb,
+  :root[data-theme="light"] .term-shell-sel,
+  :root[data-theme="light"] .term-find-btn,
+  :root[data-theme="light"] .term-pane-hdr-btn {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #1e293b !important;
+  }
+  :root[data-theme="light"] .term-btn:hover,
+  :root[data-theme="light"] .term-crumb:hover,
+  :root[data-theme="light"] .term-drive-btn:hover {
+    background: #f1f5f9 !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+  }
+  :root[data-theme="light"] .term-btn.active,
+  :root[data-theme="light"] .term-drive-btn.active {
+    background: rgba(var(--accent-rgb, 37, 99, 235), 0.12) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+  }
+  :root[data-theme="light"] .term-btn.danger-stop {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: #dc2626 !important;
+  }
+  :root[data-theme="light"] .term-title-pill,
+  :root[data-theme="light"] .term-exp-item,
+  :root[data-theme="light"] .term-sess-item,
+  :root[data-theme="light"] .term-fav-name,
+  :root[data-theme="light"] .term-in,
+  :root[data-theme="light"] .term-find-inp,
+  :root[data-theme="light"] .term-exp-search {
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .term-exp-item:hover,
+  :root[data-theme="light"] .term-sess-item:hover {
+    background: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .term-sess-item.active {
+    background: rgba(var(--accent-rgb, 37, 99, 235), 0.12) !important;
+    border-color: rgba(var(--accent-rgb, 37, 99, 235), 0.45) !important;
+  }
+  :root[data-theme="light"] .term-exp-search,
+  :root[data-theme="light"] .term-find-inp,
+  :root[data-theme="light"] .term-fav-search,
+  :root[data-theme="light"] .term-filter-inp {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .term-fav-pop,
+  :root[data-theme="light"] .term-fav-modal-box,
+  :root[data-theme="light"] .term-param-box,
+  :root[data-theme="light"] .term-java-box {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 18px 46px rgba(15, 23, 42, 0.18) !important;
+  }
+  :root[data-theme="light"] .term-fav-row {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .term-fav-row:hover {
+    background: #eff6ff !important;
+    border-color: var(--accent) !important;
+  }
+  :root[data-theme="light"] .term-fav-chip {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+    color: #334155 !important;
+  }
+  :root[data-theme="light"] .term-fav-chip.active {
+    background: var(--accent) !important;
+    color: #ffffff !important;
+  }
+  :root[data-theme="light"] .tl-ln {
+    color: #94a3b8 !important;
+    border-right-color: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .tl-row:hover {
+    background: rgba(37, 99, 235, 0.05) !important;
+  }
+  /* Paleta de sintaxis Light+ de alto contraste para Terminal, SQL y XML */
+  :root[data-theme="light"] .tl-cmd { color: #0f172a !important; }
+  :root[data-theme="light"] .tl-prompt { color: #047857 !important; }
+  :root[data-theme="light"] .tl-prompt-ps { color: #0369a1 !important; }
+  :root[data-theme="light"] .tl-cmd-bin { color: #b45309 !important; }
+  :root[data-theme="light"] .tl-cmd-flag { color: #7c3aed !important; }
+  :root[data-theme="light"] .tl-cmd-str { color: #c2410c !important; }
+  :root[data-theme="light"] .tl-err,
+  :root[data-theme="light"] .tl-badge-err { color: #dc2626 !important; }
+  :root[data-theme="light"] .tl-warn,
+  :root[data-theme="light"] .tl-badge-warn { color: #b45309 !important; }
+  :root[data-theme="light"] .tl-ok,
+  :root[data-theme="light"] .tl-badge-ok { color: #047857 !important; }
+  :root[data-theme="light"] .tl-info,
+  :root[data-theme="light"] .tl-badge-info { color: #1d4ed8 !important; }
+  :root[data-theme="light"] .tl-key { color: #0369a1 !important; }
+  :root[data-theme="light"] .tl-str { color: #b91c1c !important; }
+  :root[data-theme="light"] .tl-num { color: #047857 !important; }
+  :root[data-theme="light"] .tl-path { color: #0e7490 !important; }
+  :root[data-theme="light"] .tl-url { color: #2563eb !important; }
+  :root[data-theme="light"] .tl-ts { color: #64748b !important; }
+  :root[data-theme="light"] .tl-sql-kw { color: #1d4ed8 !important; }
+  :root[data-theme="light"] .tl-sql-fn { color: #a21caf !important; }
+  :root[data-theme="light"] .tl-sql-param { color: #7c3aed !important; }
+  :root[data-theme="light"] .tl-xml-tag { color: #1d4ed8 !important; }
+  :root[data-theme="light"] .tl-xml-attr { color: #0369a1 !important; }
+  :root[data-theme="light"] .tl-xml-com { color: #15803d !important; }
+  :root[data-theme="light"] mark.tl-find-hl { background: #fde68a !important; color: #0f172a !important; }
 </style>
 
 <div class="term-page">

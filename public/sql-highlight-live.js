@@ -26,7 +26,20 @@
     '.sqlhl-num{color:#b5cea8;}' +
     '.sqlhl-com{color:#6a9955;font-style:normal;}' +
     '.sqlhl-var{color:#c586c0;font-weight:normal;}' +
-    '.sqlhl-op{color:#9cdcfe;}';
+    '.sqlhl-op{color:#9cdcfe;}' +
+    ':root[data-theme="light"] .sqlhl-wrap{background:#ffffff!important;border-color:#cbd5e1!important;box-shadow:inset 0 1px 2px rgba(15,23,42,0.04);}' +
+    ':root[data-theme="light"] .sqlhl-gut{background:#f8fafc!important;border-right-color:#e2e8f0!important;color:#94a3b8!important;}' +
+    ':root[data-theme="light"] .sqlhl-layer{color:#0f172a!important;}' +
+    ':root[data-theme="light"] .sqlhl-ta{caret-color:#2563eb!important;}' +
+    ':root[data-theme="light"] .sqlhl-ta::placeholder{-webkit-text-fill-color:#94a3b8!important;color:#94a3b8!important;}' +
+    ':root[data-theme="light"] .sqlhl-ta::selection{background:rgba(37,99,235,0.22)!important;}' +
+    ':root[data-theme="light"] .sqlhl-kw{color:#1d4ed8!important;font-weight:600;}' +
+    ':root[data-theme="light"] .sqlhl-fn{color:#a21caf!important;font-weight:600;}' +
+    ':root[data-theme="light"] .sqlhl-str{color:#b91c1c!important;}' +
+    ':root[data-theme="light"] .sqlhl-num{color:#047857!important;}' +
+    ':root[data-theme="light"] .sqlhl-com{color:#15803d!important;font-style:italic;}' +
+    ':root[data-theme="light"] .sqlhl-var{color:#7c3aed!important;font-weight:600;}' +
+    ':root[data-theme="light"] .sqlhl-op{color:#0369a1!important;}';
   document.head.appendChild(st);
 
   var KW_SET = new Set([

@@ -54,7 +54,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="/alpine.min.js"></script>
-<script src="/sql-highlight-live.js?v=2.12.58"></script>
+<script src="/sql-highlight-live.js?v=2.12.59"></script>
 <script>
   /* Aplica modo, paleta y menú ANTES de pintar (evita parpadeos) */
   (function(){
@@ -7546,10 +7546,10 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     <div class="topbar-left">
       <div class="topbar-ver-update-group" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <!-- Insignia Holográfica de Versión del Sistema (Visible en todo el programa) -->
-        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.58') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.58') %>">
+        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.59') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.59') %>">
           <span class="cvp-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
           <span class="cvp-lbl">BUILD</span>
-          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.58' %></strong>
+          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.59' %></strong>
           <% if (typeof gitCommit !== 'undefined' && gitCommit) { %><span class="cvp-commit" style="font-size:10px; opacity:0.75; font-family:var(--mono); margin-left:3px;">(<%= gitCommit %>)</span><% } %>
           <span class="cvp-pulse"></span>
         </div>
@@ -9339,7 +9339,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
             </div>
             <div class="gub-info">
               <div class="gub-branch" style="color:#10b981;">✅ Sistema Sincronizado y Estable</div>
-              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.58" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
+              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.59" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
             </div>
           </div>
           <div style="padding: 12px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45;">
@@ -9580,7 +9580,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
                 // Estado: Al día (0 cambios)
                 if (bguBadge) bguBadge.style.display = 'none';
                 if (modalIcon) modalIcon.textContent = '✨';
-                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.58" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
+                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.59" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
                 if (modalSubtitle) modalSubtitle.textContent = 'No existen versiones o cambios nuevos disponibles';
                 if (viewPending) viewPending.style.display = 'none';
                 if (viewUpToDate) viewUpToDate.style.display = 'block';
@@ -11227,6 +11227,85 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     background: rgba(var(--accent-rgb, 56, 189, 248), 0.18);
     border-color: rgba(var(--accent-rgb, 56, 189, 248), 0.45);
   }
+  /* Modo Claro para Mini-Terminal Flotante (sin perder colores de sintaxis) */
+  :root[data-theme="light"] .tmd-pill {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
+  }
+  :root[data-theme="light"] .tmd-win {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 18px 46px rgba(15, 23, 42, 0.20) !important;
+  }
+  :root[data-theme="light"] .tmd-win-head,
+  :root[data-theme="light"] .tmd-win-tabs,
+  :root[data-theme="light"] .tmd-cmd-bar,
+  :root[data-theme="light"] .tmd-win-foot {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .tmd-win-logs {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .tmd-row:hover {
+    background: rgba(37, 99, 235, 0.05) !important;
+  }
+  :root[data-theme="light"] .tmd-ln {
+    color: #94a3b8 !important;
+  }
+  :root[data-theme="light"] .tmd-tab-btn {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #475569 !important;
+  }
+  :root[data-theme="light"] .tmd-tab-btn.active {
+    background: rgba(var(--accent-rgb, 37, 99, 235), 0.12) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+  }
+  :root[data-theme="light"] .tmd-act {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #1e293b !important;
+  }
+  :root[data-theme="light"] .tmd-act:hover {
+    background: #eff6ff !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+  }
+  :root[data-theme="light"] .tmd-act.stop {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: #dc2626 !important;
+  }
+  :root[data-theme="light"] #termMiniDock .tmd-cmd-inp {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .tmd-cmd-prompt { color: #0369a1 !important; }
+  :root[data-theme="light"] .tmd-fav-pop {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18) !important;
+  }
+  :root[data-theme="light"] .tmd-c-err { color: #dc2626 !important; }
+  :root[data-theme="light"] .tmd-c-warn { color: #b45309 !important; }
+  :root[data-theme="light"] .tmd-c-ok { color: #047857 !important; }
+  :root[data-theme="light"] .tmd-c-info { color: #1d4ed8 !important; }
+  :root[data-theme="light"] .tmd-c-key { color: #0369a1 !important; }
+  :root[data-theme="light"] .tmd-c-str { color: #b91c1c !important; }
+  :root[data-theme="light"] .tmd-c-num { color: #047857 !important; }
+  :root[data-theme="light"] .tmd-c-path { color: #0e7490 !important; }
+  :root[data-theme="light"] .tmd-c-kw { color: #1d4ed8 !important; }
+  :root[data-theme="light"] .tmd-c-fn { color: #a21caf !important; }
+  :root[data-theme="light"] .tmd-c-cmd { color: #b45309 !important; }
 </style>
 <div id="termMiniDock">
   <div class="tmd-win" id="tmdWin">

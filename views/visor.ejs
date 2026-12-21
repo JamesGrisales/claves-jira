@@ -394,6 +394,55 @@
     background: var(--panel-alt) !important;
     border-color: var(--panel-edge) !important;
   }
+  :root[data-theme="light"] .code-block,
+  :root[data-theme="light"] .diff-viewer-wrap,
+  :root[data-theme="light"] .errbox pre,
+  :root[data-theme="light"] .syntax-editor-container {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  :root[data-theme="light"] .syntax-editor-container.force-plain .syntax-textarea {
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+  }
+  :root[data-theme="light"] .syntax-textarea {
+    caret-color: #2563eb !important;
+  }
+  :root[data-theme="light"] .code-line:hover {
+    background: rgba(37, 99, 235, 0.06) !important;
+  }
+  :root[data-theme="light"] .code-line .ln,
+  :root[data-theme="light"] .diff-ln {
+    background: #f8fafc !important;
+    color: #94a3b8 !important;
+    border-right-color: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .diff-col-header,
+  :root[data-theme="light"] .diff-options-bar {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #334155 !important;
+  }
+  :root[data-theme="light"] .diff-row-empty {
+    background: #f1f5f9 !important;
+  }
+  :root[data-theme="light"] .diff-token-del { background: rgba(239, 68, 68, 0.22) !important; color: #991b1b !important; }
+  :root[data-theme="light"] .diff-token-add { background: rgba(16, 185, 129, 0.22) !important; color: #065f46 !important; }
+  :root[data-theme="light"] .diff-token-mod { background: rgba(245, 158, 11, 0.26) !important; color: #92400e !important; }
+  :root[data-theme="light"] .tk-tg { color: #1d4ed8 !important; }
+  :root[data-theme="light"] .tk-an { color: #0369a1 !important; }
+  :root[data-theme="light"] .tk-av { color: #b91c1c !important; }
+  :root[data-theme="light"] .tk-pn { color: #64748b !important; }
+  :root[data-theme="light"] .tk-tx { color: #0f172a !important; }
+  :root[data-theme="light"] .tk-cd { color: #a16207 !important; }
+  :root[data-theme="light"] .tk-pi { color: #7c3aed !important; }
+  :root[data-theme="light"] .tk-cm { color: #15803d !important; }
+  :root[data-theme="light"] .tk-jk { color: #1d4ed8 !important; }
+  :root[data-theme="light"] .tk-js { color: #b91c1c !important; }
+  :root[data-theme="light"] .tk-jn { color: #047857 !important; }
+  :root[data-theme="light"] .tk-jb { color: #7c3aed !important; }
+  :root[data-theme="light"] .tk-jl { color: #be185d !important; }
   :root[data-theme="light"] .wms-input-num,
   :root:not([data-theme="dark"]):not([data-theme="oled"]) .wms-input-num {
     background: #ffffff !important;
