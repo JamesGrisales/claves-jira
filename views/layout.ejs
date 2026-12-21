@@ -54,7 +54,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="/alpine.min.js"></script>
-<script src="/sql-highlight-live.js?v=2.12.55"></script>
+<script src="/sql-highlight-live.js?v=2.12.56"></script>
 <script>
   /* Aplica modo, paleta y menú ANTES de pintar (evita parpadeos) */
   (function(){
@@ -5594,13 +5594,47 @@ select option {
   background: #ffffff !important;
   border: 1px solid #cbd5e1 !important;
   color: #0f172a !important;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16) !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.04) !important;
 }
+:root[data-theme="light"] .cyber-tooltip .ct-title,
 :root[data-theme="light"] .cyber-tooltip .ctt-title {
   color: #0f172a !important;
 }
+:root[data-theme="light"] .cyber-tooltip .ct-desc,
 :root[data-theme="light"] .cyber-tooltip .ctt-desc {
   color: #475569 !important;
+}
+:root[data-theme="light"] .cyber-tooltip .ct-badge {
+  background: rgba(var(--accent-rgb, 37, 99, 235), 0.12) !important;
+  border-color: rgba(var(--accent-rgb, 37, 99, 235), 0.35) !important;
+  color: var(--accent-dark, #1d4ed8) !important;
+}
+:root[data-theme="light"] .cyber-tooltip .ct-arrow {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+:root[data-theme="light"] .nav-modal-title,
+:root[data-theme="light"] .cme-modal-box,
+:root[data-theme="light"] .disp-modal-card,
+:root[data-theme="light"] .disp-modal-title {
+  color: #0f172a !important;
+}
+:root[data-theme="light"] .cme-modal-box,
+:root[data-theme="light"] .disp-modal-card {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+:root[data-theme="light"] .nav-modal-subtitle,
+:root[data-theme="light"] .disp-modal-desc {
+  color: #475569 !important;
+}
+:root[data-theme="light"] .nav-modal-close {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+:root[data-theme="light"] #alertasBadgeDot {
+  border-color: #ffffff !important;
 }
 :root[data-theme="light"] .module-hero-pill,
 :root[data-theme="light"] .mod-pill,
@@ -7499,10 +7533,10 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     <div class="topbar-left">
       <div class="topbar-ver-update-group" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <!-- Insignia Holográfica de Versión del Sistema (Visible en todo el programa) -->
-        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.55') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.55') %>">
+        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.56') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.56') %>">
           <span class="cvp-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
           <span class="cvp-lbl">BUILD</span>
-          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.55' %></strong>
+          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.56' %></strong>
           <% if (typeof gitCommit !== 'undefined' && gitCommit) { %><span class="cvp-commit" style="font-size:10px; opacity:0.75; font-family:var(--mono); margin-left:3px;">(<%= gitCommit %>)</span><% } %>
           <span class="cvp-pulse"></span>
         </div>
@@ -9267,7 +9301,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
             </div>
             <div class="gub-info">
               <div class="gub-branch" style="color:#10b981;">✅ Sistema Sincronizado y Estable</div>
-              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.55" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
+              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.56" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
             </div>
           </div>
           <div style="padding: 12px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45;">
@@ -9508,7 +9542,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
                 // Estado: Al día (0 cambios)
                 if (bguBadge) bguBadge.style.display = 'none';
                 if (modalIcon) modalIcon.textContent = '✨';
-                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.55" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
+                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.56" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
                 if (modalSubtitle) modalSubtitle.textContent = 'No existen versiones o cambios nuevos disponibles';
                 if (viewPending) viewPending.style.display = 'none';
                 if (viewUpToDate) viewUpToDate.style.display = 'block';
