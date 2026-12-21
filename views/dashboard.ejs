@@ -2891,6 +2891,179 @@
     gap: 8px !important;
     justify-content: flex-end !important;
   }
+
+  /* ======================================================================
+     MODO CLARO (LIGHT MODE) COMPLETO PARA DASHBOARD, GRÁFICAS Y 4 ESTILOS
+     ====================================================================== */
+  :root[data-theme="light"] .top-frecuentes-ribbon,
+  :root[data-theme="light"] .vault-health-wrap,
+  :root[data-theme="light"] .helpbar,
+  :root[data-theme="light"] .guide-bar {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+  }
+  :root[data-theme="light"] .tfr-title,
+  :root[data-theme="light"] .tfr-name,
+  :root[data-theme="light"] .tfr-bar-name,
+  :root[data-theme="light"] .tfr-col-name,
+  :root[data-theme="light"] .tfr-leg-name,
+  :root[data-theme="light"] .tfr-gauge-name,
+  :root[data-theme="light"] .tfr-gauge-val,
+  :root[data-theme="light"] .tfr-donut-total,
+  :root[data-theme="light"] .vault-health-title {
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .tfr-legend,
+  :root[data-theme="light"] .tfr-stats,
+  :root[data-theme="light"] .tfr-gauge-sub,
+  :root[data-theme="light"] .tfr-donut-lbl {
+    color: #475569 !important;
+  }
+  :root[data-theme="light"] .tfr-style-sw,
+  :root[data-theme="light"] .view-switch,
+  :root[data-theme="light"] .cstyle-switch {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  :root[data-theme="light"] .tfr-style-btn,
+  :root[data-theme="light"] .cstyle-btn,
+  :root[data-theme="light"] .view-btn {
+    color: #475569 !important;
+  }
+  :root[data-theme="light"] .tfr-style-btn.active,
+  :root[data-theme="light"] .cstyle-btn.active,
+  :root[data-theme="light"] .view-btn.active {
+    background: #ffffff !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08) !important;
+  }
+  :root[data-theme="light"] .tfr-card,
+  :root[data-theme="light"] .tfr-bar-row,
+  :root[data-theme="light"] .tfr-col-card,
+  :root[data-theme="light"] .tfr-donut-wrap,
+  :root[data-theme="light"] .tfr-leg-item,
+  :root[data-theme="light"] .tfr-gauge-card,
+  :root[data-theme="light"] .tfr-radar-wrap {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+  }
+  :root[data-theme="light"] .tfr-card:hover,
+  :root[data-theme="light"] .tfr-bar-row:hover,
+  :root[data-theme="light"] .tfr-col-card:hover,
+  :root[data-theme="light"] .tfr-leg-item:hover,
+  :root[data-theme="light"] .tfr-gauge-card:hover {
+    background: #ffffff !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+  }
+  :root[data-theme="light"] .tfr-donut-center {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .tfr-btn-copy,
+  :root[data-theme="light"] .tfr-mini-copy {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+  }
+  :root[data-theme="light"] .tfr-btn-copy:hover,
+  :root[data-theme="light"] .tfr-mini-copy:hover {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+  }
+  :root[data-theme="light"] .tfr-bar-track,
+  :root[data-theme="light"] .tfr-heat-bar,
+  :root[data-theme="light"] .vault-health-track {
+    background: #e2e8f0 !important;
+    border-color: #cbd5e1 !important;
+  }
+  :root[data-theme="light"] .tfr-gauge-bg {
+    stroke: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] .efb-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+  }
+  :root[data-theme="light"] .efb-btn.active {
+    background: rgba(var(--accent-rgb, 37, 99, 235), 0.12) !important;
+    border-color: var(--accent) !important;
+    color: #0f172a !important;
+  }
+
+  /* Los 4 estilos de tarjetas (Linear, Bento, Metal, OLED) adaptados a Modo Claro */
+  :root[data-theme="light"] #results.view-grid.cstyle-linear .row,
+  :root[data-theme="light"] #results.view-grid.cstyle-bento .row,
+  :root[data-theme="light"] #results.view-grid.cstyle-metal .row,
+  :root[data-theme="light"] #results.view-grid.cstyle-oled .row {
+    color: #0f172a !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+  }
+  :root[data-theme="light"] #results.view-grid.cstyle-linear .row {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  :root[data-theme="light"] #results.view-grid.cstyle-bento .row {
+    background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%) !important;
+    border: 1px solid rgba(var(--accent-rgb, 37, 99, 235), 0.28) !important;
+  }
+  :root[data-theme="light"] #results.view-grid.cstyle-metal .row {
+    background:
+      repeating-linear-gradient(125deg, rgba(15, 23, 42, 0.02) 0 2px, transparent 2px 7px),
+      linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%) !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  :root[data-theme="light"] #results.view-grid.cstyle-oled .row {
+    background: #ffffff !important;
+    border: 1.5px solid rgba(var(--accent-rgb, 37, 99, 235), 0.45) !important;
+  }
+  :root[data-theme="light"] #results.view-grid .row:hover {
+    background: #ffffff !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10) !important;
+  }
+  :root[data-theme="light"] #results.view-grid .row .emp-name {
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] #results.view-grid .row .emp-date-pill,
+  :root[data-theme="light"] #results.view-grid .row .pw {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+  :root[data-theme="light"] #results.view-grid .row .avatar {
+    background: rgba(var(--accent-rgb, 37, 99, 235), 0.10) !important;
+    border-color: rgba(var(--accent-rgb, 37, 99, 235), 0.35) !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+    box-shadow: none !important;
+  }
+  :root[data-theme="light"] #results.view-grid .row .btn-ver,
+  :root[data-theme="light"] #results.view-grid .row .btn-editar {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+  }
+  :root[data-theme="light"] #results.view-grid .row .pw-area {
+    border-top-color: #e2e8f0 !important;
+  }
+  :root[data-theme="light"] #editModalCard {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22) !important;
+  }
+  :root[data-theme="light"] #editModalBody .edit-panel .ep-sec {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+  }
 </style>
 
 <!-- Barra visual de Salud de la Bóveda -->
