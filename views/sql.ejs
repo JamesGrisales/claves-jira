@@ -110,6 +110,27 @@
     left: auto;
     right: 0;
   }
+  :root[data-theme="light"] .v-split-btn {
+    background: linear-gradient(135deg, var(--p1, var(--accent)), var(--p2, var(--accent-dark))) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 4px 14px rgba(var(--accent-rgb, 37, 99, 235), 0.30) !important;
+  }
+  :root[data-theme="light"] .sql-tab-btn {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+    color: #475569 !important;
+  }
+  :root[data-theme="light"] .sql-tab-btn.active {
+    background: #ffffff !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+    box-shadow: 0 -1px 6px rgba(15, 23, 42, 0.06) !important;
+  }
+  :root[data-theme="light"] .sql-tab-add {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #334155 !important;
+  }
 
   /* Clúster de acciones estilo VS Code */
   .v-icon-cluster {
