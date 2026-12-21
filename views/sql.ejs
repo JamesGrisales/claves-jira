@@ -3129,7 +3129,8 @@ document.addEventListener('keydown', function(e){ if (e.key === 'Escape') salirA
 
 /* ---------- editor estilo pgAdmin ---------- */
 var capa = $('capa'), gut = $('gut'), gutIn = $('gutIn'), curl = $('curline'), brk1 = $('brk1'), brk2 = $('brk2'), phs = $('phs'), acBox = $('ac'), edEstado = $('edEstadoPos'), edBox = $('edBox'), mcLayer = $('mcLayer');
-var capaTexto = null, rafCapa = 0, rafDec = 0, LIMITE_CAPA = 120000, gutLineas = 0, met = null;
+var capaTexto = null, rafCapa = 0, rafDec = 0, LIMITE_CAPA = 120000, LIMITE_VIRTUAL = 5000000, gutLineas = 0, met = null;
+var capaModoVirtual = false, capaLineas = [], capaRenStart = -1, capaRenEnd = -1;
 var ses = null;                                  // sesión de plantilla (huecos con Tab)
 var ac = { abierto: false, items: [], idx: 0, inicio: 0, navegado: false };
 var sinAuto = false;
@@ -3155,7 +3156,25 @@ function xyDe(v, idx){
   return { x: m.pl + colVisual(p.texto) * m.cw - entrada.scrollLeft, y: m.pt + p.linea * m.lh - entrada.scrollTop };
 }
 
-/* números de línea + colores detrás del texto */
+/* números de línea + colores detrás del texto (con virtualización hasta 5 MB) */
+function pintarCapaVirtual(forzar){
+  if (!capaModoVirtual || !capaLineas.length) return;
+  var m = metricas();
+  var lh = m.lh || 19.5;
+  var viewH = entrada.clientHeight || 420;
+  var curFirst = Math.max(0, Math.floor(entrada.scrollTop / lh));
+  var curLast = Math.min(capaLineas.length, Math.ceil((entrada.scrollTop + viewH) / lh) + 2);
+  if (!forzar && curFirst >= capaRenStart && curLast <= capaRenEnd) return;
+  var pad = 28;
+  capaRenStart = Math.max(0, curFirst - pad);
+  capaRenEnd = Math.min(capaLineas.length, curLast + pad);
+  var prefix = capaRenStart > 0 ? '\n'.repeat(capaRenStart) : '';
+  var suffix = capaRenEnd < capaLineas.length ? '\n'.repeat(capaLineas.length - capaRenEnd) : '';
+  var sliceHtml = resaltar(capaLineas.slice(capaRenStart, capaRenEnd).join('\n')).join('\n');
+  capa.innerHTML = prefix + sliceHtml + suffix + ' ';
+  capa.scrollTop = entrada.scrollTop;
+  capa.scrollLeft = entrada.scrollLeft;
+}
 function pintarCapa(){
   var v = entrada.value;
   if (v === capaTexto) return;
@@ -3167,12 +3186,24 @@ function pintarCapa(){
     gutIn.textContent = a.join('\n');
     gut.style.width = (Math.max(2, String(n).length) * metricas().cw + 26) + 'px';
   }
-  if (v.length > LIMITE_CAPA) { edBox.classList.add('plain'); sincronizarEditor(); return; }
+  if (v.length > LIMITE_VIRTUAL) {
+    capaModoVirtual = false; capaLineas = [];
+    edBox.classList.add('plain'); sincronizarEditor(); return;
+  }
   edBox.classList.remove('plain');
-  capa.innerHTML = resaltar(v).join('\n') + ' ';
+  if (v.length > LIMITE_CAPA) {
+    capaModoVirtual = true;
+    capaLineas = v.split('\n');
+    capaRenStart = -1; capaRenEnd = -1;
+    pintarCapaVirtual(true);
+  } else {
+    capaModoVirtual = false; capaLineas = [];
+    capa.innerHTML = resaltar(v).join('\n') + ' ';
+  }
   sincronizarEditor();
 }
 function sincronizarEditor(){
+  if (capaModoVirtual) pintarCapaVirtual(false);
   capa.scrollTop = entrada.scrollTop; capa.scrollLeft = entrada.scrollLeft;
   gutIn.style.transform = 'translateY(' + (-entrada.scrollTop) + 'px)';
   decorar();
