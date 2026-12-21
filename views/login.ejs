@@ -1526,31 +1526,34 @@
   }
   :root[data-theme="light"] .earth-canvas-wrap,
   :root[data-theme="light"] #earthCanvasWrap,
-  :root[data-theme="light"] .db-theme-backdrop,
-  :root[data-theme="light"] .db-vignette-overlay,
   :root[data-theme="light"] .hud-wave-box {
     display: none !important;
   }
+  :root[data-theme="light"] .db-theme-backdrop {
+    display: block !important;
+    opacity: 0.96 !important;
+    filter: brightness(1.08) contrast(1.04) saturate(1.12) !important;
+  }
+  :root[data-theme="light"] .db-vignette-overlay {
+    display: block !important;
+    background: linear-gradient(90deg, rgba(248, 250, 252, 0.04) 0%, rgba(248, 250, 252, 0.08) 54%, rgba(241, 245, 249, 0.86) 80%, #f1f5f9 100%) !important;
+  }
   :root[data-theme="light"] .hud-planet-header {
-    color: var(--accent-dark, #1d4ed8) !important;
-    text-shadow: none !important;
+    color: #ffffff !important;
+    text-shadow: 0 2px 12px rgba(15, 23, 42, 0.85) !important;
   }
   :root[data-theme="light"] .hud-telemetry-tl,
   :root[data-theme="light"] .hud-telemetry-tr,
   :root[data-theme="light"] .hud-telemetry-bl,
   :root[data-theme="light"] .hud-telemetry-br {
-    color: #475569 !important;
-    text-shadow: none !important;
+    color: rgba(226, 232, 240, 0.92) !important;
+    text-shadow: 0 1px 8px rgba(15, 23, 42, 0.9) !important;
   }
   :root[data-theme="light"] .hud-telemetry-tl .t-val,
   :root[data-theme="light"] .hud-telemetry-tr .t-val,
   :root[data-theme="light"] .hud-telemetry-tr .t-coords,
   :root[data-theme="light"] .hud-telemetry-br .t-coords {
-    color: #0f172a !important;
-  }
-  :root[data-theme="light"] .hud-wave-box {
-    background: rgba(255, 255, 255, 0.78) !important;
-    border-color: rgba(var(--accent-rgb, 37, 99, 235), 0.35) !important;
+    color: #ffffff !important;
   }
   :root[data-theme="light"] .auth-card-glass {
     background: rgba(255, 255, 255, 0.90) !important;
