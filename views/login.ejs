@@ -30,16 +30,16 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
     z-index: 50;
     pointer-events: auto;
-    /* Inclinación 3D táctica idéntica a la tarjeta de login (~14.5° de lado y paralela a la tarjeta) */
-    transform: perspective(1200px) rotateY(-14.5deg) rotateX(2deg) rotateZ(-3.8deg) translateZ(12px) !important;
+    /* Inclinación 3D idéntica y paralela a la tarjeta de login */
+    transform: perspective(1200px) rotateY(-14.5deg) rotateX(2deg) translateZ(12px) !important;
     transform-origin: center right !important;
     transition: transform 0.25s ease, filter 0.25s ease;
   }
   .login-top-controls:hover {
-    transform: perspective(1200px) rotateY(-14.5deg) rotateX(2deg) rotateZ(-3.8deg) translateZ(16px) !important;
+    transform: perspective(1200px) rotateY(-14.5deg) rotateX(2deg) translateZ(14px) !important;
   }
   .login-top-controls .navbar,
   body.guest .navbar {
@@ -1660,10 +1660,47 @@
     border-color: rgba(var(--accent-rgb, 37, 99, 235), 0.45) !important;
     color: var(--accent-dark, #1d4ed8) !important;
   }
-  :root[data-theme="light"] body.guest .theme-toggle {
-    background: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
+  :root[data-theme="light"] .login-top-controls .navbar,
+  :root[data-theme-preset="swiss-light"] .login-top-controls .navbar,
+  :root[data-theme="light"] body.guest .navbar,
+  :root[data-theme-preset="swiss-light"] body.guest .navbar {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 440px !important;
+    box-sizing: border-box !important;
+  }
+  :root[data-theme="light"] body.guest .navbar .clock {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1.5px solid rgba(var(--accent-rgb, 37, 99, 235), 0.32) !important;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12) !important;
+    padding: 6px 14px 6px 10px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 8px !important;
+  }
+  :root[data-theme="light"] body.guest .navbar .clock .clock-txt {
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+  :root[data-theme="light"] body.guest .navbar .clock .clock-time {
+    font-size: 15px !important;
+  }
+  :root[data-theme="light"] body.guest .navbar .clock .clock-date {
+    font-size: 11.5px !important;
+    padding-left: 8px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  :root[data-theme="light"] body.guest .navbar .theme-toggle {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1.5px solid rgba(var(--accent-rgb, 37, 99, 235), 0.32) !important;
     color: #0f172a !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.10) !important;
+    flex-shrink: 0 !important;
   }
 
 </style>

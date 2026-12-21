@@ -15,7 +15,7 @@ const express = require("express");
 // VERSIÓN Y COMMIT EN CACHÉ (antes se ejecutaba `git` de forma síncrona en CADA petición,
 // bloqueando todo el servidor ~90 ms por cada página, fetch o actualización en vivo)
 // =========================================================================
-const VERSION_FALLBACK = "2.12.67";
+const VERSION_FALLBACK = "2.12.68";
 const versionInfo = { version: VERSION_FALLBACK, commit: "", refreshedAt: 0, refreshing: false };
 
 function leerVersionPackage() {
