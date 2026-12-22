@@ -1682,6 +1682,174 @@
   :root[data-theme="light"] .tl-xml-attr { color: #0369a1 !important; }
   :root[data-theme="light"] .tl-xml-com { color: #15803d !important; }
   :root[data-theme="light"] mark.tl-find-hl { background: #fde68a !important; color: #0f172a !important; }
+
+  /* ======================================================================
+     VISUALIZADOR ESTRUCTURADO INLINE PARA JSON, XML Y SQL EN LA CONSOLA
+     ====================================================================== */
+  .tl-struct-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    vertical-align: middle;
+    user-select: none;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    transition: all 0.14s ease;
+  }
+  .tl-struct-pill:hover,
+  .tl-struct-pill.open {
+    background: rgba(56, 189, 248, 0.28);
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  .tl-struct-pill.t-xml {
+    border-color: rgba(251, 146, 60, 0.45);
+    background: rgba(251, 146, 60, 0.14);
+    color: #fb923c;
+  }
+  .tl-struct-pill.t-xml:hover,
+  .tl-struct-pill.t-xml.open {
+    background: rgba(251, 146, 60, 0.28);
+    border-color: #fb923c;
+    color: #ffffff;
+  }
+  .tl-struct-pill.t-sql {
+    border-color: rgba(52, 211, 153, 0.45);
+    background: rgba(52, 211, 153, 0.14);
+    color: #34d399;
+  }
+  .tl-struct-pill.t-sql:hover,
+  .tl-struct-pill.t-sql.open {
+    background: rgba(52, 211, 153, 0.28);
+    border-color: #34d399;
+    color: #ffffff;
+  }
+  .tl-struct-box {
+    margin: 6px 0 6px 0;
+    border-radius: 10px;
+    border: 1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.35);
+    background: #060a14;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .tl-struct-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.035);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+  .tl-struct-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tl-struct-btn {
+    padding: 2px 8px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    border-radius: 6px !important;
+    font-family: var(--sans) !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #e2e8f0 !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 4px;
+  }
+  .tl-struct-btn:hover {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.22) !important;
+    border-color: var(--accent) !important;
+    color: #ffffff !important;
+    transform: none !important;
+  }
+  .tl-struct-pre {
+    margin: 0;
+    padding: 10px 12px;
+    max-height: 360px;
+    overflow: auto;
+    font-family: Consolas, 'Cascadia Code', var(--mono), monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: pre;
+    color: #e2e8f0;
+  }
+  :root[data-theme="light"] .tl-struct-pill {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+  :root[data-theme="light"] .tl-struct-pill:hover,
+  :root[data-theme="light"] .tl-struct-pill.open {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+  }
+  :root[data-theme="light"] .tl-struct-pill.t-xml {
+    background: #fff7ed;
+    border-color: #fdba74;
+    color: #c2410c;
+  }
+  :root[data-theme="light"] .tl-struct-pill.t-xml:hover,
+  :root[data-theme="light"] .tl-struct-pill.t-xml.open {
+    background: #c2410c;
+    border-color: #c2410c;
+    color: #ffffff;
+  }
+  :root[data-theme="light"] .tl-struct-pill.t-sql {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+  }
+  :root[data-theme="light"] .tl-struct-pill.t-sql:hover,
+  :root[data-theme="light"] .tl-struct-pill.t-sql.open {
+    background: #047857;
+    border-color: #047857;
+    color: #ffffff;
+  }
+  :root[data-theme="light"] .tl-struct-box {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+  }
+  :root[data-theme="light"] .tl-struct-hdr {
+    background: #f1f5f9 !important;
+    border-bottom-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  :root[data-theme="light"] .tl-struct-btn {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #1e293b !important;
+  }
+  :root[data-theme="light"] .tl-struct-btn:hover {
+    background: #eff6ff !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-dark, #1d4ed8) !important;
+  }
+  :root[data-theme="light"] .tl-struct-pre {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
 </style>
 
 <div class="term-page">
@@ -1784,6 +1952,7 @@
               <button type="button" class="term-find-btn" id="btnFindOnly" title="Mostrar únicamente las líneas que coincidan">⚡ Filtrar</button>
               <button type="button" class="term-find-btn" id="btnFindClear" title="Limpiar búsqueda (Esc)" style="display:none;">✕</button>
               <span class="term-find-sep"></span>
+              <button type="button" class="term-find-btn" id="btnAutoStruct" title="Expandir automáticamente la estructura indentada de JSON, XML y SQL en la consola">✨ Estructura</button>
               <button type="button" class="term-find-btn" id="btnCopyLastErr" title="Copiar el último bloque de ERROR / Exception de la consola o log">📋 Error</button>
               <button type="button" class="term-find-btn" id="btnSendSql" title="Enviar el texto seleccionado o la última consulta SQL directo al módulo /sql">🐘 SQL</button>
               <button type="button" class="term-find-btn" id="btnExportLog" title="Descargar el historial completo de esta consola como .log">💾 Log</button>
@@ -2347,6 +2516,186 @@
     return count;
   }
 
+  var autoStructEnabled = false;
+  try { autoStructEnabled = localStorage.getItem('boveda_term_auto_struct') === '1'; } catch (_) {}
+
+  function detectStructuredPayload(raw) {
+    if (!raw || raw.length < 14 || raw.length > 160000) return null;
+    // 1. Detectar JSON embebido o puro (ej. appResponse:{"ok":true,...} o {"data":[...]})
+    var jObj = raw.indexOf('{'), jArr = raw.indexOf('[');
+    var jStart = -1;
+    if (jObj >= 0 && jArr >= 0) jStart = Math.min(jObj, jArr);
+    else jStart = Math.max(jObj, jArr);
+    if (jStart >= 0) {
+      var openCh = raw.charAt(jStart);
+      var closeCh = openCh === '{' ? '}' : ']';
+      var jEnd = raw.lastIndexOf(closeCh);
+      if (jEnd > jStart + 10) {
+        var cand = raw.slice(jStart, jEnd + 1);
+        if (cand.indexOf(':') > 0 || (openCh === '[' && cand.indexOf('{') >= 0)) {
+          try {
+            var parsed = JSON.parse(cand);
+            if (parsed && typeof parsed === 'object') {
+              return { type: 'json', raw: cand, parsed: parsed };
+            }
+          } catch (_) {}
+        }
+      }
+    }
+    // 2. Detectar XML (ej. <?xml ...> o <tag>...</tag> con al menos 2 etiquetas)
+    var xStart = raw.indexOf('<');
+    var xEnd = raw.lastIndexOf('>');
+    if (xStart >= 0 && xEnd > xStart + 12) {
+      var xCand = raw.slice(xStart, xEnd + 1);
+      if (/^<\?xml\b|^<[A-Za-z_][\w:.-]*(\s[^<>]*)?>[\s\S]*<\/[A-Za-z_][\w:.-]*>$/.test(xCand)) {
+        var tagMatches = xCand.match(/<\/?[A-Za-z_][\w:.-]*/g);
+        if (tagMatches && tagMatches.length >= 2) {
+          return { type: 'xml', raw: xCand };
+        }
+      }
+    }
+    // 3. Detectar consulta SQL (SELECT...FROM, INSERT INTO, UPDATE...SET, DELETE FROM, WITH...AS)
+    if (raw.length >= 24) {
+      var sqlMatch = raw.match(/\b(SELECT\b[\s\S]+?\bFROM\b[\s\S]+|INSERT\s+INTO\b[\s\S]+|UPDATE\s+[A-Za-z0-9_."]+\s+SET\b[\s\S]+|DELETE\s+FROM\b[\s\S]+|WITH\s+[A-Za-z0-9_"]+\s+AS\s*\([\s\S]+)/i);
+      if (sqlMatch && sqlMatch[0].length >= 24) {
+        return { type: 'sql', raw: sqlMatch[0].trim() };
+      }
+    }
+    return null;
+  }
+
+  function formatPrettyXml(xml) {
+    var s = xml.replace(/>\s+</g, '><').trim();
+    var tokens = s.replace(/(>)(<)(\/*)/g, '$1\n$2$3').split('\n');
+    var out = [], pad = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i].trim();
+      if (!t) continue;
+      if (/^<\/[^>]+>$/.test(t)) {
+        pad = Math.max(0, pad - 1);
+        out.push('  '.repeat(pad) + t);
+      } else if (/^<[^?!][^>]*\/>$/.test(t) || /^<\?/.test(t) || /^<!--/.test(t) || /^<([A-Za-z_][\w:.-]*)(\s[^>]*)?>[^<]*<\/\1>$/.test(t)) {
+        out.push('  '.repeat(pad) + t);
+      } else if (/^<[A-Za-z_][\w:.-]*(\s[^>]*)?>$/.test(t)) {
+        out.push('  '.repeat(pad) + t);
+        pad++;
+      } else {
+        out.push('  '.repeat(pad) + t);
+      }
+    }
+    return out.join('\n');
+  }
+
+  function formatPrettySql(sql) {
+    // Proteger strings entre comillas simples para no romper valores literales
+    var strs = [];
+    var safe = sql.replace(/'(?:''|[^'])*'/g, function(m){ strs.push(m); return '__SQLSTR_' + (strs.length - 1) + '__'; });
+    safe = safe.replace(/\s+/g, ' ').trim();
+    safe = safe
+      .replace(/\b(SELECT|FROM|WHERE|GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT|OFFSET|UNION\s+ALL|UNION|VALUES|SET|RETURNING)\b/gi, '\n$1')
+      .replace(/\b(INNER\s+JOIN|LEFT\s+OUTER\s+JOIN|LEFT\s+JOIN|RIGHT\s+OUTER\s+JOIN|RIGHT\s+JOIN|FULL\s+JOIN|CROSS\s+JOIN|JOIN)\b/gi, '\n  $1')
+      .replace(/\b(AND|OR)\b/gi, '\n  $1')
+      .replace(/^\n+/, '');
+    safe = safe.replace(/__SQLSTR_(\d+)__/g, function(_, idx){ return strs[Number(idx)] || ''; });
+    return safe;
+  }
+
+  function colorizePrettyJson(jsonStr) {
+    return escHtml(jsonStr).replace(
+      /(&quot;(?:\\.|[^&]|&(?!quot;))*&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+      function(m, strTok, isKey, boolTok, numTok) {
+        if (strTok) {
+          if (isKey) return '<span class="tl-key">' + strTok + '</span>' + isKey;
+          return '<span class="tl-str">' + strTok + '</span>';
+        }
+        if (boolTok) return '<span class="tl-sql-param">' + boolTok + '</span>';
+        if (numTok) return '<span class="tl-num">' + numTok + '</span>';
+        return m;
+      }
+    );
+  }
+
+  function buildStructBoxEl(info, onCollapse) {
+    var formatted = '';
+    var coloredHtml = '';
+    var label = '';
+    if (info.type === 'json') {
+      formatted = JSON.stringify(info.parsed, null, 2);
+      coloredHtml = colorizePrettyJson(formatted);
+      label = '{ } JSON';
+    } else if (info.type === 'xml') {
+      formatted = formatPrettyXml(info.raw);
+      coloredHtml = formatted.split('\n').map(function(l){ return colorizeOutputLine(l, 'stdout'); }).join('\n');
+      label = '</> XML';
+    } else {
+      formatted = formatPrettySql(info.raw);
+      coloredHtml = formatted.split('\n').map(function(l){ return colorizeOutputLine(l, 'stdout'); }).join('\n');
+      label = '🐘 SQL';
+    }
+    var lineCnt = formatted.split('\n').length;
+    var box = document.createElement('div');
+    box.className = 'tl-struct-box';
+    var hdr = document.createElement('div');
+    hdr.className = 'tl-struct-hdr';
+    var titleSp = document.createElement('span');
+    titleSp.textContent = label + ' · ' + lineCnt + (lineCnt === 1 ? ' línea' : ' líneas');
+    var acts = document.createElement('div');
+    acts.className = 'tl-struct-acts';
+
+    var btnCopy = document.createElement('button');
+    btnCopy.type = 'button';
+    btnCopy.className = 'tl-struct-btn';
+    btnCopy.textContent = '📋 Copiar';
+    btnCopy.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(formatted).then(function(){
+          showTermToast('📋 ' + label + ' formateado copiado');
+        }).catch(function(){});
+      }
+    });
+
+    var btnOpen = document.createElement('button');
+    btnOpen.type = 'button';
+    btnOpen.className = 'tl-struct-btn';
+    btnOpen.textContent = info.type === 'sql' ? '↗ Abrir en SQL' : '↗ Abrir en Visor';
+    btnOpen.addEventListener('click', function(e){
+      e.stopPropagation();
+      try {
+        if (info.type === 'sql') {
+          localStorage.setItem('boveda-sql-draft', formatted);
+          window.open('/sql', '_blank');
+        } else {
+          localStorage.setItem('boveda-visor-draft', formatted);
+          window.open('/visor', '_blank');
+        }
+      } catch (_) {}
+    });
+
+    var btnHide = document.createElement('button');
+    btnHide.type = 'button';
+    btnHide.className = 'tl-struct-btn';
+    btnHide.textContent = '▾ Ocultar';
+    btnHide.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (onCollapse) onCollapse();
+    });
+
+    acts.appendChild(btnCopy);
+    acts.appendChild(btnOpen);
+    acts.appendChild(btnHide);
+    hdr.appendChild(titleSp);
+    hdr.appendChild(acts);
+
+    var pre = document.createElement('pre');
+    pre.className = 'tl-struct-pre';
+    pre.innerHTML = coloredHtml;
+
+    box.appendChild(hdr);
+    box.appendChild(pre);
+    return box;
+  }
+
   function buildTermLineEl(entry, lineNum, q) {
     var div = document.createElement('div');
     div.className = 'tl-row' + (entry.isCmd ? ' tl-cmd' : '');
@@ -2359,6 +2708,36 @@
       txtSp.innerHTML = entry.text;
     } else {
       txtSp.innerHTML = colorizeOutputLine(entry.text, entry.stream);
+      var sInfo = detectStructuredPayload(entry.text);
+      if (sInfo) {
+        var pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'tl-struct-pill t-' + sInfo.type;
+        pill.textContent = sInfo.type === 'json' ? '{ } JSON' : (sInfo.type === 'xml' ? '</> XML' : '🐘 SQL');
+        pill.title = 'Haz clic para desplegar la estructura formateada (' + sInfo.type.toUpperCase() + ')';
+        var structBox = null;
+        var toggleStruct = function(forceOpen) {
+          var wantOpen = (typeof forceOpen === 'boolean') ? forceOpen : !structBox;
+          if (wantOpen) {
+            if (!structBox) {
+              structBox = buildStructBoxEl(sInfo, function(){ toggleStruct(false); });
+              txtSp.appendChild(structBox);
+            }
+            pill.classList.add('open');
+          } else {
+            if (structBox && structBox.parentNode) structBox.parentNode.removeChild(structBox);
+            structBox = null;
+            pill.classList.remove('open');
+          }
+        };
+        pill.addEventListener('click', function(e){
+          e.stopPropagation();
+          toggleStruct();
+        });
+        pill._toggleStruct = toggleStruct;
+        txtSp.appendChild(pill);
+        if (autoStructEnabled) toggleStruct(true);
+      }
     }
     div.appendChild(lnSp);
     div.appendChild(txtSp);
@@ -3319,6 +3698,24 @@
       if (!hasConsoleErr) return edLines;
     }
     return lines;
+  }
+
+  var btnAutoStruct = document.getElementById('btnAutoStruct');
+  if (btnAutoStruct) {
+    btnAutoStruct.classList.toggle('active', autoStructEnabled);
+    btnAutoStruct.addEventListener('click', function(){
+      autoStructEnabled = !autoStructEnabled;
+      try { localStorage.setItem('boveda_term_auto_struct', autoStructEnabled ? '1' : '0'); } catch (_) {}
+      btnAutoStruct.classList.toggle('active', autoStructEnabled);
+      var t = curTab();
+      if (t && t.dom && t.dom.outBox) {
+        var pills = t.dom.outBox.querySelectorAll('.tl-struct-pill');
+        pills.forEach(function(p){ if (p._toggleStruct) p._toggleStruct(autoStructEnabled); });
+      }
+      showTermToast(autoStructEnabled
+        ? '✨ Estructura JSON / XML / SQL activada en vivo'
+        : 'Vista compacta restaurada (clic en las insignias para desplegar)');
+    });
   }
 
   var btnCopyLastErr = document.getElementById('btnCopyLastErr');

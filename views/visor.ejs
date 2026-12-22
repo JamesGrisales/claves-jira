@@ -4911,4 +4911,21 @@ window.__visor = { analizar: analizar, procesar: procesar, fijarModo: fijarModo,
   obs.observe(sec, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   setTimeout(rebuildMinimap, 400);
 })();
+
+/* Auto-cargar JSON o XML enviado desde la Terminal (boveda-visor-draft) */
+(function(){
+  try {
+    var draft = localStorage.getItem('boveda-visor-draft');
+    if (draft && draft.trim()) {
+      localStorage.removeItem('boveda-visor-draft');
+      var ta = document.getElementById('entrada');
+      if (ta) {
+        ta.value = draft;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        var btnFmt = document.getElementById('btnFormatear') || document.getElementById('btnVer');
+        if (btnFmt) setTimeout(function(){ btnFmt.click(); }, 120);
+      }
+    }
+  } catch (_) {}
+})();
 </script>
