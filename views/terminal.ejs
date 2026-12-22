@@ -1690,7 +1690,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-left: 8px;
+    margin: 0 7px 0 0;
     padding: 1px 7px;
     border-radius: 999px;
     font-family: var(--sans);
@@ -2519,29 +2519,88 @@
   var autoStructEnabled = false;
   try { autoStructEnabled = localStorage.getItem('boveda_term_auto_struct') === '1'; } catch (_) {}
 
-  function detectStructuredPayload(raw) {
-    if (!raw || raw.length < 14 || raw.length > 160000) return null;
-    // 1. Detectar JSON embebido o puro (ej. appResponse:{"ok":true,...} o {"data":[...]})
-    var jObj = raw.indexOf('{'), jArr = raw.indexOf('[');
-    var jStart = -1;
-    if (jObj >= 0 && jArr >= 0) jStart = Math.min(jObj, jArr);
-    else jStart = Math.max(jObj, jArr);
-    if (jStart >= 0) {
-      var openCh = raw.charAt(jStart);
-      var closeCh = openCh === '{' ? '}' : ']';
-      var jEnd = raw.lastIndexOf(closeCh);
-      if (jEnd > jStart + 10) {
-        var cand = raw.slice(jStart, jEnd + 1);
-        if (cand.indexOf(':') > 0 || (openCh === '[' && cand.indexOf('{') >= 0)) {
-          try {
-            var parsed = JSON.parse(cand);
-            if (parsed && typeof parsed === 'object') {
-              return { type: 'json', raw: cand, parsed: parsed };
-            }
-          } catch (_) {}
-        }
+  function extractJsonCandidate(raw) {
+    // Buscar el primer bloque JSON válido (priorizando { ... } y luego [ ... ], ignorando prefijos como [INFO] o [2026-...])
+    var tries = [];
+    var idx = -1;
+    while ((idx = raw.indexOf('{', idx + 1)) >= 0 && tries.length < 4) {
+      var endObj = raw.lastIndexOf('}');
+      if (endObj > idx + 6) tries.push(raw.slice(idx, endObj + 1));
+    }
+    idx = -1;
+    while ((idx = raw.indexOf('[', idx + 1)) >= 0 && tries.length < 8) {
+      var nextCh = raw.slice(idx + 1).trimStart().charAt(0);
+      if (nextCh === '{' || nextCh === '"' || nextCh === '[' || (nextCh >= '0' && nextCh <= '9')) {
+        var endArr = raw.lastIndexOf(']');
+        if (endArr > idx + 6) tries.push(raw.slice(idx, endArr + 1));
       }
     }
+    for (var i = 0; i < tries.length; i++) {
+      var cand = tries[i];
+      if (cand.indexOf(':') < 0) continue;
+      try {
+        var parsed = JSON.parse(cand);
+        if (parsed && typeof parsed === 'object') {
+          return { type: 'json', raw: cand, parsed: parsed };
+        }
+      } catch (_) {}
+      // Reintento limpiando caracteres de control invisibles que a veces imprime Java/log4j
+      try {
+        var cleaned = cand.replace(/[\u0000-\u001F]+/g, ' ');
+        var parsed2 = JSON.parse(cleaned);
+        if (parsed2 && typeof parsed2 === 'object') {
+          return { type: 'json', raw: cleaned, parsed: parsed2 };
+        }
+      } catch (_) {}
+    }
+    // Respaldo tolerante: si tiene estructura clara de JSON ("clave":...) aunque venga truncado o con comillas sin escapar
+    var firstBrace = raw.indexOf('{');
+    if (firstBrace >= 0 && /"[^"\n]{1,60}"\s*:/.test(raw.slice(firstBrace))) {
+      var lastBrace = raw.lastIndexOf('}');
+      var looseCand = lastBrace > firstBrace + 10 ? raw.slice(firstBrace, lastBrace + 1) : raw.slice(firstBrace);
+      if (looseCand.length >= 16) {
+        return { type: 'json', raw: looseCand, parsed: null };
+      }
+    }
+    return null;
+  }
+
+  function formatLooseJson(str) {
+    var out = '', indent = 0, inStr = false, esc = false;
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charAt(i);
+      if (inStr) {
+        out += ch;
+        if (esc) { esc = false; }
+        else if (ch === '\\') { esc = true; }
+        else if (ch === '"') { inStr = false; }
+        continue;
+      }
+      if (ch === '"') { inStr = true; out += ch; }
+      else if (ch === '{' || ch === '[') {
+        indent++;
+        out += ch + '\n' + '  '.repeat(indent);
+      } else if (ch === '}' || ch === ']') {
+        indent = Math.max(0, indent - 1);
+        out += '\n' + '  '.repeat(indent) + ch;
+      } else if (ch === ',') {
+        out += ',\n' + '  '.repeat(indent);
+      } else if (ch === ':') {
+        out += ': ';
+      } else if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') {
+        // omitir espacios redundantes fuera de strings
+      } else {
+        out += ch;
+      }
+    }
+    return out.replace(/\{\s+\}/g, '{}').replace(/\[\s+\]/g, '[]');
+  }
+
+  function detectStructuredPayload(raw) {
+    if (!raw || raw.length < 14 || raw.length > 250000) return null;
+    // 1. Detectar JSON embebido o puro (incluso con prefijos [INFO], appResponse:(...), caracteres de control o truncados)
+    var jsonHit = extractJsonCandidate(raw);
+    if (jsonHit) return jsonHit;
     // 2. Detectar XML (ej. <?xml ...> o <tag>...</tag> con al menos 2 etiquetas)
     var xStart = raw.indexOf('<');
     var xEnd = raw.lastIndexOf('>');
@@ -2620,7 +2679,7 @@
     var coloredHtml = '';
     var label = '';
     if (info.type === 'json') {
-      formatted = JSON.stringify(info.parsed, null, 2);
+      formatted = info.parsed ? JSON.stringify(info.parsed, null, 2) : formatLooseJson(info.raw);
       coloredHtml = colorizePrettyJson(formatted);
       label = '{ } JSON';
     } else if (info.type === 'xml') {
@@ -2735,7 +2794,7 @@
           toggleStruct();
         });
         pill._toggleStruct = toggleStruct;
-        txtSp.appendChild(pill);
+        txtSp.insertBefore(pill, txtSp.firstChild);
         if (autoStructEnabled) toggleStruct(true);
       }
     }
