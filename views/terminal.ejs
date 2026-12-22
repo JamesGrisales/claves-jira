@@ -2660,8 +2660,8 @@
   }
 
   function colorizePrettyJson(jsonStr) {
-    return escHtml(jsonStr).replace(
-      /(&quot;(?:\\.|[^&]|&(?!quot;))*&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+    return esc(jsonStr).replace(
+      /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
       function(m, strTok, isKey, boolTok, numTok) {
         if (strTok) {
           if (isKey) return '<span class="tl-key">' + strTok + '</span>' + isKey;
@@ -2789,6 +2789,7 @@
             pill.classList.remove('open');
           }
         };
+        pill.addEventListener('mousedown', function(e){ e.stopPropagation(); });
         pill.addEventListener('click', function(e){
           e.stopPropagation();
           toggleStruct();
