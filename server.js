@@ -15,7 +15,7 @@ const express = require("express");
 // VERSIÓN Y COMMIT EN CACHÉ (antes se ejecutaba `git` de forma síncrona en CADA petición,
 // bloqueando todo el servidor ~90 ms por cada página, fetch o actualización en vivo)
 // =========================================================================
-const VERSION_FALLBACK = "2.12.69";
+const VERSION_FALLBACK = "2.12.70";
 const versionInfo = { version: VERSION_FALLBACK, commit: "", refreshedAt: 0, refreshing: false };
 
 function leerVersionPackage() {
@@ -1011,15 +1011,22 @@ app.post(
     const client = await pool.connect();
     let actualizadas = 0;
     let creadas = 0;
+    const sinCambios = [];
     const omitidas = [];
 
     try {
       await client.query("BEGIN");
 
       const { rows: existentes } = await client.query(
-        "SELECT id, empresa FROM companies"
+        "SELECT id, empresa, clave_cifrada FROM companies"
       );
       const idsValidos = new Set(existentes.map((e) => e.id));
+      const clavesPorId = new Map();
+      for (const e of existentes) {
+        try {
+          clavesPorId.set(e.id, decryptValue(e.clave_cifrada));
+        } catch (_) {}
+      }
       const nombresUsados = new Set(existentes.map((e) => normalizar(e.empresa)));
       const idsTocados = new Set();
 
@@ -1032,8 +1039,6 @@ app.post(
           continue;
         }
 
-        const cifrada = encryptValue(clave);
-
         if (it.id) {
           const id = Number(it.id);
 
@@ -1042,6 +1047,13 @@ app.post(
             continue;
           }
 
+          if (clavesPorId.has(id) && clavesPorId.get(id) === clave) {
+            sinCambios.push(empresa);
+            idsTocados.add(id);
+            continue;
+          }
+
+          const cifrada = encryptValue(clave);
           await client.query(
             "UPDATE companies SET clave_cifrada = $1, updated_at = NOW() WHERE id = $2",
             [cifrada, id]
@@ -1054,6 +1066,7 @@ app.post(
             continue;
           }
 
+          const cifrada = encryptValue(clave);
           await client.query(
             "INSERT INTO companies (empresa, clave_cifrada) VALUES ($1, $2)",
             [empresa, cifrada]
@@ -1076,11 +1089,12 @@ app.post(
 
     let msg = `Importación lista: ${actualizadas} ${actualizadas === 1 ? "clave actualizada" : "claves actualizadas"}`;
     if (creadas) msg += `, ${creadas} ${creadas === 1 ? "empresa nueva" : "empresas nuevas"}`;
+    if (sinCambios.length) msg += `, ${sinCambios.length} sin cambios (clave igual a la actual)`;
     msg += ".";
     if (omitidas.length) msg += ` Se omitieron ${omitidas.length}: ${omitidas.slice(0, 5).join(", ")}${omitidas.length > 5 ? "…" : ""}.`;
 
-    flash(req, "ok", msg);
-    res.json({ ok: true, actualizadas, creadas, omitidas });
+    flash(req, actualizadas || creadas ? "ok" : "error", msg);
+    res.json({ ok: true, actualizadas, creadas, sinCambios, omitidas });
   }
 );
 
@@ -1190,6 +1204,16 @@ app.post("/empresa/:id/actualizar", requireLogin, async (req, res) => {
         req,
         "error",
         "Debes escribir la nueva clave."
+      );
+
+      return res.redirect("/");
+    }
+
+    if (clave_nueva.trim() === claveReal) {
+      flash(
+        req,
+        "error",
+        `La nueva clave de «${row.empresa}» es igual a la actual. Escribe una clave diferente; no se hizo ningún cambio.`
       );
 
       return res.redirect("/");

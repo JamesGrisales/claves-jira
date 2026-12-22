@@ -3382,7 +3382,7 @@
       </div>
       <div class="ep-sec">
         <h5><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Cambiar clave <span class="db-orb db-orb-sm db-orb-pg" style="margin-left:auto;" title="Cifrado AES-256">🔒</span></h5>
-        <form method="post" action="/empresa/<%= c.id %>/actualizar">
+        <form method="post" action="/empresa/<%= c.id %>/actualizar" onsubmit="return validarClaveDiferente(<%= c.id %>)">
           <div class="fields">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px;">
@@ -3391,7 +3391,7 @@
               </div>
               <div class="pw-input-wrap">
                 <div class="pw-input-box" id="box-anterior-<%= c.id %>">
-                  <input type="password" name="clave_anterior" id="edit-anterior-<%= c.id %>" class="pw-style-input" required autocomplete="off" placeholder="••••••••••••••••">
+                  <input type="password" name="clave_anterior" id="edit-anterior-<%= c.id %>" class="pw-style-input" oninput="verificarClaveIgual(<%= c.id %>)" required autocomplete="off" placeholder="••••••••••••••••">
                   <div class="pw-timer" id="timer-anterior-<%= c.id %>"></div>
                 </div>
                 <button type="button" class="iconbtn lbl btn-ver pw-toggle-btn" id="eye-anterior-<%= c.id %>" title="Mostrar u ocultar la clave anterior" onclick="toggleRevealEditAnterior(<%= c.id %>)">
@@ -3408,12 +3408,15 @@
               </div>
               <div class="pw-input-wrap">
                 <div class="pw-input-box" id="box-nueva-<%= c.id %>">
-                  <input type="password" name="clave_nueva" id="edit-clave-<%= c.id %>" class="pw-style-input" oninput="evaluarClaveInput(this, 'edit-meter-<%= c.id %>', 'edit-status-<%= c.id %>', 'edit-crack-<%= c.id %>', 'edit-warn-<%= c.id %>')" required autocomplete="off" placeholder="Escribe la clave nueva...">
+                  <input type="password" name="clave_nueva" id="edit-clave-<%= c.id %>" class="pw-style-input" oninput="evaluarClaveInput(this, 'edit-meter-<%= c.id %>', 'edit-status-<%= c.id %>', 'edit-crack-<%= c.id %>', 'edit-warn-<%= c.id %>'); verificarClaveIgual(<%= c.id %>)" required autocomplete="off" placeholder="Escribe la clave nueva...">
                   <div class="pw-timer" id="timer-nueva-<%= c.id %>"></div>
                 </div>
                 <button type="button" class="iconbtn lbl btn-ver pw-toggle-btn" id="eye-nueva-<%= c.id %>" title="Mostrar u ocultar la clave nueva" onclick="toggleRevealEditNueva(<%= c.id %>)">
                   <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="t">Ver</span>
                 </button>
+              </div>
+              <div id="edit-same-warn-<%= c.id %>" style="display:none; margin-top:7px; padding:7px 10px; border-radius:8px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); color:#ef4444; font-size:12px; font-weight:700;">
+                ⚠️ La clave nueva es igual a la clave actual. Escribe una clave diferente.
               </div>
               <div class="pw-health-box">
                 <div class="meter"><i id="edit-meter-<%= c.id %>"></i></div>
@@ -3426,7 +3429,7 @@
             </div>
           </div>
           <div class="actions">
-            <button type="submit" class="btn-sm">Guardar clave</button>
+            <button type="submit" class="btn-sm" id="edit-save-btn-<%= c.id %>">Guardar clave</button>
             <button type="button" class="secondary btn-sm" onclick="toggleEdit(<%= c.id %>)">Cancelar</button>
           </div>
         </form>
@@ -4381,6 +4384,33 @@ async function precargarClaveAnterior(id) {
     console.error('Error precargando clave anterior:', e);
   }
 }
+
+window.verificarClaveIgual = function(id) {
+  const ant = document.getElementById('edit-anterior-' + id);
+  const nue = document.getElementById('edit-clave-' + id);
+  const warn = document.getElementById('edit-same-warn-' + id);
+  const btn = document.getElementById('edit-save-btn-' + id);
+  if (!ant || !nue) return false;
+  const vAnt = (ant.value || '').trim();
+  const vNue = (nue.value || '').trim();
+  const esIgual = vAnt.length > 0 && vNue.length > 0 && vAnt === vNue;
+  if (warn) warn.style.display = esIgual ? 'block' : 'none';
+  if (btn) {
+    btn.disabled = esIgual;
+    btn.style.opacity = esIgual ? '0.5' : '';
+    btn.style.cursor = esIgual ? 'not-allowed' : '';
+  }
+  return esIgual;
+};
+
+window.validarClaveDiferente = function(id) {
+  if (window.verificarClaveIgual(id)) {
+    const nue = document.getElementById('edit-clave-' + id);
+    if (nue) nue.focus();
+    return false;
+  }
+  return true;
+};
 
 window.generarClaveFila = function(id) {
   const box = document.getElementById('box-nueva-' + id);
