@@ -3306,8 +3306,9 @@
     try { if (localStorage.getItem('boveda-dash-view') === 'grid') setMode('grid'); } catch (_) {}
   }
 
+  // Aplicar estado de botones/ribbon inmediatamente antes de pintar las filas
+  initMode();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMode);
-  else initMode();
   if (bL) bL.addEventListener('click', function(){ setMode('list'); });
   if (bG) bG.addEventListener('click', function(){ setMode('grid'); });
   styleBtns.forEach(function(b){
@@ -3316,7 +3317,7 @@
 })();
 </script>
 
-<div id="results">
+<div id="results"><script>(function(){try{var r=document.getElementById('results');if(!r)return;var st=localStorage.getItem('boveda-card-style')||'linear';if(['linear','bento','metal','oled'].indexOf(st)<0)st='linear';r.classList.add('cstyle-'+st);if(localStorage.getItem('boveda-dash-view')==='grid')r.classList.add('view-grid');}catch(_){}})();</script>
   <% companies.forEach(function(c, idx) { %>
   <% 
     var charCode = c.empresa.charCodeAt(0) || 65; 
