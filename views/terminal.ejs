@@ -2892,18 +2892,61 @@
     }
   }
 
+  function clearFindMarksInEl(rootEl) {
+    if (!rootEl) return;
+    var oldMarks = rootEl.querySelectorAll('mark.tl-find-hl');
+    if (!oldMarks.length) return;
+    var parents = new Set();
+    for (var i = 0; i < oldMarks.length; i++) {
+      var mk = oldMarks[i];
+      var p = mk.parentNode;
+      if (!p) continue;
+      p.replaceChild(document.createTextNode(mk.textContent || ''), mk);
+      parents.add(p);
+    }
+    parents.forEach(function(p){ try { p.normalize(); } catch (_) {} });
+  }
+
   function applyConsoleSearch(jumpToMatch) {
     findState.query = (elFindInput && elFindInput.value || '').trim();
     var q = findState.query;
+    var caseSens = findState.caseSens;
+    var onlyMatches = findState.onlyMatches;
+    var needle = caseSens ? q : q.toLowerCase();
+
     tabs.forEach(function(tab){
-      if (!tab.dom) return;
-      var frag = document.createDocumentFragment();
-      tab.lines.forEach(function(entry, idx){
-        frag.appendChild(buildTermLineEl(entry, entry.num || (idx + 1), q));
-      });
-      tab.dom.outBox.innerHTML = '';
-      tab.dom.outBox.appendChild(frag);
-      if (!q) tab.dom.screen.scrollTop = tab.dom.screen.scrollHeight;
+      if (!tab.dom || !tab.dom.outBox) return;
+      var box = tab.dom.outBox;
+      // 1. Limpiar solo las marcas anteriores en sitio (sin reconstruir las 2000 filas)
+      clearFindMarksInEl(box);
+      var rows = box.children;
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        row.classList.remove('tl-match-row');
+        if (!q) {
+          row.classList.remove('tl-hidden');
+          continue;
+        }
+        var txtSp = row.querySelector('.tl-txt');
+        if (!txtSp) continue;
+        // Pre-chequeo ultra rápido en texto plano antes de caminar nodos DOM
+        var rawTxt = txtSp.textContent || '';
+        var hay = caseSens ? rawTxt : rawTxt.toLowerCase();
+        if (hay.indexOf(needle) >= 0) {
+          var hits = highlightMatchesInEl(txtSp, q, caseSens);
+          if (hits > 0) {
+            row.classList.add('tl-match-row');
+            row.classList.remove('tl-hidden');
+            continue;
+          }
+        }
+        if (onlyMatches && !row.classList.contains('tl-cmd')) {
+          row.classList.add('tl-hidden');
+        } else {
+          row.classList.remove('tl-hidden');
+        }
+      }
+      if (!q && tab.dom.screen) tab.dom.screen.scrollTop = tab.dom.screen.scrollHeight;
     });
     refreshFindMarks(jumpToMatch !== false);
   }
@@ -3626,9 +3669,13 @@
   // Eventos de la barra inferior profesional de búsqueda en consola
   var findDebounce = null;
   if (elFindInput) {
+    var findRaf = 0;
     elFindInput.addEventListener('input', function(){
-      clearTimeout(findDebounce);
-      findDebounce = setTimeout(function(){ applyConsoleSearch(true); }, 90);
+      if (findRaf) cancelAnimationFrame(findRaf);
+      findRaf = requestAnimationFrame(function(){
+        findRaf = 0;
+        applyConsoleSearch(true);
+      });
     });
     elFindInput.addEventListener('keydown', function(ev){
       if (ev.key === 'Enter') {
