@@ -4595,32 +4595,6 @@
     var txtSp = document.createElement('span');
     txtSp.className = 'tl-txt';
     txtSp.innerHTML = colorizeOutputLine(ln, 'out');
-    var sInfo = detectStructuredPayload(ln);
-    if (sInfo) {
-      var pill = document.createElement('button');
-      pill.type = 'button';
-      pill.className = 'tl-struct-pill t-' + sInfo.type;
-      pill.textContent = sInfo.type === 'json' ? '{ } JSON' : (sInfo.type === 'xml' ? '</> XML' : '🐘 SQL');
-      pill.title = 'Desplegar estructura (' + sInfo.type.toUpperCase() + ')';
-      var structBox = null;
-      var toggleStruct = function(forceOpen) {
-        var wantOpen = (typeof forceOpen === 'boolean') ? forceOpen : !structBox;
-        if (wantOpen) {
-          if (!structBox) {
-            structBox = buildStructBoxEl(sInfo, function(){ toggleStruct(false); });
-            txtSp.appendChild(structBox);
-          }
-          pill.classList.add('open');
-        } else {
-          if (structBox && structBox.parentNode) structBox.parentNode.removeChild(structBox);
-          structBox = null;
-          pill.classList.remove('open');
-        }
-      };
-      pill.addEventListener('mousedown', function(e){ e.stopPropagation(); });
-      pill.addEventListener('click', function(e){ e.stopPropagation(); toggleStruct(); });
-      txtSp.insertBefore(pill, txtSp.firstChild);
-    }
     row.appendChild(lnSp);
     row.appendChild(txtSp);
     return row;
