@@ -569,8 +569,28 @@ module.exports = function registerTerminalRoutes(app, { pool, requireLogin }) {
       const st = fs.statSync(filePath);
       if (st.isDirectory()) return res.status(400).json({ ok: false, error: "Es una carpeta, no un archivo." });
       const since = Number(req.query.since || 0);
-      if (since > 0 && Math.floor(st.mtimeMs) === Math.floor(since)) {
+      const sinceSize = req.query.sinceSize !== undefined ? Number(req.query.sinceSize) : -1;
+      if (since > 0 && Math.floor(st.mtimeMs) === Math.floor(since) && (sinceSize < 0 || st.size === sinceSize)) {
         return res.json({ ok: true, unchanged: true, mtimeMs: st.mtimeMs, size: st.size });
+      }
+      // Lectura incremental ultrarrápida (solo los bytes nuevos agregados al log)
+      const offset = Number(req.query.offset || 0);
+      if (req.query.tail === "1" && offset > 0 && st.size > offset && (st.size - offset) <= 512 * 1024) {
+        const deltaLen = st.size - offset;
+        const fd = fs.openSync(filePath, "r");
+        const buf = Buffer.alloc(deltaLen);
+        fs.readSync(fd, buf, 0, deltaLen, offset);
+        fs.closeSync(fd);
+        return res.json({
+          ok: true,
+          delta: true,
+          path: filePath,
+          name: path.basename(filePath),
+          ext: path.extname(filePath).toLowerCase(),
+          mtimeMs: st.mtimeMs,
+          size: st.size,
+          content: buf.toString("utf8")
+        });
       }
       // Si el log pesa más de 2 MB y se pide en modo tail, leemos los últimos 512 KB para no saturar el navegador
       let content = "";

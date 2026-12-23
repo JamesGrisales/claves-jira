@@ -4586,24 +4586,53 @@
   var edTailTimer = null;
   var edColorMode = false;
 
+  function buildEdColorRow(ln, num) {
+    var row = document.createElement('div');
+    row.className = 'tl-row';
+    var lnSp = document.createElement('span');
+    lnSp.className = 'tl-ln';
+    lnSp.textContent = String(num);
+    var txtSp = document.createElement('span');
+    txtSp.className = 'tl-txt';
+    txtSp.innerHTML = colorizeOutputLine(ln, 'out');
+    var sInfo = detectStructuredPayload(ln);
+    if (sInfo) {
+      var pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'tl-struct-pill t-' + sInfo.type;
+      pill.textContent = sInfo.type === 'json' ? '{ } JSON' : (sInfo.type === 'xml' ? '</> XML' : '🐘 SQL');
+      pill.title = 'Desplegar estructura (' + sInfo.type.toUpperCase() + ')';
+      var structBox = null;
+      var toggleStruct = function(forceOpen) {
+        var wantOpen = (typeof forceOpen === 'boolean') ? forceOpen : !structBox;
+        if (wantOpen) {
+          if (!structBox) {
+            structBox = buildStructBoxEl(sInfo, function(){ toggleStruct(false); });
+            txtSp.appendChild(structBox);
+          }
+          pill.classList.add('open');
+        } else {
+          if (structBox && structBox.parentNode) structBox.parentNode.removeChild(structBox);
+          structBox = null;
+          pill.classList.remove('open');
+        }
+      };
+      pill.addEventListener('mousedown', function(e){ e.stopPropagation(); });
+      pill.addEventListener('click', function(e){ e.stopPropagation(); toggleStruct(); });
+      txtSp.insertBefore(pill, txtSp.firstChild);
+    }
+    row.appendChild(lnSp);
+    row.appendChild(txtSp);
+    return row;
+  }
+
   function renderEdColorView(linesArr, lineNumsArr) {
     if (!edColorView) return;
     var frag = document.createDocumentFragment();
     var start = Math.max(0, linesArr.length - 1800);
     for (var i = start; i < linesArr.length; i++) {
-      var ln = linesArr[i];
       var num = lineNumsArr ? lineNumsArr[i] : (i + 1);
-      var row = document.createElement('div');
-      row.className = 'tl-row';
-      var lnSp = document.createElement('span');
-      lnSp.className = 'tl-ln';
-      lnSp.textContent = String(num);
-      var txtSp = document.createElement('span');
-      txtSp.className = 'tl-txt';
-      txtSp.innerHTML = colorizeOutputLine(ln, 'out');
-      row.appendChild(lnSp);
-      row.appendChild(txtSp);
-      frag.appendChild(row);
+      frag.appendChild(buildEdColorRow(linesArr[i], num));
     }
     edColorView.innerHTML = '';
     edColorView.appendChild(frag);
@@ -4662,35 +4691,87 @@
   }
   if (edLogFilterEl) edLogFilterEl.addEventListener('input', function(){ applyEdLogFilter(false); });
 
+  var edTailInFlight = false;
   function stopEdTail() {
     if (edTailTimer) { clearInterval(edTailTimer); edTailTimer = null; }
     if (btnEdTail) btnEdTail.classList.remove('active');
   }
-  function startEdTail() {
+  function startEdTail(silent) {
     stopEdTail();
     var f = openFiles[activeFileIdx];
     if (!f) return;
+    f._tailPaused = false;
     if (btnEdTail) btnEdTail.classList.add('active');
-    termToast('📡 Siguiendo «' + f.name + '» en vivo cada 1.5 s');
+    if (!silent) termToast('📡 En vivo activo en «' + f.name + '» (tiempo real)');
     edTailTimer = setInterval(async function(){
+      if (edTailInFlight || document.hidden) return;
       var curF = openFiles[activeFileIdx];
       if (!curF || !edPanel.classList.contains('open')) { stopEdTail(); return; }
+      edTailInFlight = true;
       try {
-        var url = '/api/terminal/file?path=' + encodeURIComponent(curF.path) + '&tail=1&since=' + encodeURIComponent(curF.mtimeMs || 0);
+        // Usar offset/sinceSize para detectar nuevos errores en Windows NTFS al instante (cada 350 ms)
+        var url = '/api/terminal/file?path=' + encodeURIComponent(curF.path) + '&tail=1' +
+          (curF.size > 0 ? ('&offset=' + encodeURIComponent(curF.size) + '&sinceSize=' + encodeURIComponent(curF.size)) : '');
         var d = await fetch(url).then(function(r){ return r.json(); });
         if (d && d.ok && !d.unchanged && typeof d.content === 'string') {
-          curF.content = d.content;
-          curF.mtimeMs = d.mtimeMs || Date.now();
-          curF.dirty = false;
-          applyEdLogFilter(true);
+          var prevContent = curF.content || '';
+          var newContent = d.delta ? (prevContent + d.content) : d.content;
+          if (newContent !== prevContent) {
+            var q = (edLogFilterEl && edLogFilterEl.value || '').trim();
+            var atBottom = !edColorView || (edColorView.scrollHeight - edColorView.scrollTop - edColorView.clientHeight) < 80;
+            // Si el log solo creció al final y no hay filtro, anexar SOLO las líneas nuevas (instantáneo como la consola)
+            if (edColorMode && edColorView && !q && newContent.length > prevContent.length && newContent.startsWith(prevContent)) {
+              var addedStr = newContent.slice(prevContent.length);
+              var prevLines = prevContent ? prevContent.split(/\r?\n/) : [];
+              var baseNum = prevLines.length;
+              var endsWithNl = /\r?\n$/.test(prevContent);
+              var addedLines = addedStr.split(/\r?\n/);
+              var frag = document.createDocumentFragment();
+              if (!endsWithNl && edColorView.lastChild && addedLines.length) {
+                var merged = (prevLines[prevLines.length - 1] || '') + addedLines.shift();
+                edColorView.replaceChild(buildEdColorRow(merged, baseNum), edColorView.lastChild);
+              }
+              for (var k = 0; k < addedLines.length; k++) {
+                if (k === addedLines.length - 1 && addedLines[k] === '') continue;
+                baseNum++;
+                frag.appendChild(buildEdColorRow(addedLines[k], baseNum));
+              }
+              if (frag.childNodes.length) {
+                edColorView.appendChild(frag);
+                var excess = edColorView.children.length - 1800;
+                while (excess-- > 0 && edColorView.firstChild) edColorView.removeChild(edColorView.firstChild);
+              }
+              curF.content = newContent;
+              curF.mtimeMs = d.mtimeMs || Date.now();
+              curF.size = typeof d.size === 'number' ? d.size : curF.size;
+              curF.dirty = false;
+              edStatusEl.style.color = '#34d399';
+              edStatusEl.textContent = '📡 En vivo · ' + baseNum + ' líneas (pulsa 🎨 para editar)';
+              if (atBottom) edColorView.scrollTop = edColorView.scrollHeight;
+            } else {
+              curF.content = newContent;
+              curF.mtimeMs = d.mtimeMs || Date.now();
+              curF.size = typeof d.size === 'number' ? d.size : curF.size;
+              curF.dirty = false;
+              applyEdLogFilter(atBottom);
+            }
+          }
         }
-      } catch (_) {}
-    }, 1500);
+      } catch (_) {
+      } finally {
+        edTailInFlight = false;
+      }
+    }, 350);
   }
   if (btnEdTail) {
     btnEdTail.addEventListener('click', function(){
-      if (edTailTimer) { stopEdTail(); applyEdLogFilter(false); termToast('📡 Seguimiento en vivo detenido'); }
-      else startEdTail();
+      var curF = openFiles[activeFileIdx];
+      if (edTailTimer) {
+        if (curF) curF._tailPaused = true;
+        stopEdTail(); applyEdLogFilter(false); termToast('📡 Seguimiento en vivo pausado');
+      } else {
+        startEdTail(false);
+      }
     });
   }
   if (btnEdColor) {
@@ -4737,13 +4818,19 @@
   function syncActiveFile() {
     renderEdTabs();
     var f = openFiles[activeFileIdx];
-    if (!f) return;
+    if (!f) { stopEdTail(); return; }
     edPathEl.textContent = f.path;
-    var isLog = /\.(log|out)$/i.test(f.name || '') || /\.log-\d/i.test(f.name || '');
+    var isLog = /\.(log|out)$/i.test(f.name || '') || /\.log-\d/i.test(f.name || '') || /[\\/]logs[\\/]/i.test(f.path || '');
     if (typeof f._colorInit === 'undefined') {
       f._colorInit = true;
       edColorMode = isLog;
       if (btnEdColor) btnEdColor.classList.toggle('active', edColorMode);
+    }
+    // En archivos .log siempre activar "En vivo" automáticamente (salvo que el usuario lo haya pausado manualmente)
+    if (isLog && !f._tailPaused) {
+      startEdTail(true);
+    } else if (!isLog) {
+      stopEdTail();
     }
     applyEdLogFilter(isLog);
     if (!edColorMode) edTa.focus();
@@ -4762,7 +4849,7 @@
         alert((d && d.error) || 'No se pudo abrir el archivo.');
         return;
       }
-      openFiles.push({ path: d.path, name: d.name, ext: d.ext, mtimeMs: d.mtimeMs || 0, content: d.content, dirty: false });
+      openFiles.push({ path: d.path, name: d.name, ext: d.ext, mtimeMs: d.mtimeMs || 0, size: d.size || 0, content: d.content, dirty: false });
       activeFileIdx = openFiles.length - 1;
       syncActiveFile();
     } catch (e) {
