@@ -3288,6 +3288,7 @@
     activeIdx = tabs.indexOf(tab);
     saveSplitMap();
     renderPanes();
+    notifyTermSync('created', tab.id);
     return tab;
   }
 
@@ -3359,7 +3360,83 @@
     if (activeIdx >= tabs.length) activeIdx = tabs.length - 1;
     saveSplitMap();
     renderPanes();
+    notifyTermSync('closed', t.id);
   }
+
+  // =========================================================================
+  // SINCRONIZACIÓN EN TIEMPO REAL ENTRE PESTAÑAS (Mini-Terminal <-> /terminal)
+  // =========================================================================
+  var termSyncBC = null;
+  try { if (typeof BroadcastChannel !== 'undefined') termSyncBC = new BroadcastChannel('boveda-terminal-sync'); } catch (_) {}
+  function notifyTermSync(action, sessionId) {
+    var payload = { type: 'sessions-changed', action: action, sessionId: sessionId || '', ts: Date.now() };
+    try { if (termSyncBC) termSyncBC.postMessage(payload); } catch (_) {}
+    try { localStorage.setItem('boveda-term-sync-ping', JSON.stringify(payload)); } catch (_) {}
+  }
+
+  var _syncExtInFlight = false;
+  async function syncExternalSessions() {
+    if (_syncExtInFlight) return;
+    _syncExtInFlight = true;
+    try {
+      var res = await fetch('/api/terminal/sessions').then(function(r){ return r.json(); });
+      if (!res || !res.ok || !Array.isArray(res.sessions)) return;
+      var serverIds = new Set(res.sessions.map(function(s){ return s.id; }));
+      var localIds = new Set(tabs.map(function(t){ return t.id; }));
+      var addedNames = [];
+      var changed = false;
+
+      // 1. Adjuntar consolas nuevas creadas desde la Mini-Terminal u otra pestaña
+      res.sessions.forEach(function(s){
+        if (!localIds.has(s.id)) {
+          attachSessionObj(s, s.id, -1);
+          addedNames.push(s.name || s.id);
+          changed = true;
+        } else {
+          // Sincronizar estado (running / cwd / name) si cambió desde otra pestaña
+          var existing = tabs.find(function(t){ return t.id === s.id; });
+          if (existing) {
+            if (s.name && existing.name !== s.name) { existing.name = s.name; changed = true; }
+            if (s.cwd && existing.cwd !== s.cwd) { existing.cwd = s.cwd; changed = true; }
+            if (typeof s.running === 'boolean' && existing.running !== s.running) { existing.running = s.running; changed = true; }
+          }
+        }
+      });
+
+      // 2. Quitar consolas que fueron cerradas desde otra pestaña
+      for (var i = tabs.length - 1; i >= 0; i--) {
+        if (!serverIds.has(tabs[i].id)) {
+          tabs.splice(i, 1);
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        if (activeIdx >= tabs.length) activeIdx = Math.max(0, tabs.length - 1);
+        saveSplitMap();
+        renderPanes();
+        if (addedNames.length) {
+          showTermToast('🔗 Consola sincronizada: ' + addedNames.join(', '));
+        }
+      }
+    } catch (_) {
+    } finally {
+      _syncExtInFlight = false;
+    }
+  }
+
+  if (termSyncBC) {
+    termSyncBC.onmessage = function(ev){
+      if (ev && ev.data && ev.data.type === 'sessions-changed') syncExternalSessions();
+    };
+  }
+  window.addEventListener('storage', function(ev){
+    if (ev && ev.key === 'boveda-term-sync-ping') syncExternalSessions();
+  });
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) syncExternalSessions();
+  });
+  window.addEventListener('focus', function(){ syncExternalSessions(); });
 
   async function runCommand(cmdText, tabOverride, cwdOverride, javaFast) {
     var t = tabOverride || curTab();
