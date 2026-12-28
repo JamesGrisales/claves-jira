@@ -54,7 +54,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="/alpine.min.js"></script>
-<script src="/sql-highlight-live.js?v=2.12.81"></script>
+<script src="/sql-highlight-live.js?v=2.12.82"></script>
 <script>
   /* Aplica modo, paleta y menú ANTES de pintar (evita parpadeos) */
   (function(){
@@ -7556,10 +7556,10 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     <div class="topbar-left">
       <div class="topbar-ver-update-group" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <!-- Insignia Holográfica de Versión del Sistema (Visible en todo el programa) -->
-        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.81') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.81') %>">
+        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.82') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.82') %>">
           <span class="cvp-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
           <span class="cvp-lbl">BUILD</span>
-          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.81' %></strong>
+          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.82' %></strong>
           <% if (typeof gitCommit !== 'undefined' && gitCommit) { %><span class="cvp-commit" style="font-size:10px; opacity:0.75; font-family:var(--mono); margin-left:3px;">(<%= gitCommit %>)</span><% } %>
           <span class="cvp-pulse"></span>
         </div>
@@ -9349,7 +9349,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
             </div>
             <div class="gub-info">
               <div class="gub-branch" style="color:#10b981;">✅ Sistema Sincronizado y Estable</div>
-              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.81" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
+              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.82" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
             </div>
           </div>
           <div style="padding: 12px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45;">
@@ -9590,7 +9590,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
                 // Estado: Al día (0 cambios)
                 if (bguBadge) bguBadge.style.display = 'none';
                 if (modalIcon) modalIcon.textContent = '✨';
-                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.81" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
+                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.82" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
                 if (modalSubtitle) modalSubtitle.textContent = 'No existen versiones o cambios nuevos disponibles';
                 if (viewPending) viewPending.style.display = 'none';
                 if (viewUpToDate) viewUpToDate.style.display = 'block';
@@ -11809,16 +11809,40 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     color: var(--accent-dark, #1d4ed8) !important;
   }
 
-  /* Permitir que el mini gorrito/adorno de todos los íconos se vea limpio sin recortarse */
+  /* Permitir que el mini gorrito/adorno se vea limpio sin recortarse */
   :root[data-season]:not([data-season="none"]) .navbar,
-  :root[data-season]:not([data-season="none"]) .nav-tabs {
+  :root[data-season]:not([data-season="none"]) .nav-tabs,
+  :root[data-season]:not([data-season="none"]) .nav-tabs a {
     overflow: visible !important;
   }
-  :root[data-season]:not([data-season="none"]) .nav-tabs a .nav-ic,
+  :root[data-season]:not([data-season="none"]) .nav-tabs a,
   :root[data-season]:not([data-season="none"]) .auth-shield-glow,
   :root[data-season]:not([data-season="none"]) .clock {
     position: relative !important;
     overflow: visible !important;
+  }
+  .season-hat-badge {
+    position: absolute;
+    top: -10px;
+    right: -5px;
+    width: 21px;
+    height: 21px;
+    pointer-events: none;
+    z-index: 30;
+    transform: rotate(14deg);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.48));
+    animation: seasonHatBob 3.6s ease-in-out infinite;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  /* En el menú superior: visible siempre en el ícono activo y al pasar el mouse por cualquier otro */
+  .nav-tabs a > .season-hat-badge {
+    opacity: 0;
+    transform: rotate(6deg) scale(0.7);
+  }
+  .nav-tabs a.active > .season-hat-badge,
+  .nav-tabs a:hover > .season-hat-badge {
+    opacity: 1;
+    transform: rotate(14deg) scale(1);
   }
   .clock > .season-hat-badge {
     top: -11px;
@@ -11826,25 +11850,6 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     right: auto;
     width: 22px;
     height: 22px;
-  }
-  .season-hat-badge {
-    position: absolute;
-    top: -10px;
-    right: -6px;
-    width: 18px;
-    height: 18px;
-    pointer-events: none;
-    z-index: 20;
-    transform: rotate(14deg);
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
-    animation: seasonHatBob 3.8s ease-in-out infinite;
-  }
-  .nav-tabs a.active .season-hat-badge,
-  .auth-shield-glow .season-hat-badge {
-    top: -11px;
-    right: -7px;
-    width: 21px;
-    height: 21px;
   }
   @keyframes seasonHatBob {
     0%, 100% { transform: rotate(14deg) translateY(0); }
@@ -12091,7 +12096,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
   function applyHats(season) {
     document.querySelectorAll('.season-hat-badge').forEach(function(el){ el.remove(); });
     if (!HATS_SVG[season]) return;
-    var targets = document.querySelectorAll('.nav-tabs a .nav-ic, .auth-shield-glow, .clock');
+    var targets = document.querySelectorAll('.nav-tabs a, .auth-shield-glow, .clock');
     targets.forEach(function(t, idx){
       var sp = document.createElement('span');
       sp.className = 'season-hat-badge';
