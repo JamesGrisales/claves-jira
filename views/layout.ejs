@@ -54,7 +54,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="/alpine.min.js"></script>
-<script src="/sql-highlight-live.js?v=2.12.79"></script>
+<script src="/sql-highlight-live.js?v=2.12.80"></script>
 <script>
   /* Aplica modo, paleta y menú ANTES de pintar (evita parpadeos) */
   (function(){
@@ -7537,6 +7537,16 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
       </button>
     </div>
 
+    <div class="pal-sec">Temporadas Festivas (Sutil)</div>
+    <div class="season-grid" id="seasonPicker" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px;">
+      <button type="button" class="plain season-btn" data-season-opt="auto">🗓️ Auto</button>
+      <button type="button" class="plain season-btn" data-season-opt="christmas">❄️ Navidad</button>
+      <button type="button" class="plain season-btn" data-season-opt="newyear">🎆 Fin de Año</button>
+      <button type="button" class="plain season-btn" data-season-opt="valentine">💘 San Valentín</button>
+      <button type="button" class="plain season-btn" data-season-opt="halloween">🎃 Halloween</button>
+      <button type="button" class="plain season-btn" data-season-opt="off">🚫 Apagar</button>
+    </div>
+
     <button type="button" class="secondary pal-reset btn-sm" id="palBtnCustomMenu" style="width:100%; margin-bottom:8px; border-color:var(--accent); color:var(--accent); font-weight:700;">🎨 Personalizar Nombres e Iconos del Menú</button>
     <button type="button" class="secondary pal-reset btn-sm" id="palReset">Restablecer apariencia</button>
   </div>
@@ -7546,10 +7556,10 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
     <div class="topbar-left">
       <div class="topbar-ver-update-group" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <!-- Insignia Holográfica de Versión del Sistema (Visible en todo el programa) -->
-        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.79') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.79') %>">
+        <div class="cyber-version-pill" data-title="Suite Bóveda Jira · Versión activa: <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.80') %>" title="Suite Bóveda Jira · Versión <%= typeof buildString !== 'undefined' ? buildString : (typeof appVersion !== 'undefined' ? appVersion : 'v2.12.80') %>">
           <span class="cvp-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
           <span class="cvp-lbl">BUILD</span>
-          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.79' %></strong>
+          <strong class="cvp-ver"><%= typeof appVersion !== 'undefined' ? appVersion : 'v2.12.80' %></strong>
           <% if (typeof gitCommit !== 'undefined' && gitCommit) { %><span class="cvp-commit" style="font-size:10px; opacity:0.75; font-family:var(--mono); margin-left:3px;">(<%= gitCommit %>)</span><% } %>
           <span class="cvp-pulse"></span>
         </div>
@@ -9339,7 +9349,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
             </div>
             <div class="gub-info">
               <div class="gub-branch" style="color:#10b981;">✅ Sistema Sincronizado y Estable</div>
-              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.79" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
+              <div class="gub-desc">Tu versión activa (<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.80" %>) cuenta con todas las mejoras y parches más recientes publicados en GitHub.</div>
             </div>
           </div>
           <div style="padding: 12px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45;">
@@ -9580,7 +9590,7 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
                 // Estado: Al día (0 cambios)
                 if (bguBadge) bguBadge.style.display = 'none';
                 if (modalIcon) modalIcon.textContent = '✨';
-                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.79" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
+                if (modalTitle) modalTitle.textContent = 'Sistema al Día (' + (data.version ? (data.version.startsWith('v') ? data.version : 'v' + data.version) : '<%= typeof appVersion !== "undefined" ? appVersion : "v2.12.80" %>') + (data.commit ? ' · ' + data.commit : '') + ')';
                 if (modalSubtitle) modalSubtitle.textContent = 'No existen versiones o cambios nuevos disponibles';
                 if (viewPending) viewPending.style.display = 'none';
                 if (viewUpToDate) viewUpToDate.style.display = 'block';
@@ -11752,6 +11762,389 @@ body:not(.guest) .navbar.dock-collapsed .nav-group-sep,
 })();
 </script>
 <% } %>
+
+<!-- =========================================================================
+     ANIMACIONES SUTILS DE TEMPORADA (Navidad, Fin de Año, San Valentín, Halloween)
+     ========================================================================= -->
+<style>
+  #seasonalFxCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none !important;
+    z-index: 4;
+    opacity: 0.78;
+    transition: opacity 0.4s ease;
+  }
+  /* En terminal y SQL atenuar aún más para nunca estorbar la lectura de código/logs */
+  body.page-terminal #seasonalFxCanvas,
+  body.page-sql #seasonalFxCanvas {
+    opacity: 0.34;
+  }
+  .season-btn {
+    padding: 6px 6px !important;
+    border-radius: 8px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    border: 1px solid var(--panel-edge) !important;
+    background: var(--panel-alt) !important;
+    color: var(--muted) !important;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+    box-shadow: none !important;
+  }
+  .season-btn:hover {
+    border-color: var(--accent) !important;
+    color: var(--text) !important;
+    transform: none !important;
+  }
+  .season-btn.on {
+    background: rgba(var(--accent-rgb, 56, 189, 248), 0.16) !important;
+    border-color: var(--accent) !important;
+    color: var(--text) !important;
+  }
+  :root[data-theme="light"] .season-btn.on {
+    color: var(--accent-dark, #1d4ed8) !important;
+  }
+
+  /* Permitir que el mini gorrito/adorno del ícono activo se vea limpio sin recortarse */
+  :root[data-season]:not([data-season="none"]) .navbar {
+    overflow: visible !important;
+  }
+  :root[data-season]:not([data-season="none"]) .nav-tabs a.active .nav-ic,
+  :root[data-season]:not([data-season="none"]) .auth-shield-glow {
+    position: relative !important;
+    overflow: visible !important;
+  }
+  .season-hat-badge {
+    position: absolute;
+    top: -11px;
+    right: -7px;
+    width: 22px;
+    height: 22px;
+    pointer-events: none;
+    z-index: 20;
+    transform: rotate(14deg);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+    animation: seasonHatBob 3.6s ease-in-out infinite;
+  }
+  @keyframes seasonHatBob {
+    0%, 100% { transform: rotate(14deg) translateY(0); }
+    50% { transform: rotate(19deg) translateY(-1.5px); }
+  }
+
+  /* Píldora elegante de Fin de Año ("¡Feliz Año Nuevo!") */
+  #newYearBanner {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 490;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px 7px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 27, 75, 0.92));
+    border: 1px solid rgba(251, 191, 36, 0.65);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 22px rgba(251, 191, 36, 0.25);
+    color: #fef3c7;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    animation: nyFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #newYearBanner.show { display: inline-flex; }
+  #newYearBanner .ny-txt {
+    background: linear-gradient(90deg, #fde68a, #fbbf24, #ffffff, #fde68a);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: nyShimmer 4s linear infinite;
+  }
+  #newYearBanner .ny-close {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(251, 191, 36, 0.3) !important;
+    color: #fde68a !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-height: 20px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    font-size: 11px !important;
+    cursor: pointer;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none !important;
+  }
+  :root[data-theme="light"] #newYearBanner {
+    background: linear-gradient(135deg, rgba(255, 251, 235, 0.96), rgba(254, 243, 199, 0.96)) !important;
+    border-color: #f59e0b !important;
+    box-shadow: 0 10px 26px rgba(180, 83, 9, 0.16) !important;
+    color: #92400e !important;
+  }
+  :root[data-theme="light"] #newYearBanner .ny-txt {
+    background: linear-gradient(90deg, #b45309, #d97706, #92400e, #b45309);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  :root[data-theme="light"] #newYearBanner .ny-close {
+    background: rgba(217, 119, 6, 0.12) !important;
+    color: #92400e !important;
+  }
+  @keyframes nyShimmer { to { background-position: 200% center; } }
+  @keyframes nyFadeIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+</style>
+
+<canvas id="seasonalFxCanvas" aria-hidden="true"></canvas>
+<div id="newYearBanner" role="status" aria-live="polite">
+  <span>🎆</span>
+  <span class="ny-txt" id="newYearTxt">¡Feliz Año Nuevo!</span>
+  <span>🥂</span>
+  <button type="button" class="ny-close" id="newYearClose" title="Ocultar saludo">✕</button>
+</div>
+
+<script>
+(function initSeasonalEngine() {
+  var KEY = 'boveda-season-mode';
+  var canvas = document.getElementById('seasonalFxCanvas');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var nyBanner = document.getElementById('newYearBanner');
+  var nyTxt = document.getElementById('newYearTxt');
+  var nyClose = document.getElementById('newYearClose');
+  var root = document.documentElement;
+
+  // Etiquetar body si estamos en /terminal o /sql para atenuar partículas sobre código
+  var path = (window.location.pathname || '').toLowerCase();
+  if (path.indexOf('/terminal') === 0) document.body.classList.add('page-terminal');
+  else if (path.indexOf('/sql') === 0) document.body.classList.add('page-sql');
+
+  var HATS_SVG = {
+    christmas: '<svg viewBox="0 0 32 32" fill="none"><path d="M5 23C8 12 16 6 26 9c-2 4-4 8-3 14H5z" fill="#ef4444" stroke="#991b1b" stroke-width="1.4"/><rect x="3.5" y="21.5" width="21.5" height="4.8" rx="2.4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/><circle cx="26.5" cy="9.5" r="3.2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/></svg>',
+    halloween: '<svg viewBox="0 0 32 32" fill="none"><path d="M2 24c8-2.5 20-2.5 28 0-6 2.2-22 2.2-28 0z" fill="#3b0764" stroke="#a855f7" stroke-width="1.2"/><path d="M9 22.5L15.5 5l7.5 17.5H9z" fill="#4c1d95" stroke="#a855f7" stroke-width="1.2"/><path d="M10.8 18.2h10.4" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    valentine: '<svg viewBox="0 0 32 32" fill="none"><path d="M16 27s-9.5-6.2-11.5-11.8C2.8 10.6 6.2 6 10.7 6c2.5 0 4.3 1.4 5.3 3.1C17 7.4 18.8 6 21.3 6c4.5 0 7.9 4.6 6.2 9.2C25.5 20.8 16 27 16 27z" fill="#ec4899" stroke="#be185d" stroke-width="1.3"/></svg>',
+    newyear: '<svg viewBox="0 0 32 32" fill="none"><path d="M16 3l3.4 8.2L28 12l-6.6 5.6L23.5 26 16 21.3 8.5 26l2.1-8.4L4 12l8.6-.8L16 3z" fill="#fbbf24" stroke="#b45309" stroke-width="1.3"/></svg>'
+  };
+
+  function detectAutoSeason() {
+    var now = new Date();
+    var m = now.getMonth() + 1; // 1-12
+    var d = now.getDate();
+    if ((m === 12 && d === 31) || (m === 1 && d <= 2)) return 'newyear';
+    if (m === 12) return 'christmas';
+    if (m === 2 && d <= 14) return 'valentine';
+    if (m === 10 && d >= 15) return 'halloween';
+    return 'none';
+  }
+
+  function getSavedMode() {
+    try { return localStorage.getItem(KEY) || 'auto'; } catch (_) { return 'auto'; }
+  }
+
+  function resolveSeason(mode) {
+    if (mode === 'off') return 'none';
+    if (mode === 'auto') return detectAutoSeason();
+    return (HATS_SVG[mode] ? mode : 'none');
+  }
+
+  var activeSeason = 'none';
+  var particles = [];
+  var rafId = 0;
+  var W = 0, H = 0;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function spawnParticle(randomY) {
+    var isRising = (activeSeason === 'valentine' || activeSeason === 'newyear');
+    var size = activeSeason === 'christmas' ? (2.2 + Math.random() * 3.4)
+      : activeSeason === 'valentine' ? (5 + Math.random() * 6)
+      : activeSeason === 'halloween' ? (4 + Math.random() * 5.5)
+      : (2 + Math.random() * 3.2);
+    return {
+      x: Math.random() * W,
+      y: randomY ? Math.random() * H : (isRising ? H + 14 : -14),
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: isRising ? -(0.35 + Math.random() * 0.65) : (0.35 + Math.random() * 0.75),
+      size: size,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.24 + Math.random() * 0.34,
+      rot: Math.random() * Math.PI * 2,
+      kind: Math.random() < 0.35 ? 1 : 0
+    };
+  }
+
+  function initParticles() {
+    particles = [];
+    if (activeSeason === 'none') return;
+    var count = activeSeason === 'christmas' ? 24 : 18;
+    for (var i = 0; i < count; i++) particles.push(spawnParticle(true));
+  }
+
+  function drawHeart(x, y, s, a, isLight) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = isLight ? '#db2777' : '#f472b6';
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.3);
+    ctx.bezierCurveTo(-s, -s * 0.45, -s * 0.55, -s * 1.15, 0, -s * 0.45);
+    ctx.bezierCurveTo(s * 0.55, -s * 1.15, s, -s * 0.45, 0, s * 0.3);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBat(x, y, s, a, isLight) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = isLight ? '#6b21a8' : '#c084fc';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-s * 0.6, -s * 0.7, -s * 1.3, -s * 0.15);
+    ctx.quadraticCurveTo(-s * 0.7, s * 0.25, 0, s * 0.35);
+    ctx.quadraticCurveTo(s * 0.7, s * 0.25, s * 1.3, -s * 0.15);
+    ctx.quadraticCurveTo(s * 0.6, -s * 0.7, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function tick() {
+    rafId = 0;
+    if (activeSeason === 'none' || document.hidden) return;
+    ctx.clearRect(0, 0, W, H);
+    var isLight = root.getAttribute('data-theme') === 'light';
+    var isRising = (activeSeason === 'valentine' || activeSeason === 'newyear');
+
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      p.phase += 0.018;
+      p.x += p.vx + Math.sin(p.phase) * 0.32;
+      p.y += p.vy;
+
+      if (!isRising && p.y > H + 18) { particles[i] = spawnParticle(false); continue; }
+      if (isRising && p.y < -18) { particles[i] = spawnParticle(false); continue; }
+      if (p.x < -20) p.x = W + 16;
+      if (p.x > W + 20) p.x = -16;
+
+      if (activeSeason === 'christmas') {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = isLight ? '#60a5fa' : '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (activeSeason === 'valentine') {
+        drawHeart(p.x, p.y, p.size, p.alpha, isLight);
+      } else if (activeSeason === 'halloween') {
+        if (p.kind === 1) {
+          drawBat(p.x, p.y, p.size, p.alpha, isLight);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = isLight ? '#d97706' : '#fb923c';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (activeSeason === 'newyear') {
+        ctx.save();
+        ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.phase * 2));
+        ctx.fillStyle = p.kind === 1 ? (isLight ? '#d97706' : '#fde047') : (isLight ? '#2563eb' : '#38bdf8');
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function applyHats(season) {
+    document.querySelectorAll('.season-hat-badge').forEach(function(el){ el.remove(); });
+    if (!HATS_SVG[season]) return;
+    var targets = document.querySelectorAll('.nav-tabs a.active .nav-ic, .auth-shield-glow');
+    targets.forEach(function(t){
+      var sp = document.createElement('span');
+      sp.className = 'season-hat-badge';
+      sp.innerHTML = HATS_SVG[season];
+      t.appendChild(sp);
+    });
+  }
+
+  function updateNewYearBanner(season) {
+    if (!nyBanner) return;
+    var dismissed = false;
+    try { dismissed = sessionStorage.getItem('boveda-ny-dismissed') === '1'; } catch (_) {}
+    if (season === 'newyear' && !dismissed) {
+      var now = new Date();
+      var targetYear = (now.getMonth() === 11 && now.getDate() === 31) ? (now.getFullYear() + 1) : now.getFullYear();
+      if (nyTxt) nyTxt.textContent = '¡Feliz Año Nuevo ' + targetYear + '!';
+      nyBanner.classList.add('show');
+    } else {
+      nyBanner.classList.remove('show');
+    }
+  }
+
+  function setSeasonMode(mode) {
+    try { localStorage.setItem(KEY, mode); } catch (_) {}
+    activeSeason = resolveSeason(mode);
+    root.setAttribute('data-season', activeSeason);
+    document.querySelectorAll('#seasonPicker [data-season-opt]').forEach(function(btn){
+      btn.classList.toggle('on', btn.getAttribute('data-season-opt') === mode);
+    });
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    ctx.clearRect(0, 0, W, H);
+    applyHats(activeSeason);
+    updateNewYearBanner(activeSeason);
+    if (activeSeason !== 'none') {
+      resize();
+      initParticles();
+      if (!document.hidden) rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  var picker = document.getElementById('seasonPicker');
+  if (picker) {
+    picker.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-season-opt]');
+      if (!b) return;
+      try { sessionStorage.removeItem('boveda-ny-dismissed'); } catch (_) {}
+      setSeasonMode(b.getAttribute('data-season-opt'));
+    });
+  }
+  if (nyClose) {
+    nyClose.addEventListener('click', function(){
+      nyBanner.classList.remove('show');
+      try { sessionStorage.setItem('boveda-ny-dismissed', '1'); } catch (_) {}
+    });
+  }
+
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && activeSeason !== 'none' && !rafId) {
+      rafId = requestAnimationFrame(tick);
+    }
+  });
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion) {
+    setSeasonMode(getSavedMode());
+  }
+})();
+</script>
 
 </body>
 </html>
