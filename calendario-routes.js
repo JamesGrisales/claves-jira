@@ -585,6 +585,74 @@ module.exports = function (app, { pool, requireLogin }) {
     }
   });
 
+  // Vigilante nativo de Windows: muestra popup siempre visible sobre cualquier ventana y suena
+  const notificadosWin = new Map();
+  const PS_NOTIF_SCRIPT = path.join(__dirname, "scripts", "notificar_recordatorio.ps1");
+
+  function fmtHora12Win(hhmm) {
+    if (!hhmm || !hhmm.includes(":")) return hhmm || "";
+    const [hStr, mStr] = hhmm.split(":");
+    const h = Number(hStr);
+    return (h % 12 || 12) + ":" + mStr + " " + (h < 12 ? "a. m." : "p. m.");
+  }
+
+  function dispararAvisoWindows(ev) {
+    if (process.platform !== "win32") return;
+    if (!fs.existsSync(PS_NOTIF_SCRIPT)) return;
+    const faltan = Number(ev.faltan_min || 0);
+    const title = ev.todo_el_dia
+      ? "Hoy: " + ev.titulo
+      : (faltan > 1 ? "En " + faltan + " min: " + ev.titulo : "¡Es hora de: " + ev.titulo + "!");
+    const meta = ev.todo_el_dia
+      ? "Todo el día"
+      : (faltan > 1 ? "Faltan " + faltan + " min" : "Es hora") + " · " + fmtHora12Win(ev.hora);
+    const body = String(ev.descripcion || "").replace(/\s+/g, " ").trim().slice(0, 110);
+    const kind = String(ev.tipo || "recordatorio");
+    execFile(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-ExecutionPolicy", "Bypass",
+        "-WindowStyle", "Hidden",
+        "-File", PS_NOTIF_SCRIPT,
+        "-Title", title,
+        "-Meta", meta,
+        "-Body", body,
+        "-Kind", kind
+      ],
+      { windowsHide: true, timeout: 25000 },
+      () => {}
+    );
+  }
+
+  if (process.platform === "win32") {
+    const revisarYNotificarWindows = async () => {
+      try {
+        const { rows } = await pool.query(
+          `SELECT id, titulo, descripcion, tipo, todo_el_dia, avisar_min,
+                  to_char(fecha_hora, 'YYYY-MM-DD') AS fecha,
+                  to_char(fecha_hora, 'HH24:MI')    AS hora,
+                  CEIL(EXTRACT(EPOCH FROM (fecha_hora - (NOW() AT TIME ZONE $1))) / 60)::int AS faltan_min
+           FROM calendario_eventos
+           WHERE avisado_en IS NULL
+             AND (fecha_hora - (avisar_min || ' minutes')::interval) <= (NOW() AT TIME ZONE $1)
+             AND fecha_hora > (NOW() AT TIME ZONE $1) - interval '1 day'
+           ORDER BY fecha_hora ASC
+           LIMIT 5`,
+          [TZ]
+        );
+        for (const ev of rows) {
+          const firma = ev.fecha + "|" + ev.hora + "|" + ev.avisar_min;
+          if (notificadosWin.get(ev.id) === firma) continue;
+          notificadosWin.set(ev.id, firma);
+          dispararAvisoWindows(ev);
+        }
+      } catch (_) {}
+    };
+    setTimeout(revisarYNotificarWindows, 4000);
+    setInterval(revisarYNotificarWindows, 15000);
+  }
+
   // Marca un evento como ya avisado (para que la alerta no se repita)
   app.post("/calendario/api/:id/avisado", requireLogin, async (req, res) => {
     try {
@@ -593,6 +661,7 @@ module.exports = function (app, { pool, requireLogin }) {
         "UPDATE calendario_eventos SET avisado_en = NOW() WHERE id = $1 AND avisado_en IS NULL",
         [req.params.id]
       );
+      notificadosWin.delete(Number(req.params.id));
       res.json({ ok: true });
     } catch (error) {
       res.status(500).json({ ok: false });
@@ -615,6 +684,7 @@ module.exports = function (app, { pool, requireLogin }) {
          WHERE id = $1`,
         [req.params.id, TZ, String(min)]
       );
+      notificadosWin.delete(Number(req.params.id));
       res.json({ ok: true });
     } catch (error) {
       res.status(500).json({ ok: false });
