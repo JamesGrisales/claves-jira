@@ -181,7 +181,8 @@
 
   .jsp-el {
     position:absolute; box-sizing:border-box; cursor:move; user-select:none;
-    overflow:hidden; line-height:1.15; transition:box-shadow .1s ease; z-index:5;
+    overflow:hidden; line-height:1.2; white-space:pre-wrap; word-break:break-word;
+    transition:box-shadow .1s ease; z-index:5;
   }
   .jsp-el.el-rect, .jsp-el.el-line { z-index:1; }
   .jsp-el.el-image { z-index:3; }
@@ -570,8 +571,15 @@
         <div id="jspInspForm" style="display:none; flex-direction:column; gap:10px;">
           <button type="button" id="jspInspBtnWizard" style="width:100%; padding:7px 10px; font-size:11.5px; font-weight:800; background:linear-gradient(135deg,#10b981,#059669); color:#042014; border:none; border-radius:8px; cursor:pointer;" title="Abre el asistente Todo-en-Uno apuntando directo a este elemento o banda">✨ Agregar campo aquí (Todo-en-Uno)</button>
           <div class="jsp-field" id="jspWrapText">
-            <label id="jspLblText">Texto / Expresión</label>
-            <textarea id="jspPropText"></textarea>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+              <label id="jspLblText" style="margin:0;">Texto / Expresión</label>
+              <div style="display:inline-flex; align-items:center; gap:6px;">
+                <button type="button" id="jspBtnNewLine" style="padding:2px 8px; height:22px; min-height:22px; font-size:10.5px; font-weight:700; border-radius:6px; background:rgba(56,189,248,0.16); border:1px solid rgba(56,189,248,0.45); color:#38bdf8; cursor:pointer; box-shadow:none;" title="Insertar salto de línea en la posición del cursor (Enter en staticText o + &quot;\n&quot; + en textField)">↵ Salto de línea</button>
+                <label class="chk" style="margin:0; font-size:10.5px; gap:4px; cursor:pointer;" title="Ajustar automáticamente el ALTO de la caja cuando agregues líneas para que no se corten en el PDF"><input type="checkbox" id="jspAutoHeight" checked> Auto-alto</label>
+              </div>
+            </div>
+            <textarea id="jspPropText" rows="4" style="min-height:84px; white-space:pre-wrap;"></textarea>
+            <div id="jspLineInfo" style="font-size:10.5px; color:var(--muted); margin-top:2px;"></div>
           </div>
           <div class="jsp-grid4" id="jspWrapCoords">
             <div class="jsp-field"><label>X</label><input type="number" id="jspPropX"></div>
@@ -1470,6 +1478,24 @@
       if (!tn) { tn = state.doc.createElementNS(JR_NS, childTag); el.appendChild(tn); }
       while (tn.firstChild) tn.removeChild(tn.firstChild);
       tn.appendChild(state.doc.createCDATASection($('jspPropText').value));
+      if (tag === 'staticText') {
+        var txtVal = $('jspPropText').value || '';
+        var nLines = txtVal ? txtVal.split(/\r?\n/).length : 1;
+        var fSize = parseFloat($('jspPropSize').value || '8') || 8;
+        var suggestedH = Math.max(12, Math.ceil(nLines * (fSize * 1.45)) + 3);
+        if ($('jspLineInfo')) {
+          $('jspLineInfo').textContent = nLines + (nLines === 1 ? ' línea' : ' líneas') + ' · Alto sugerido: ' + suggestedH + ' px';
+        }
+        if ($('jspAutoHeight') && $('jspAutoHeight').checked && re) {
+          var curH = parseInt($('jspPropH').value || '0', 10);
+          if (nLines > 1 && curH < suggestedH) {
+            $('jspPropH').value = String(suggestedH);
+            re.setAttribute('height', String(suggestedH));
+          }
+        }
+      } else if ($('jspLineInfo')) {
+        $('jspLineInfo').textContent = tag === 'textField' ? 'Usa «↵ Salto de línea» para insertar + "\\n" + en la expresión' : '';
+      }
     }
     if (tag === 'staticText' || tag === 'textField') {
       var te = firstChild(el, 'textElement');
@@ -1497,6 +1523,20 @@
     var ev = (id === 'jspPropBold' || id === 'jspPropItalic' || id === 'jspPropAlign' || id === 'jspPropColor') ? 'change' : 'input';
     $(id).addEventListener(ev, applyInspectorChanges);
   });
+  if ($('jspBtnNewLine')) {
+    $('jspBtnNewLine').addEventListener('click', function(){
+      var el = state.selectedEl;
+      var ta = $('jspPropText');
+      if (!el || !ta) return;
+      var tag = el.localName;
+      var s = ta.selectionStart || 0, e = ta.selectionEnd || 0;
+      var ins = (tag === 'textField') ? ' + "\\n" + ' : '\n';
+      ta.value = ta.value.slice(0, s) + ins + ta.value.slice(e);
+      ta.selectionStart = ta.selectionEnd = s + ins.length;
+      ta.focus();
+      applyInspectorChanges();
+    });
+  }
 
   $('jspBtnDelEl').addEventListener('click', function(){
     if (!state.selectedNode || !state.selectedNode.parentNode) return;
