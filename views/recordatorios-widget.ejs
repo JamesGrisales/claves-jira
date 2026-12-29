@@ -10,6 +10,11 @@
   .rec-card .rec-desc{ font-size:12.5px; color:var(--muted); margin-top:6px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:70px; overflow:auto; }
   .rec-card .rec-btns{ display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
   .rec-card .rec-btns button{ padding:7px 12px; font-size:12.5px; }
+  .rec-perm-card{ pointer-events:auto; background:var(--panel); border:1px solid rgba(var(--accent-rgb, 56, 189, 248), 0.45); border-left:5px solid var(--accent); border-radius:14px; box-shadow:var(--shadow-lg); padding:12px 14px; animation:recIn .35s var(--spring, ease) both; }
+  .rec-perm-card .rpc-title{ font-size:13px; font-weight:800; color:var(--text); display:flex; align-items:center; gap:6px; }
+  .rec-perm-card .rpc-sub{ font-size:11.5px; color:var(--muted); margin-top:4px; line-height:1.35; }
+  .rec-perm-card .rpc-btns{ display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  .rec-perm-card .rpc-btns button{ padding:5px 11px; font-size:12px; }
   @keyframes recIn{ from{ opacity:0; transform:translateX(30px) scale(.97); } to{ opacity:1; transform:none; } }
   @keyframes recBell{ 0%,100%{ transform:rotate(0); } 15%{ transform:rotate(16deg); } 30%{ transform:rotate(-14deg); } 45%{ transform:rotate(10deg); } 60%{ transform:rotate(-6deg); } }
 </style>
@@ -21,8 +26,61 @@
   if (!stack) return;
 
   var mostrados = {};          // ids que ya tienen su tarjeta en pantalla
+  var tarjetas = {};           // id -> elemento DOM para sincronizar cierre entre pestañas
   var tituloOriginal = document.title, parpadeo = null;
   var TIPOS = { reunion: 'Reunión', especial: 'Fecha especial', recordatorio: 'Recordatorio' };
+  var recBC = null;
+  try { if (typeof BroadcastChannel !== 'undefined') recBC = new BroadcastChannel('boveda-rec-sync'); } catch (_) {}
+  if (recBC) {
+    recBC.onmessage = function(ev){
+      if (ev && ev.data && ev.data.type === 'dismiss' && tarjetas[ev.data.id]) {
+        quitar(tarjetas[ev.data.id], ev.data.id, true);
+      }
+    };
+  }
+
+  function solicitarPermisoEscritorio(onDone){
+    if (!('Notification' in window)) return;
+    try {
+      Notification.requestPermission().then(function(perm){
+        if (perm === 'granted') {
+          try {
+            var testN = new Notification('🔔 Avisos de Bóveda Jira activados', {
+              body: 'Ahora recibirás tus recordatorios en Windows aunque estés en otra página o programa.',
+              tag: 'boveda-perm-ok'
+            });
+            setTimeout(function(){ try { testN.close(); } catch (_) {} }, 5000);
+          } catch (_) {}
+        }
+        if (onDone) onDone(perm);
+      }).catch(function(){});
+    } catch (_) {}
+  }
+
+  // Banner discreto 1 sola vez si el navegador aún no tiene permiso de notificaciones de escritorio
+  function mostrarPromptPermiso(){
+    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    try { if (localStorage.getItem('boveda-rec-perm-later') === '1') return; } catch (_) {}
+    if (document.getElementById('recPermCard')) return;
+    var box = mk('div', 'rec-perm-card');
+    box.id = 'recPermCard';
+    box.innerHTML =
+      '<div class="rpc-title"><span>🔔</span><span>Avisos en Windows (fuera de esta página)</span></div>' +
+      '<div class="rpc-sub">Activa las notificaciones del navegador para recibir recordatorios aunque estés en otra pestaña, Excel, Outlook o Jaivaná.</div>' +
+      '<div class="rpc-btns">' +
+        '<button type="button" id="btnRecPermAllow">Activar notificaciones</button>' +
+        '<button type="button" class="secondary" id="btnRecPermLater">Ahora no</button>' +
+      '</div>';
+    stack.appendChild(box);
+    box.querySelector('#btnRecPermAllow').addEventListener('click', function(){
+      solicitarPermisoEscritorio(function(){ box.remove(); });
+    });
+    box.querySelector('#btnRecPermLater').addEventListener('click', function(){
+      try { localStorage.setItem('boveda-rec-perm-later', '1'); } catch (_) {}
+      box.remove();
+    });
+  }
+  setTimeout(mostrarPromptPermiso, 1800);
 
   function post(url, body){
     return fetch(url, {
@@ -68,10 +126,14 @@
     return 'Es hora de: ' + e.titulo;
   }
 
-  function quitar(card, id){
+  function quitar(card, id, fromSync){
     delete mostrados[id];
-    card.remove();
+    delete tarjetas[id];
+    if (card && card.parentNode) card.remove();
     pararParpadeo();
+    if (!fromSync && recBC) {
+      try { recBC.postMessage({ type: 'dismiss', id: id }); } catch (_) {}
+    }
   }
 
   function mostrar(e){
@@ -79,6 +141,7 @@
     mostrados[e.id] = true;
 
     var card = mk('div', 'rec-card ' + e.tipo);
+    tarjetas[e.id] = card;
     card.setAttribute('role', 'alertdialog');
 
     var cab = mk('div', 'rec-cab');
@@ -105,17 +168,38 @@
     ver.addEventListener('click', function(){ post('/calendario/api/' + e.id + '/avisado'); });
 
     btns.appendChild(ok); btns.appendChild(pos); btns.appendChild(ver);
+    if ('Notification' in window && Notification.permission === 'default') {
+      var permBtn = mk('button', 'secondary', '🔔 Avisar en Windows');
+      permBtn.type = 'button';
+      permBtn.title = 'Permitir notificaciones de escritorio aunque estés en otra pestaña o programa';
+      permBtn.addEventListener('click', function(){
+        solicitarPermisoEscritorio(function(p){ if (p === 'granted') permBtn.remove(); });
+      });
+      btns.appendChild(permBtn);
+    }
     card.appendChild(btns);
     stack.appendChild(card);
 
     sonar();
     parpadearTitulo(textoAviso(e));
 
-    // Notificación del sistema (si el usuario la permitió) para cuando la pestaña está oculta
+    // Notificación nativa de Windows cuando estás en otra pestaña o en otro programa (evitando duplicados si hay varias pestañas abiertas)
     try {
-      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-        var n = new Notification(textoAviso(e), { body: e.descripcion || (e.todo_el_dia ? 'Todo el día' : h12(e.hora)), tag: 'cal-' + e.id, requireInteraction: true });
-        n.onclick = function(){ window.focus(); n.close(); };
+      var fueraDeApp = document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus());
+      if ('Notification' in window && Notification.permission === 'granted' && fueraDeApp) {
+        var dedupKey = 'boveda-rec-os-' + e.id;
+        var lastTs = 0;
+        try { lastTs = Number(localStorage.getItem(dedupKey) || 0); } catch (_) {}
+        if (Date.now() - lastTs > 50000) {
+          try { localStorage.setItem(dedupKey, String(Date.now())); } catch (_) {}
+          var bodyTxt = (cuando + (e.todo_el_dia ? ' · todo el día' : ' · ' + h12(e.hora))) + (e.descripcion ? ('\n' + e.descripcion) : '');
+          var n = new Notification('⏰ ' + textoAviso(e), {
+            body: bodyTxt,
+            tag: 'cal-' + e.id,
+            requireInteraction: true
+          });
+          n.onclick = function(){ window.focus(); n.close(); };
+        }
       }
     } catch (err) {}
   }
