@@ -41,13 +41,16 @@
 
   function solicitarPermisoEscritorio(onDone){
     if (!('Notification' in window)) return;
+    unlockAudio();
     try {
       Notification.requestPermission().then(function(perm){
         if (perm === 'granted') {
+          sonar();
           try {
             var testN = new Notification('🔔 Avisos de Bóveda Jira activados', {
               body: 'Ahora recibirás tus recordatorios en Windows aunque estés en otra página o programa.',
-              tag: 'boveda-perm-ok'
+              tag: 'boveda-perm-ok-' + Date.now(),
+              silent: false
             });
             setTimeout(function(){ try { testN.close(); } catch (_) {} }, 5000);
           } catch (_) {}
@@ -66,7 +69,7 @@
     box.id = 'recPermCard';
     box.innerHTML =
       '<div class="rpc-title"><span>🔔</span><span>Avisos en Windows (fuera de esta página)</span></div>' +
-      '<div class="rpc-sub">Activa las notificaciones del navegador para recibir recordatorios aunque estés en otra pestaña, Excel, Outlook o Jaivaná.</div>' +
+      '<div class="rpc-sub">Activa las notificaciones del navegador para recibir recordatorios con sonido aunque estés en otra pestaña, Excel, Outlook o Jaivaná.</div>' +
       '<div class="rpc-btns">' +
         '<button type="button" id="btnRecPermAllow">Activar notificaciones</button>' +
         '<button type="button" class="secondary" id="btnRecPermLater">Ahora no</button>' +
@@ -80,7 +83,7 @@
       box.remove();
     });
   }
-  setTimeout(mostrarPromptPermiso, 1800);
+  setTimeout(mostrarPromptPermiso, 1500);
 
   function post(url, body){
     return fetch(url, {
@@ -92,20 +95,44 @@
   function h12(hhmm){ var p = hhmm.split(':'), h = +p[0]; return (h % 12 || 12) + ':' + p[1] + ' ' + (h < 12 ? 'a. m.' : 'p. m.'); }
   function mk(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
-  /* ----- Sonido (tres pitidos con Web Audio; si el navegador lo bloquea, no pasa nada) ----- */
+  /* ----- Sonido (AudioContext compartido y desbloqueado al primer clic para sonar incluso en segundo plano) ----- */
+  var sharedAudioCtx = null;
+  function unlockAudio(){
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') sharedAudioCtx = new AC();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(function(){});
+    } catch (_) {}
+  }
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
+
   function sonar(){
     try {
-      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      var ctx = new AC(), t0 = ctx.currentTime;
-      [0, 0.28, 0.56].forEach(function(d){
-        var o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = 880;
-        g.gain.setValueAtTime(0.0001, t0 + d);
-        g.gain.exponentialRampToValueAtTime(0.25, t0 + d + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.22);
-        o.connect(g); g.connect(ctx.destination); o.start(t0 + d); o.stop(t0 + d + 0.25);
-      });
-      setTimeout(function(){ try { ctx.close(); } catch (e) {} }, 1200);
+      unlockAudio();
+      if (!sharedAudioCtx) return;
+      var play = function(){
+        var ctx = sharedAudioCtx;
+        var t0 = ctx.currentTime + 0.02;
+        [
+          { d: 0.00, f: 880 },
+          { d: 0.24, f: 1174.66 },
+          { d: 0.48, f: 1318.51 }
+        ].forEach(function(n){
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = n.f;
+          g.gain.setValueAtTime(0.0001, t0 + n.d);
+          g.gain.exponentialRampToValueAtTime(0.32, t0 + n.d + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.d + 0.22);
+          o.connect(g); g.connect(ctx.destination); o.start(t0 + n.d); o.stop(t0 + n.d + 0.24);
+        });
+      };
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().then(play).catch(function(){});
+      } else {
+        play();
+      }
     } catch (e) {}
   }
 
@@ -190,12 +217,15 @@
         var dedupKey = 'boveda-rec-os-' + e.id;
         var lastTs = 0;
         try { lastTs = Number(localStorage.getItem(dedupKey) || 0); } catch (_) {}
-        if (Date.now() - lastTs > 50000) {
+        if (Date.now() - lastTs > 15000) {
           try { localStorage.setItem(dedupKey, String(Date.now())); } catch (_) {}
           var bodyTxt = (cuando + (e.todo_el_dia ? ' · todo el día' : ' · ' + h12(e.hora))) + (e.descripcion ? ('\n' + e.descripcion) : '');
+          // Usar tag único por minuto para que al posponer 5 min Windows SIEMPRE muestre un banner nuevo con sonido
           var n = new Notification('⏰ ' + textoAviso(e), {
             body: bodyTxt,
-            tag: 'cal-' + e.id,
+            tag: 'cal-' + e.id + '-' + Math.floor(Date.now() / 60000),
+            renotify: true,
+            silent: false,
             requireInteraction: true
           });
           n.onclick = function(){ window.focus(); n.close(); };
