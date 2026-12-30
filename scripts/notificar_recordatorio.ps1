@@ -8,7 +8,7 @@
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-# Sonido agradable y claro del sistema (funciona aunque Chrome esté en otra pestaña o silenciado)
+# Sonido claro del sistema (funciona aunque Chrome esté en otra pestaña o silenciado)
 try {
   [System.Media.SystemSounds]::Exclamation.Play()
   [console]::Beep(880, 120)
@@ -16,29 +16,37 @@ try {
   [console]::Beep(1319, 210)
 } catch {}
 
+# Color de la barra lateral izquierda según el tipo (igual que la tarjeta web)
 $accent = if ($Kind -eq "reunion") {
-  [System.Drawing.Color]::FromArgb(56, 189, 248)
+  [System.Drawing.Color]::FromArgb(14, 165, 233)
 } elseif ($Kind -eq "especial") {
-  [System.Drawing.Color]::FromArgb(245, 158, 11)
+  [System.Drawing.Color]::FromArgb(217, 119, 6)
 } else {
   [System.Drawing.Color]::FromArgb(16, 185, 129)
 }
-$accentSoft = if ($Kind -eq "reunion") {
-  [System.Drawing.Color]::FromArgb(18, 52, 82)
-} elseif ($Kind -eq "especial") {
-  [System.Drawing.Color]::FromArgb(68, 46, 14)
-} else {
-  [System.Drawing.Color]::FromArgb(14, 58, 46)
-}
 $kindLabel = if ($Kind -eq "reunion") { "REUNION" } elseif ($Kind -eq "especial") { "FECHA ESPECIAL" } else { "RECORDATORIO" }
 
-$bgTop  = [System.Drawing.Color]::FromArgb(13, 20, 36)
-$bgBot  = [System.Drawing.Color]::FromArgb(8, 12, 22)
-$fgMain = [System.Drawing.Color]::FromArgb(248, 250, 252)
-$fgSub  = [System.Drawing.Color]::FromArgb(148, 163, 184)
-$fgMuted = [System.Drawing.Color]::FromArgb(100, 116, 139)
+# Paleta OLED oscura fiel a la tarjeta de la app
+$bgTop    = [System.Drawing.Color]::FromArgb(12, 16, 24)
+$bgBot    = [System.Drawing.Color]::FromArgb(7, 10, 16)
+$borderC  = [System.Drawing.Color]::FromArgb(36, 46, 64)
+$fgMain   = [System.Drawing.Color]::FromArgb(248, 250, 252)
+$fgMeta   = [System.Drawing.Color]::FromArgb(148, 163, 184)
+$fgHeader = [System.Drawing.Color]::FromArgb(125, 145, 168)
+$fgMuted  = [System.Drawing.Color]::FromArgb(100, 116, 139)
 
-function New-RoundedPath([int]$x, [int]$y, [int]$w, [int]$h, [int]$r) {
+# Colores botón primario azul (igual que "Entendido" en la app)
+$blueTop      = [System.Drawing.Color]::FromArgb(14, 165, 233)
+$blueBot      = [System.Drawing.Color]::FromArgb(2, 132, 199)
+$blueHoverTop = [System.Drawing.Color]::FromArgb(56, 189, 248)
+$blueHoverBot = [System.Drawing.Color]::FromArgb(14, 165, 233)
+
+# Colores botón secundario oscuro (igual que "Ver calendario" en la app)
+$secBg      = [System.Drawing.Color]::FromArgb(17, 23, 35)
+$secBgHover = [System.Drawing.Color]::FromArgb(28, 37, 54)
+$secBorder  = [System.Drawing.Color]::FromArgb(42, 54, 74)
+
+function New-RoundedPath([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
   $gp = New-Object System.Drawing.Drawing2D.GraphicsPath
   $d = $r * 2
   $gp.AddArc($x, $y, $d, $d, 180, 90)
@@ -49,8 +57,8 @@ function New-RoundedPath([int]$x, [int]$y, [int]$w, [int]$h, [int]$r) {
   return $gp
 }
 
-$W = 400
-$H = if ($Body) { 166 } else { 146 }
+$W = 356
+$H = if ($Body) { 164 } else { 142 }
 
 $form = New-Object System.Windows.Forms.Form
 $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
@@ -61,8 +69,12 @@ $form.TopMost = $true
 $form.ShowInTaskbar = $false
 $form.Opacity = 0.0
 
+# Habilitar doble buffer para pintura ultra fluida sin parpadeos
+$propDB = $form.GetType().GetProperty("DoubleBuffered", [System.Reflection.BindingFlags]"Instance,NonPublic")
+if ($propDB) { $propDB.SetValue($form, $true, $null) }
+
 # Esquinas redondeadas reales en la ventana
-$winPath = New-RoundedPath 0 0 $W $H 16
+$winPath = New-RoundedPath 0 0 $W $H 14
 $form.Region = New-Object System.Drawing.Region($winPath)
 
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -70,94 +82,103 @@ $form.Location = New-Object System.Drawing.Point(($wa.Right - $W - 20), ($wa.Bot
 
 # Barra de progreso regresiva (18 s)
 $script:progress = 1.0
+$script:okHover = $false
+$script:openHover = $false
 
 $form.Add_Paint({
   param($s, $e)
   $g = $e.Graphics
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 
-  # Fondo degradado oscuro elegante
+  # Fondo OLED oscuro
   $rect = New-Object System.Drawing.Rectangle(0, 0, $s.Width, $s.Height)
-  $lgb = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $bgTop, $bgBot, 135)
+  $lgb = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $bgTop, $bgBot, 160)
   $g.FillRectangle($lgb, $rect)
   $lgb.Dispose()
 
-  # Brillo superior sutil del color de acento
-  $glowRect = New-Object System.Drawing.Rectangle(0, 0, $s.Width, 3)
-  $glowBrush = New-Object System.Drawing.SolidBrush($accent)
-  $g.FillRectangle($glowBrush, $glowRect)
+  # Franja vertical izquierda del color de acento (5 px, igual que border-left: 5px en la app)
+  $stripeBrush = New-Object System.Drawing.SolidBrush($accent)
+  $g.FillRectangle($stripeBrush, 0, 0, 5, $s.Height)
 
-  # Píldora redondeada del encabezado (BOVEDA JIRA • RECORDATORIO)
-  $pillPath = New-RoundedPath 18 14 218 22 10
-  $pillBrush = New-Object System.Drawing.SolidBrush($accentSoft)
-  $g.FillPath($pillBrush, $pillPath)
-  $pillBrush.Dispose()
-  $pillPath.Dispose()
+  # Icono vectorial de campana dorada (estilo minimalista igual que la app)
+  $bellGold = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(251, 191, 36))
+  $bellDark = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(217, 119, 6))
+  # Cúpula superior de la campana
+  $g.FillEllipse($bellGold, 22, 16, 10, 10)
+  # Base acampanada
+  $bellPts = @(
+    (New-Object System.Drawing.PointF(22, 21)),
+    (New-Object System.Drawing.PointF(32, 21)),
+    (New-Object System.Drawing.PointF(34, 27)),
+    (New-Object System.Drawing.PointF(20, 27))
+  )
+  $g.FillPolygon($bellGold, $bellPts)
+  # Badajo inferior
+  $g.FillEllipse($bellDark, 25.5, 27.2, 3, 2.6)
+  $bellGold.Dispose()
+  $bellDark.Dispose()
 
-  # Punto luminoso en la píldora
-  $g.FillEllipse($glowBrush, 27, 21, 8, 8)
-
-  # Borde redondeado fino de la tarjeta
-  $borderPath = New-RoundedPath 1 1 ($s.Width - 3) ($s.Height - 3) 15
-  $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(140, $accent.R, $accent.G, $accent.B), 1.6)
+  # Borde fino redondeado sutil
+  $borderPath = New-RoundedPath 0.5 0.5 ($s.Width - 1.5) ($s.Height - 1.5) 14
+  $pen = New-Object System.Drawing.Pen($borderC, 1.2)
   $g.DrawPath($pen, $borderPath)
   $pen.Dispose()
   $borderPath.Dispose()
 
-  # Barra inferior de tiempo restante
-  $barW = [int](($s.Width - 36) * [Math]::Max(0.0, $script:progress))
-  $trackBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(30, 41, 59))
-  $g.FillRectangle($trackBrush, 18, $s.Height - 10, $s.Width - 36, 3)
-  $trackBrush.Dispose()
+  # Línea discreta de tiempo restante pegada abajo (2 px)
+  $barTrackW = $s.Width - 5
+  $barW = [int]($barTrackW * [Math]::Max(0.0, $script:progress))
   if ($barW -gt 0) {
-    $g.FillRectangle($glowBrush, 18, $s.Height - 10, $barW, 3)
+    $progBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(145, $accent.R, $accent.G, $accent.B))
+    $g.FillRectangle($progBrush, 5, $s.Height - 2, $barW, 2)
+    $progBrush.Dispose()
   }
-  $glowBrush.Dispose()
+  $stripeBrush.Dispose()
 })
 
-# Texto de la píldora superior
+# Etiqueta superior limpia (RECORDATORIO / REUNION / FECHA ESPECIAL)
 $lblTag = New-Object System.Windows.Forms.Label
-$lblTag.Text = "BOVEDA JIRA  •  " + $kindLabel
+$lblTag.Text = $kindLabel
 $lblTag.BackColor = [System.Drawing.Color]::Transparent
-$lblTag.ForeColor = $accent
-$lblTag.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
-$lblTag.Location = New-Object System.Drawing.Point(40, 18)
-$lblTag.Size = New-Object System.Drawing.Size(192, 16)
+$lblTag.ForeColor = $fgHeader
+$lblTag.Font = New-Object System.Drawing.Font("Segoe UI", 8.2, [System.Drawing.FontStyle]::Bold)
+$lblTag.Location = New-Object System.Drawing.Point(39, 16)
+$lblTag.Size = New-Object System.Drawing.Size(220, 16)
 $form.Controls.Add($lblTag)
 
-# Botón cerrar (X) limpio
+# Botón cerrar (X) discreto
 $btnClose = New-Object System.Windows.Forms.Button
 $btnClose.Text = "✕"
 $btnClose.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
 $btnClose.FlatAppearance.BorderSize = 0
-$btnClose.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
-$btnClose.ForeColor = $fgSub
+$btnClose.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(24, 32, 46)
+$btnClose.ForeColor = $fgMuted
 $btnClose.BackColor = $bgTop
-$btnClose.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
-$btnClose.Location = New-Object System.Drawing.Point(($W - 38), 11)
-$btnClose.Size = New-Object System.Drawing.Size(26, 26)
+$btnClose.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$btnClose.Location = New-Object System.Drawing.Point(($W - 34), 10)
+$btnClose.Size = New-Object System.Drawing.Size(24, 24)
 $btnClose.Cursor = [System.Windows.Forms.Cursors]::Hand
 $btnClose.Add_Click({ $form.Close() })
 $form.Controls.Add($btnClose)
 
-# Título principal
+# Título principal en blanco nítido
 $lblTitle = New-Object System.Windows.Forms.Label
 $lblTitle.Text = $Title
 $lblTitle.BackColor = [System.Drawing.Color]::Transparent
 $lblTitle.ForeColor = $fgMain
-$lblTitle.Font = New-Object System.Drawing.Font("Segoe UI", 12.5, [System.Drawing.FontStyle]::Bold)
-$lblTitle.Location = New-Object System.Drawing.Point(18, 44)
-$lblTitle.Size = New-Object System.Drawing.Size(($W - 36), 26)
+$lblTitle.Font = New-Object System.Drawing.Font("Segoe UI", 11.5, [System.Drawing.FontStyle]::Bold)
+$lblTitle.Location = New-Object System.Drawing.Point(20, 38)
+$lblTitle.Size = New-Object System.Drawing.Size(($W - 36), 24)
 $form.Controls.Add($lblTitle)
 
-# Hora / Meta
+# Subtítulo hora / estado
 $lblMeta = New-Object System.Windows.Forms.Label
 $lblMeta.Text = $Meta
 $lblMeta.BackColor = [System.Drawing.Color]::Transparent
-$lblMeta.ForeColor = $fgSub
-$lblMeta.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
-$lblMeta.Location = New-Object System.Drawing.Point(18, 72)
-$lblMeta.Size = New-Object System.Drawing.Size(($W - 36), 20)
+$lblMeta.ForeColor = $fgMeta
+$lblMeta.Font = New-Object System.Drawing.Font("Segoe UI", 9)
+$lblMeta.Location = New-Object System.Drawing.Point(20, 62)
+$lblMeta.Size = New-Object System.Drawing.Size(($W - 36), 19)
 $form.Controls.Add($lblMeta)
 
 # Descripción corta opcional
@@ -167,56 +188,86 @@ if ($Body) {
   $lblBody.BackColor = [System.Drawing.Color]::Transparent
   $lblBody.ForeColor = $fgMuted
   $lblBody.Font = New-Object System.Drawing.Font("Segoe UI", 8.5)
-  $lblBody.Location = New-Object System.Drawing.Point(18, 94)
-  $lblBody.Size = New-Object System.Drawing.Size(($W - 36), 20)
+  $lblBody.Location = New-Object System.Drawing.Point(20, 83)
+  $lblBody.Size = New-Object System.Drawing.Size(($W - 36), 18)
   $form.Controls.Add($lblBody)
 }
 
-$btnY = $H - 46
+$btnY = $H - 44
 
-# Botón primario Entendido (con esquinas redondeadas)
-$btnOk = New-Object System.Windows.Forms.Button
-$btnOk.Text = "✓  Entendido"
-$btnOk.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnOk.FlatAppearance.BorderSize = 0
-$btnOk.BackColor = $accent
-$btnOk.ForeColor = [System.Drawing.Color]::FromArgb(4, 14, 24)
-$btnOk.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
-$btnOk.Location = New-Object System.Drawing.Point(18, $btnY)
-$btnOk.Size = New-Object System.Drawing.Size(118, 28)
-$btnOk.Region = New-Object System.Drawing.Region((New-RoundedPath 0 0 118 28 8))
+# Botón primario "Entendido" (píldora azul vibrante como en la app)
+$btnOk = New-Object System.Windows.Forms.Panel
+$btnOk.Location = New-Object System.Drawing.Point(20, $btnY)
+$btnOk.Size = New-Object System.Drawing.Size(96, 30)
+$btnOk.BackColor = [System.Drawing.Color]::Transparent
 $btnOk.Cursor = [System.Windows.Forms.Cursors]::Hand
+$btnOk.Add_Paint({
+  param($s, $e)
+  $g = $e.Graphics
+  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $p = New-RoundedPath 0.5 0.5 ($s.Width - 1.5) ($s.Height - 1.5) 9
+  $c1 = if ($script:okHover) { $blueHoverTop } else { $blueTop }
+  $c2 = if ($script:okHover) { $blueHoverBot } else { $blueBot }
+  $br = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Rectangle(0, 0, $s.Width, $s.Height)), $c1, $c2, 90)
+  $g.FillPath($br, $p)
+  $br.Dispose()
+  $p.Dispose()
+  $sf = New-Object System.Drawing.StringFormat
+  $sf.Alignment = [System.Drawing.StringAlignment]::Center
+  $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
+  $f = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+  $tb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
+  $g.DrawString("Entendido", $f, $tb, (New-Object System.Drawing.RectangleF(0, 0, $s.Width, $s.Height)), $sf)
+  $tb.Dispose(); $f.Dispose(); $sf.Dispose()
+})
+$btnOk.Add_MouseEnter({ $script:okHover = $true; $btnOk.Invalidate() })
+$btnOk.Add_MouseLeave({ $script:okHover = $false; $btnOk.Invalidate() })
 $btnOk.Add_Click({ $form.Close() })
 $form.Controls.Add($btnOk)
 
-# Botón secundario Abrir Calendario
-$btnOpen = New-Object System.Windows.Forms.Button
-$btnOpen.Text = "Ver calendario"
-$btnOpen.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnOpen.FlatAppearance.BorderSize = 1
-$btnOpen.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(51, 65, 85)
-$btnOpen.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
-$btnOpen.BackColor = [System.Drawing.Color]::FromArgb(18, 27, 46)
-$btnOpen.ForeColor = $fgMain
-$btnOpen.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
-$btnOpen.Location = New-Object System.Drawing.Point(144, $btnY)
-$btnOpen.Size = New-Object System.Drawing.Size(124, 28)
-$btnOpen.Region = New-Object System.Drawing.Region((New-RoundedPath 0 0 124 28 8))
+# Botón secundario "Ver calendario" (píldora oscura con borde sutil como en la app)
+$btnOpen = New-Object System.Windows.Forms.Panel
+$btnOpen.Location = New-Object System.Drawing.Point(124, $btnY)
+$btnOpen.Size = New-Object System.Drawing.Size(118, 30)
+$btnOpen.BackColor = [System.Drawing.Color]::Transparent
 $btnOpen.Cursor = [System.Windows.Forms.Cursors]::Hand
+$btnOpen.Add_Paint({
+  param($s, $e)
+  $g = $e.Graphics
+  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $p = New-RoundedPath 0.5 0.5 ($s.Width - 1.5) ($s.Height - 1.5) 9
+  $bg = if ($script:openHover) { $secBgHover } else { $secBg }
+  $br = New-Object System.Drawing.SolidBrush($bg)
+  $g.FillPath($br, $p)
+  $br.Dispose()
+  $pen = New-Object System.Drawing.Pen($secBorder, 1)
+  $g.DrawPath($pen, $p)
+  $pen.Dispose()
+  $p.Dispose()
+  $sf = New-Object System.Drawing.StringFormat
+  $sf.Alignment = [System.Drawing.StringAlignment]::Center
+  $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
+  $f = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+  $tb = New-Object System.Drawing.SolidBrush($fgMain)
+  $g.DrawString("Ver calendario", $f, $tb, (New-Object System.Drawing.RectangleF(0, 0, $s.Width, $s.Height)), $sf)
+  $tb.Dispose(); $f.Dispose(); $sf.Dispose()
+})
+$btnOpen.Add_MouseEnter({ $script:openHover = $true; $btnOpen.Invalidate() })
+$btnOpen.Add_MouseLeave({ $script:openHover = $false; $btnOpen.Invalidate() })
 $btnOpen.Add_Click({
   try { Start-Process "http://localhost:5050/calendario" } catch {}
   $form.Close()
 })
 $form.Controls.Add($btnOpen)
 
-# Animación suave de entrada (fade-in) + barra de progreso de 18 s
+# Animación suave de entrada (fade-in) + barra discreta de 18 s
 $script:elapsed = 0
 $totalMs = 18000
 $animTimer = New-Object System.Windows.Forms.Timer
 $animTimer.Interval = 60
 $animTimer.Add_Tick({
-  if ($form.Opacity -lt 0.97) {
-    $form.Opacity = [Math]::Min(0.97, $form.Opacity + 0.14)
+  if ($form.Opacity -lt 0.98) {
+    $form.Opacity = [Math]::Min(0.98, $form.Opacity + 0.16)
   }
   $script:elapsed += 60
   $script:progress = 1.0 - ($script:elapsed / $totalMs)
