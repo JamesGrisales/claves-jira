@@ -57,6 +57,21 @@ module.exports = function (app, { pool, requireLogin }) {
     .then(() => pool.query("ALTER TABLE calendario_eventos ADD COLUMN IF NOT EXISTS serie_id TEXT"))
     .then(() => pool.query("ALTER TABLE calendario_eventos ADD COLUMN IF NOT EXISTS outlook_id TEXT"))
     .then(() => pool.query("ALTER TABLE calendario_eventos ADD COLUMN IF NOT EXISTS organizador TEXT"))
+    .then(() =>
+      pool.query(
+        `CREATE TABLE IF NOT EXISTS calendario_rutinas (
+           id                 SERIAL PRIMARY KEY,
+           titulo             TEXT NOT NULL,
+           hora               TEXT NOT NULL,
+           dias               INTEGER[] NOT NULL DEFAULT '{1,2,3,4,5}',
+           avisar_min         INTEGER NOT NULL DEFAULT 0,
+           activo             BOOLEAN NOT NULL DEFAULT TRUE,
+           ultimo_aviso_fecha TEXT,
+           pospuesto_hasta    TIMESTAMP,
+           creado_en          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+         )`
+      )
+    )
     .then(() => pool.query("CREATE UNIQUE INDEX IF NOT EXISTS calendario_outlook_idx ON calendario_eventos (outlook_id) WHERE outlook_id IS NOT NULL"))
     .then(() =>
       pool.query(
@@ -578,12 +593,59 @@ module.exports = function (app, { pool, requireLogin }) {
          LIMIT 10`,
         [TZ]
       );
+      const rutinas = await consultarRutinasPendientes();
       res.set("Cache-Control", "no-store");
-      res.json({ eventos: rows });
+      res.json({ eventos: [...rows, ...rutinas] });
     } catch (error) {
       res.status(500).json({ eventos: [] });
     }
   });
+
+  async function consultarRutinasPendientes() {
+    try {
+      const { rows } = await pool.query(
+        `WITH ahora AS (
+           SELECT (NOW() AT TIME ZONE $1) AS ts,
+                  to_char(NOW() AT TIME ZONE $1, 'YYYY-MM-DD') AS hoy,
+                  EXTRACT(DOW FROM NOW() AT TIME ZONE $1)::int AS dow
+         ),
+         cand AS (
+           SELECT r.id, r.titulo, r.hora, r.avisar_min, a.hoy, a.ts,
+                  COALESCE(
+                    CASE WHEN r.pospuesto_hasta IS NOT NULL AND to_char(r.pospuesto_hasta, 'YYYY-MM-DD') = a.hoy
+                         THEN r.pospuesto_hasta ELSE NULL END,
+                    (a.hoy || ' ' || r.hora || ':00')::timestamp
+                  ) AS objetivo,
+                  CASE WHEN r.pospuesto_hasta IS NOT NULL AND to_char(r.pospuesto_hasta, 'YYYY-MM-DD') = a.hoy
+                       THEN 0 ELSE r.avisar_min END AS eff_avisar
+           FROM calendario_rutinas r, ahora a
+           WHERE r.activo = TRUE
+             AND a.dow = ANY(r.dias)
+             AND (r.ultimo_aviso_fecha IS NULL OR r.ultimo_aviso_fecha <> a.hoy)
+         )
+         SELECT ('rut-' || id) AS id,
+                id AS rutina_id,
+                TRUE AS es_rutina,
+                titulo,
+                'Rutina diaria' AS descripcion,
+                'recordatorio' AS tipo,
+                FALSE AS todo_el_dia,
+                eff_avisar AS avisar_min,
+                hoy AS fecha,
+                to_char(objetivo, 'HH24:MI') AS hora,
+                CEIL(EXTRACT(EPOCH FROM (objetivo - ts)) / 60)::int AS faltan_min
+         FROM cand
+         WHERE (objetivo - (eff_avisar || ' minutes')::interval) <= ts
+           AND objetivo > ts - interval '60 minutes'
+         ORDER BY objetivo ASC
+         LIMIT 10`,
+        [TZ]
+      );
+      return rows;
+    } catch (_) {
+      return [];
+    }
+  }
 
   // Vigilante nativo de Windows: muestra popup siempre visible sobre cualquier ventana y suena
   const notificadosWin = new Map();
@@ -628,23 +690,27 @@ module.exports = function (app, { pool, requireLogin }) {
   if (process.platform === "win32") {
     const revisarYNotificarWindows = async () => {
       try {
-        const { rows } = await pool.query(
-          `SELECT id, titulo, descripcion, tipo, todo_el_dia, avisar_min,
-                  to_char(fecha_hora, 'YYYY-MM-DD') AS fecha,
-                  to_char(fecha_hora, 'HH24:MI')    AS hora,
-                  CEIL(EXTRACT(EPOCH FROM (fecha_hora - (NOW() AT TIME ZONE $1))) / 60)::int AS faltan_min
-           FROM calendario_eventos
-           WHERE avisado_en IS NULL
-             AND (fecha_hora - (avisar_min || ' minutes')::interval) <= (NOW() AT TIME ZONE $1)
-             AND fecha_hora > (NOW() AT TIME ZONE $1) - interval '1 day'
-           ORDER BY fecha_hora ASC
-           LIMIT 5`,
-          [TZ]
-        );
-        for (const ev of rows) {
+        const [{ rows }, rutinas] = await Promise.all([
+          pool.query(
+            `SELECT id, titulo, descripcion, tipo, todo_el_dia, avisar_min,
+                    to_char(fecha_hora, 'YYYY-MM-DD') AS fecha,
+                    to_char(fecha_hora, 'HH24:MI')    AS hora,
+                    CEIL(EXTRACT(EPOCH FROM (fecha_hora - (NOW() AT TIME ZONE $1))) / 60)::int AS faltan_min
+             FROM calendario_eventos
+             WHERE avisado_en IS NULL
+               AND (fecha_hora - (avisar_min || ' minutes')::interval) <= (NOW() AT TIME ZONE $1)
+               AND fecha_hora > (NOW() AT TIME ZONE $1) - interval '1 day'
+             ORDER BY fecha_hora ASC
+             LIMIT 5`,
+            [TZ]
+          ),
+          consultarRutinasPendientes()
+        ]);
+        for (const ev of [...rows, ...rutinas]) {
+          const clave = String(ev.id);
           const firma = ev.fecha + "|" + ev.hora + "|" + ev.avisar_min;
-          if (notificadosWin.get(ev.id) === firma) continue;
-          notificadosWin.set(ev.id, firma);
+          if (notificadosWin.get(clave) === firma) continue;
+          notificadosWin.set(clave, firma);
           dispararAvisoWindows(ev);
         }
       } catch (_) {}
@@ -652,6 +718,139 @@ module.exports = function (app, { pool, requireLogin }) {
     setTimeout(revisarYNotificarWindows, 4000);
     setInterval(revisarYNotificarWindows, 15000);
   }
+
+  // ==================== API DE RUTINAS / ALARMAS DIARIAS ====================
+  function leerRutina(body) {
+    const titulo = String((body && body.titulo) || "").trim().slice(0, 120);
+    const hora = String((body && body.hora) || "").trim();
+    let avisar = parseInt(body && body.avisar_min, 10);
+    if (!Number.isFinite(avisar) || avisar < 0 || avisar > 180) avisar = 0;
+    const rawDias = Array.isArray(body && body.dias) ? body.dias : [1, 2, 3, 4, 5];
+    const dias = [...new Set(rawDias.map((d) => parseInt(d, 10)).filter((d) => d >= 0 && d <= 6))].sort((a, b) => a - b);
+    const activo = body && body.activo === false ? false : true;
+    if (!titulo) return { error: "Escribe un nombre para la rutina." };
+    if (!/^\d{2}:\d{2}$/.test(hora)) return { error: "Elige una hora válida (HH:MM)." };
+    if (!dias.length) return { error: "Selecciona al menos un día de la semana." };
+    return { valor: { titulo, hora, dias, avisar, activo } };
+  }
+
+  app.get("/calendario/api/rutinas", requireLogin, async (req, res) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT id, titulo, hora, dias, avisar_min, activo, ultimo_aviso_fecha
+         FROM calendario_rutinas
+         ORDER BY hora ASC, id ASC`
+      );
+      res.set("Cache-Control", "no-store");
+      res.json({ ok: true, rutinas: rows });
+    } catch (e) {
+      res.status(500).json({ ok: false, rutinas: [], error: e.message });
+    }
+  });
+
+  app.post("/calendario/api/rutinas", requireLogin, json, async (req, res) => {
+    const r = leerRutina(req.body);
+    if (r.error) return res.status(400).json({ ok: false, error: r.error });
+    try {
+      const v = r.valor;
+      const { rows } = await pool.query(
+        `INSERT INTO calendario_rutinas (titulo, hora, dias, avisar_min, activo)
+         VALUES ($1, $2, $3::int[], $4, $5)
+         RETURNING id, titulo, hora, dias, avisar_min, activo`,
+        [v.titulo, v.hora, v.dias, v.avisar, v.activo]
+      );
+      res.json({ ok: true, rutina: rows[0] });
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message });
+    }
+  });
+
+  app.post("/calendario/api/rutinas/:id/editar", requireLogin, json, async (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ ok: false });
+    const r = leerRutina(req.body);
+    if (r.error) return res.status(400).json({ ok: false, error: r.error });
+    try {
+      const v = r.valor;
+      const { rows } = await pool.query(
+        `UPDATE calendario_rutinas
+         SET titulo = $2, hora = $3, dias = $4::int[], avisar_min = $5,
+             ultimo_aviso_fecha = NULL, pospuesto_hasta = NULL
+         WHERE id = $1
+         RETURNING id, titulo, hora, dias, avisar_min, activo`,
+        [req.params.id, v.titulo, v.hora, v.dias, v.avisar]
+      );
+      notificadosWin.delete("rut-" + req.params.id);
+      res.json({ ok: true, rutina: rows[0] });
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message });
+    }
+  });
+
+  app.post("/calendario/api/rutinas/:id/toggle", requireLogin, json, async (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ ok: false });
+    try {
+      const { rows } = await pool.query(
+        `UPDATE calendario_rutinas
+         SET activo = NOT activo,
+             ultimo_aviso_fecha = CASE WHEN NOT activo THEN NULL ELSE ultimo_aviso_fecha END,
+             pospuesto_hasta = NULL
+         WHERE id = $1
+         RETURNING id, activo`,
+        [req.params.id]
+      );
+      notificadosWin.delete("rut-" + req.params.id);
+      res.json({ ok: true, rutina: rows[0] });
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message });
+    }
+  });
+
+  app.post("/calendario/api/rutinas/:id/eliminar", requireLogin, async (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ ok: false });
+    try {
+      await pool.query("DELETE FROM calendario_rutinas WHERE id = $1", [req.params.id]);
+      notificadosWin.delete("rut-" + req.params.id);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message });
+    }
+  });
+
+  app.post("/calendario/api/rutinas/:id/avisado", requireLogin, async (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ ok: false });
+    try {
+      await pool.query(
+        `UPDATE calendario_rutinas
+         SET ultimo_aviso_fecha = to_char(NOW() AT TIME ZONE $2, 'YYYY-MM-DD'),
+             pospuesto_hasta = NULL
+         WHERE id = $1`,
+        [req.params.id, TZ]
+      );
+      notificadosWin.delete("rut-" + req.params.id);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ ok: false });
+    }
+  });
+
+  app.post("/calendario/api/rutinas/:id/posponer", requireLogin, json, async (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ ok: false });
+    let min = parseInt(req.body && req.body.min, 10);
+    if (!Number.isFinite(min) || min < 1 || min > 240) min = 5;
+    try {
+      await pool.query(
+        `UPDATE calendario_rutinas
+         SET pospuesto_hasta = (NOW() AT TIME ZONE $2) + ($3 || ' minutes')::interval,
+             ultimo_aviso_fecha = NULL
+         WHERE id = $1`,
+        [req.params.id, TZ, String(min)]
+      );
+      notificadosWin.delete("rut-" + req.params.id);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ ok: false });
+    }
+  });
 
   // Marca un evento como ya avisado (para que la alerta no se repita)
   app.post("/calendario/api/:id/avisado", requireLogin, async (req, res) => {

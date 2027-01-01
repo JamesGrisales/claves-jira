@@ -976,6 +976,207 @@
     color: #fff;
   }
 
+  /* ==================== RUTINAS / ALARMAS DIARIAS ==================== */
+  .btn-rutinas-diarias {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 182, 212, 0.12) 100%) !important;
+    border: 1px solid rgba(16, 185, 129, 0.45) !important;
+    color: #10b981 !important;
+    font-weight: 700 !important;
+    font-size: 12.5px !important;
+    padding: 6px 12px !important;
+    border-radius: 10px !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    transition: all 0.2s ease !important;
+  }
+  .btn-rutinas-diarias:hover {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.28) 0%, rgba(6, 182, 212, 0.22) 100%) !important;
+    border-color: #10b981 !important;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 14px rgba(16, 185, 129, 0.28);
+  }
+  .badge-rutinas-count {
+    background: #10b981;
+    color: #03130d;
+    font-size: 10.5px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 999px;
+    min-width: 18px;
+    text-align: center;
+  }
+  .rut-form-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--panel-edge);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rut-form-row {
+    display: grid;
+    grid-template-columns: 1fr 125px 145px;
+    gap: 8px;
+    align-items: end;
+  }
+  .rut-form-row label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .rut-dias-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .rut-dias-pills {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .rut-dia-btn {
+    width: 32px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--panel-edge) !important;
+    background: var(--panel) !important;
+    color: var(--muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    transition: all 0.14s ease;
+  }
+  .rut-dia-btn.on {
+    background: rgba(16, 185, 129, 0.2) !important;
+    border-color: rgba(16, 185, 129, 0.65) !important;
+    color: #10b981 !important;
+  }
+  .rut-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: min(360px, 46vh);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 4px;
+  }
+  .rut-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    background: var(--panel-alt);
+    border: 1px solid var(--panel-edge);
+    border-left: 3.5px solid #10b981;
+    border-radius: 12px;
+    transition: all 0.15s ease;
+  }
+  .rut-card.off {
+    opacity: 0.52;
+    border-left-color: var(--panel-edge);
+  }
+  .rut-card-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+  .rut-hora-pill {
+    font-family: var(--mono, Consolas, monospace);
+    font-size: 13px;
+    font-weight: 800;
+    color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    padding: 5px 9px;
+    border-radius: 9px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .rut-card.off .rut-hora-pill {
+    color: var(--muted);
+    background: rgba(148, 163, 184, 0.1);
+    border-color: var(--panel-edge);
+  }
+  .rut-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .rut-tit {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .rut-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .rut-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .rut-switch {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.28);
+    border: 1px solid var(--panel-edge);
+    cursor: pointer;
+    padding: 0 !important;
+    min-height: 22px !important;
+    box-shadow: none !important;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+  .rut-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.18s ease;
+  }
+  .rut-switch.on {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+  }
+  .rut-switch.on::after {
+    transform: translateX(18px);
+  }
+  @media (max-width: 620px) {
+    .rut-form-row { grid-template-columns: 1fr 1fr; }
+    .rut-form-row > div:first-child { grid-column: 1 / -1; }
+  }
+
   /* Modal de Eventos */
   .ev-backdrop {
     position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
@@ -1670,6 +1871,9 @@
 
       <!-- Botón directo de purga de fin de semana -->
             <!-- Botón de Sincronización con Outlook Desktop -->
+            <button type="button" class="btn-rutinas-diarias" id="btnAbrirRutinas" title="Alarmas diarias (entrada, algos, almuerzo, salida) aparte del calendario">
+        <span>⏰ Rutinas diarias</span> <span class="badge-rutinas-count" id="badgeRutinasCount">0</span>
+      </button>
             <button type="button" class="btn-rol-disponibilidad" id="btnAbrirRolDisponibilidad" title="Ver programación oficial de turnos de guardia, cédulas y celulares de contacto">
         <span>📋 Rol de Disponibilidad</span>
       </button>
@@ -2152,6 +2356,67 @@
   </div>
 </div>
 
+
+<!-- MODAL DE RUTINAS / ALARMAS DIARIAS (APARTE DEL CALENDARIO) -->
+<div class="ev-backdrop" id="modalRutinasBack">
+  <div class="ev-modal" style="width:min(660px, 96vw);" role="dialog" aria-modal="true">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; gap:10px;">
+      <div>
+        <h3 style="margin:0; font-size:17px; color:var(--text);">⏰ Rutinas y Alarmas Diarias</h3>
+        <span style="font-size:12px; color:var(--muted); font-weight:600;">Te avisan con sonido y ventana en Windows sin ensuciar la cuadrícula del calendario.</span>
+      </div>
+      <button type="button" class="iconbtn" id="btnCerrarRutinas" style="background:none; border:none; font-size:18px; color:var(--muted); cursor:pointer;">✕</button>
+    </div>
+
+    <form id="rutForm" class="rut-form-box">
+      <input type="hidden" id="rutEditId" value="">
+      <div class="rut-form-row">
+        <div>
+          <label for="rutTitulo">Nombre de la rutina</label>
+          <input type="text" id="rutTitulo" placeholder="Ej.: Entrada a trabajar, Algo, Almuerzo, Salida..." maxlength="120" required>
+        </div>
+        <div>
+          <label for="rutHora">Hora</label>
+          <input type="time" id="rutHora" value="08:00" required>
+        </div>
+        <div>
+          <label for="rutAvisar">Avisarme</label>
+          <select id="rutAvisar">
+            <option value="0">A la hora exacta</option>
+            <option value="5">5 min antes</option>
+            <option value="10">10 min antes</option>
+            <option value="15">15 min antes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="rut-dias-bar">
+        <div class="rut-dias-pills" id="rutDiasPills">
+          <button type="button" class="rut-dia-btn on" data-dow="1" title="Lunes">L</button>
+          <button type="button" class="rut-dia-btn on" data-dow="2" title="Martes">M</button>
+          <button type="button" class="rut-dia-btn on" data-dow="3" title="Miércoles">X</button>
+          <button type="button" class="rut-dia-btn on" data-dow="4" title="Jueves">J</button>
+          <button type="button" class="rut-dia-btn on" data-dow="5" title="Viernes">V</button>
+          <button type="button" class="rut-dia-btn" data-dow="6" title="Sábado">S</button>
+          <button type="button" class="rut-dia-btn" data-dow="0" title="Domingo">D</button>
+          <button type="button" class="btn-ev-action" id="rutPresetLV" style="margin-left:4px; font-size:11px;">L–V</button>
+          <button type="button" class="btn-ev-action" id="rutPresetTodos" style="font-size:11px;">Todos</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="secondary btn-sm" id="btnCancelarEditRut" hidden>Cancelar</button>
+          <button type="submit" class="btn-sm" id="btnGuardarRut">+ Agregar rutina</button>
+        </div>
+      </div>
+      <div id="rutErr" style="color:#ef4444; font-size:12px; font-weight:700; display:none;"></div>
+    </form>
+
+    <div id="rutLista" class="rut-list"></div>
+
+    <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+      <button type="button" class="secondary btn-sm" id="btnCerrarRutinas2">Listo</button>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL / DRAWER INSPECTOR PARA GESTIONAR EVENTOS DE UN DÍA ESPECÍFICO -->
 <div class="ev-backdrop" id="modalDiaBack">
@@ -2937,7 +3202,7 @@
   $('btnNuevo').addEventListener('click', function(){ abrir(null); });
   $('btnCancelar').addEventListener('click', cerrar);
   $('evBack').addEventListener('mousedown', function(e){ if (e.target === $('evBack')) cerrar(); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { cerrar(); cerrarDiaModal(); cerrarLimpieza(); } });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { cerrar(); cerrarDiaModal(); cerrarLimpieza(); cerrarModalRutinas(); } });
   $('fTodo').addEventListener('change', sincronizarTodoDia);
   $('fRep').addEventListener('change', sincronizarRepetir);
   $('fFecha').addEventListener('change', function(){
@@ -3498,6 +3763,166 @@
     setTimeout(abrirModalRol, 400);
   }
 
+  /* ==================== GESTOR DE RUTINAS DIARIAS ==================== */
+  var rutinasLista = [];
+  var DOW_LETRA = { 1: 'L', 2: 'M', 3: 'X', 4: 'J', 5: 'V', 6: 'S', 0: 'D' };
+  var DOW_ORDEN = [1, 2, 3, 4, 5, 6, 0];
+
+  function getRutDiasSeleccionados() {
+    var out = [];
+    document.querySelectorAll('#rutDiasPills .rut-dia-btn.on').forEach(function(b) {
+      out.push(parseInt(b.getAttribute('data-dow'), 10));
+    });
+    return out;
+  }
+  function setRutDiasSeleccionados(dias) {
+    var set = {};
+    (dias || []).forEach(function(d){ set[Number(d)] = true; });
+    document.querySelectorAll('#rutDiasPills .rut-dia-btn').forEach(function(b) {
+      b.classList.toggle('on', !!set[parseInt(b.getAttribute('data-dow'), 10)]);
+    });
+  }
+  function resetRutForm() {
+    $('rutEditId').value = '';
+    $('rutTitulo').value = '';
+    $('rutHora').value = '08:00';
+    $('rutAvisar').value = '0';
+    setRutDiasSeleccionados([1, 2, 3, 4, 5]);
+    $('btnGuardarRut').textContent = '+ Agregar rutina';
+    $('btnCancelarEditRut').hidden = true;
+    $('rutErr').style.display = 'none';
+  }
+  function fmtDiasRut(dias) {
+    var set = {};
+    (dias || []).forEach(function(d){ set[Number(d)] = true; });
+    var lv = set[1] && set[2] && set[3] && set[4] && set[5] && !set[6] && !set[0];
+    if (lv) return 'Lunes a Viernes';
+    var todos = DOW_ORDEN.every(function(d){ return !!set[d]; });
+    if (todos) return 'Todos los días';
+    return DOW_ORDEN.filter(function(d){ return !!set[d]; }).map(function(d){ return DOW_LETRA[d]; }).join(' · ');
+  }
+  function renderRutinas() {
+    var badge = $('badgeRutinasCount');
+    var activas = rutinasLista.filter(function(r){ return r.activo; }).length;
+    if (badge) badge.textContent = String(activas);
+    var cont = $('rutLista');
+    if (!cont) return;
+    cont.innerHTML = '';
+    if (!rutinasLista.length) {
+      cont.innerHTML = '<div style="text-align:center; padding:22px; color:var(--muted); font-size:13px;">Aún no tienes rutinas diarias. Agrega tu hora de entrada, algos, almuerzo o salida arriba.</div>';
+      return;
+    }
+    rutinasLista.forEach(function(r) {
+      var card = el('div', 'rut-card' + (r.activo ? '' : ' off'));
+      var left = el('div', 'rut-card-left');
+      left.appendChild(el('div', 'rut-hora-pill', hora12(r.hora)));
+
+      var info = el('div', 'rut-info');
+      info.appendChild(el('div', 'rut-tit', r.titulo));
+      var metaTxt = fmtDiasRut(r.dias) + (r.avisar_min > 0 ? (' · Avisar ' + r.avisar_min + ' min antes') : ' · A la hora exacta');
+      info.appendChild(el('div', 'rut-meta', metaTxt));
+      left.appendChild(info);
+      card.appendChild(left);
+
+      var acts = el('div', 'rut-actions');
+      var sw = el('button', 'rut-switch' + (r.activo ? ' on' : ''));
+      sw.type = 'button';
+      sw.title = r.activo ? 'Activa (clic para pausar)' : 'Pausada (clic para activar)';
+      sw.addEventListener('click', function() {
+        api('/calendario/api/rutinas/' + r.id + '/toggle', { method: 'POST', body: '{}' }).then(function() {
+          cargarRutinas();
+        }).catch(function(){});
+      });
+      acts.appendChild(sw);
+
+      var btnEd = el('button', 'btn-ev-action', '✏️');
+      btnEd.type = 'button';
+      btnEd.title = 'Editar rutina';
+      btnEd.addEventListener('click', function() {
+        $('rutEditId').value = String(r.id);
+        $('rutTitulo').value = r.titulo;
+        $('rutHora').value = r.hora;
+        $('rutAvisar').value = String(r.avisar_min || 0);
+        setRutDiasSeleccionados(r.dias);
+        $('btnGuardarRut').textContent = '💾 Actualizar';
+        $('btnCancelarEditRut').hidden = false;
+        $('rutTitulo').focus();
+      });
+      acts.appendChild(btnEd);
+
+      var btnDel = el('button', 'btn-ev-action danger', '🗑️');
+      btnDel.type = 'button';
+      btnDel.title = 'Eliminar rutina';
+      btnDel.addEventListener('click', function() {
+        if (!confirm('¿Eliminar la rutina "' + r.titulo + '"?')) return;
+        api('/calendario/api/rutinas/' + r.id + '/eliminar', { method: 'POST' }).then(function() {
+          if ($('rutEditId').value === String(r.id)) resetRutForm();
+          cargarRutinas();
+        }).catch(function(){});
+      });
+      acts.appendChild(btnDel);
+
+      card.appendChild(acts);
+      cont.appendChild(card);
+    });
+  }
+  function cargarRutinas() {
+    api('/calendario/api/rutinas').then(function(res) {
+      rutinasLista = (res && res.rutinas) || [];
+      renderRutinas();
+    }).catch(function(){});
+  }
+  function abrirModalRutinas() {
+    resetRutForm();
+    $('modalRutinasBack').classList.add('open');
+    cargarRutinas();
+  }
+  function cerrarModalRutinas() {
+    $('modalRutinasBack').classList.remove('open');
+  }
+  if ($('btnAbrirRutinas')) $('btnAbrirRutinas').addEventListener('click', abrirModalRutinas);
+  if ($('btnCerrarRutinas')) $('btnCerrarRutinas').addEventListener('click', cerrarModalRutinas);
+  if ($('btnCerrarRutinas2')) $('btnCerrarRutinas2').addEventListener('click', cerrarModalRutinas);
+  if ($('modalRutinasBack')) {
+    $('modalRutinasBack').addEventListener('mousedown', function(e) {
+      if (e.target === $('modalRutinasBack')) cerrarModalRutinas();
+    });
+  }
+  document.querySelectorAll('#rutDiasPills .rut-dia-btn').forEach(function(b) {
+    b.addEventListener('click', function() { b.classList.toggle('on'); });
+  });
+  if ($('rutPresetLV')) $('rutPresetLV').addEventListener('click', function(){ setRutDiasSeleccionados([1,2,3,4,5]); });
+  if ($('rutPresetTodos')) $('rutPresetTodos').addEventListener('click', function(){ setRutDiasSeleccionados([0,1,2,3,4,5,6]); });
+  if ($('btnCancelarEditRut')) $('btnCancelarEditRut').addEventListener('click', resetRutForm);
+  if ($('rutForm')) {
+    $('rutForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var errEl = $('rutErr');
+      errEl.style.display = 'none';
+      var editId = $('rutEditId').value;
+      var payload = {
+        titulo: $('rutTitulo').value.trim(),
+        hora: $('rutHora').value,
+        avisar_min: parseInt($('rutAvisar').value, 10) || 0,
+        dias: getRutDiasSeleccionados()
+      };
+      var url = editId ? ('/calendario/api/rutinas/' + editId + '/editar') : '/calendario/api/rutinas';
+      api(url, { method: 'POST', body: JSON.stringify(payload) }).then(function(res) {
+        if (res && res.ok) {
+          resetRutForm();
+          cargarRutinas();
+        } else {
+          errEl.textContent = (res && res.error) || 'No se pudo guardar la rutina.';
+          errEl.style.display = 'block';
+        }
+      }).catch(function(err) {
+        errEl.textContent = err.message || 'Error guardando rutina.';
+        errEl.style.display = 'block';
+      });
+    });
+  }
+
+  cargarRutinas();
   cargarDisponibilidad(function(){ renderGrid(); });
   cargar();
   cargarProximos();

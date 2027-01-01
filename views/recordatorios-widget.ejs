@@ -182,17 +182,18 @@
     if (e.descripcion) card.appendChild(mk('div', 'rec-desc', e.descripcion));
 
     var btns = mk('div', 'rec-btns');
+    var baseApi = e.es_rutina ? ('/calendario/api/rutinas/' + e.rutina_id) : ('/calendario/api/' + e.id);
     var ok = mk('button', null, 'Entendido');
     ok.type = 'button';
-    ok.addEventListener('click', function(){ post('/calendario/api/' + e.id + '/avisado'); quitar(card, e.id); });
+    ok.addEventListener('click', function(){ post(baseApi + '/avisado'); quitar(card, e.id); });
 
     var pos = mk('button', 'secondary', 'Posponer 5 min');
     pos.type = 'button';
-    pos.addEventListener('click', function(){ post('/calendario/api/' + e.id + '/posponer', { min: 5 }); quitar(card, e.id); });
+    pos.addEventListener('click', function(){ post(baseApi + '/posponer', { min: 5 }); quitar(card, e.id); });
 
     var ver = mk('a', 'btn secondary', 'Ver calendario');
     ver.href = '/calendario';
-    ver.addEventListener('click', function(){ post('/calendario/api/' + e.id + '/avisado'); });
+    ver.addEventListener('click', function(){ post(baseApi + '/avisado'); });
 
     btns.appendChild(ok); btns.appendChild(pos); btns.appendChild(ver);
     if ('Notification' in window && Notification.permission === 'default') {
