@@ -977,6 +977,18 @@
   }
 
   /* ==================== RUTINAS / ALARMAS DIARIAS ==================== */
+  #modalRutinasBack .ev-modal {
+    width: min(740px, 95vw) !important;
+    max-width: 740px !important;
+    padding: 24px 26px !important;
+  }
+  #modalDiaBack .ev-modal {
+    width: min(650px, 95vw) !important;
+    max-width: 650px !important;
+  }
+  #btnCancelarEditRut[hidden] {
+    display: none !important;
+  }
   .btn-rutinas-diarias {
     background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 182, 212, 0.12) 100%) !important;
     border: 1px solid rgba(16, 185, 129, 0.45) !important;
@@ -1019,8 +1031,8 @@
   }
   .rut-form-row {
     display: grid;
-    grid-template-columns: 1fr 125px 145px;
-    gap: 8px;
+    grid-template-columns: 1fr 145px 165px;
+    gap: 10px;
     align-items: end;
   }
   .rut-form-row label {
@@ -1068,8 +1080,8 @@
   .rut-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    max-height: min(360px, 46vh);
+    gap: 9px;
+    max-height: min(440px, 54vh);
     overflow-y: auto;
     overflow-x: hidden;
     padding-right: 4px;
